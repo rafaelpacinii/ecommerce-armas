@@ -1,0 +1,9 @@
+target
+.git
+.idea
+.certs
+.secrets
+*.env
+.env*
+*.log
+src/main/resources/application.properties

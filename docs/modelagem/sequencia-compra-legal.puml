@@ -1,0 +1,83 @@
+@startuml sequencia-compra-legal
+title Diagrama de Sequência Dinâmico — Checkout Controlado, Webhook Stripe, Alocação Serial e Liberação CRAF/GT
+autonumber
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam ParticipantBackgroundColor #F5F9FF
+skinparam ParticipantBorderColor #355473
+
+actor "Cliente\n(Titular)" as Cliente
+participant "Angular SPA\n(Web)" as Web
+participant "PedidoResource /\nComplianceResource" as Resource
+participant "PedidoServiceImpl /\nComplianceServiceImpl" as Service
+participant "StripeGatewayClient" as StripeClient
+database "PostgreSQL 16\n(3NF + Locks)" as DB
+actor "Stripe\nWebhook" as Stripe
+actor "Admin /\nArmeiro" as Admin
+
+== 1. Checkout Transacional e Intenção de Pagamento Stripe ==
+Cliente -> Web : Confirmar compra (itens, enderecoId, modalidade, chaveCheckout)
+Web -> Resource : POST /pedidos
+Resource -> Service : criarPedido(jwtSub, dto)
+Service -> DB : pg_advisory_xact_lock(chaveCheckout)
+Service -> DB : SELECT Cliente, Endereco, Credencial (valida idade >= 25 e perfil)
+Service -> DB : SELECT Arma FOR UPDATE (ordem id ASC)
+Service -> Service : Verificar ClassificacaoLegalPce vs CategoriaAdquirente + recalcular totais/frete PCE
+Service -> DB : UPDATE arma SET quantidade_estoque = quantidade_estoque - qtd
+Service -> DB : INSERT pedido (AGUARDANDO_PAGAMENTO), item_pedido, processo_conformidade
+Resource <-- Service : PedidoResponseDTO (201 Created)
+Web <-- Resource : 201 Created
+
+Cliente -> Web : Iniciar pagamento via Stripe
+Web -> Resource : POST /pedidos/{id}/pagamentos/stripe (chaveIdempotencia)
+Resource -> Service : iniciarPagamentoStripe(jwtSub, id, dto)
+Service -> StripeClient : PaymentIntent.create(valorCentavos, "brl", metadata={pedidoId})
+StripeClient --> Service : pi_id + clientSecret
+Service -> DB : INSERT pagamento (PENDENTE, STRIPE, pi_id)
+Service --> Web : StripeCheckoutInitResponseDTO (clientSecret)
+Web -> Stripe : Confirmar pagamento no browser (Stripe.js Elements - zero PAN na API)
+
+== 2. Confirmação Assíncrona via Webhook Stripe ==
+Stripe -> Resource : POST /webhooks/stripe (rawBody + Stripe-Signature)
+Resource -> Service : processarWebhookStripe(rawBody, signature)
+Service -> StripeClient : Webhook.constructEvent(rawBody, sig, webhookSecret)
+Service -> DB : INSERT evento_webhook_pagamento UNIQUE(STRIPE, evt_id)
+Service -> DB : SELECT pedido FOR UPDATE
+Service -> DB : UPDATE pagamento SET status = APROVADO, processado_em = now()
+Service -> DB : UPDATE pedido SET status = PAGO_AGUARDANDO_DOCUMENTOS, pago_em = now()
+Service -> DB : INSERT evento_pedido
+Resource --> Stripe : 200 OK
+
+== 3. Fase 1 Documental (Autorização de Aquisição) + Faturamento e Nº de Série ==
+Cliente -> Web : Enviar Autorização de Aquisição (nº, órgão, validade, PDF/imagem)
+Web -> Resource : POST /pedidos/{id}/conformidade/documentos
+Resource -> Service : submeterDocumento(jwtSub, id, docDto)
+Service -> Service : Validar formato do nº da Autorização e vigência >= hoje
+Service -> DB : INSERT documento_conformidade (EM_ANALISE) + UPDATE pedido (EM_ANALISE_COMPLIANCE)
+Service --> Web : 201 Created
+
+Admin -> Web : Aprovar Autorização + Emitir NF + Alocar Nº de Série
+Web -> Resource : POST /admin/pedidos/{id}/faturamento-serie
+Resource -> Service : faturarEAlocarExemplares(adminSub, id, faturamentoDto)
+Service -> DB : SELECT exemplar_arma WHERE status = DISPONIVEL FOR UPDATE
+Service -> DB : UPDATE exemplar_arma SET status = ALOCADO_NF_EMITIDA
+Service -> DB : INSERT alocacao_exemplar_pedido, nota_fiscal_pedido (chave 44 dígitos)
+Service -> DB : UPDATE processo_conformidade (protocolo 48h, AGUARDANDO_CRAF_E_GUIA_CLIENTE)
+Service -> DB : UPDATE pedido SET status = FATURADO_AGUARDANDO_CRAF_GT
+Service --> Web : 200 OK
+
+== 4. Fase 2 Documental (CRAF + Guia de Tráfego) e Liberação / Entrega ==
+Cliente -> Web : Enviar CRAF emitido + Guia de Tráfego (GT)
+Web -> Resource : POST /pedidos/{id}/conformidade/guia-craf
+Resource -> Service : submeterCrafEGuia(jwtSub, id, crafGtDto)
+Service -> Service : Validar formato CRAF/GT, vigência e vínculo com Nº de Série alocado
+Service -> DB : INSERT documento_conformidade, guia_trafego_logistica
+Service --> Web : 201 Created
+
+Admin -> Web : Aprovar CRAF + GT e liberar retirada / despacho PCE
+Web -> Resource : POST /admin/pedidos/{id}/liberacao-logistica
+Resource -> Service : liberarExpedicaoOuRetirada(adminSub, id, logisticaDto)
+Service -> DB : Validar TransportadoraPce.validadeCrExercito >= hoje (se envio PCE)
+Service -> DB : UPDATE pedido SET status = PRONTO_PARA_RETIRADA ou EM_TRANSITO_PCE
+Service --> Web : 200 OK
+@enduml

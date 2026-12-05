@@ -1,0 +1,211 @@
+@startuml classes-01-usuarios-pessoas
+title Subsistema 1 — Usuários, Autenticação, Pessoas, Clientes e Administradores/Armeiros (3NF)
+top to bottom direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam class {
+  BackgroundColor #F5F9FF
+  BorderColor #355473
+  BackgroundColor<<MappedSuperclass>> #F3F4F6
+  BorderColor<<MappedSuperclass>> #4B5563
+  BackgroundColor<<enumeration>> #FEFCE8
+  BorderColor<<enumeration>> #A16207
+}
+hide empty methods
+
+abstract class DefaultEntity <<MappedSuperclass>> {
+  - id : Long
+  - dataCadastro : LocalDateTime
+  - dataAlteracao : LocalDateTime [0..1]
+  + registrarDataCadastro() : void
+  + registrarDataAlteracao() : void
+}
+
+abstract class Pessoa <<Entity>> {
+  - nomeCompleto : String
+  - cpf : String
+  - rgNumero : String [0..1]
+  - rgOrgaoExpedidor : String [0..1]
+  - dataNascimento : LocalDate
+  - ativo : Boolean
+  - versao : Long <<Version>>
+}
+
+class Usuario <<Entity>> {
+  - emailLogin : String
+  - identidadeSubject : String [0..1]
+  - senhaHash : String [0..1]
+  - emailVerificado : Boolean
+  - statusConta : StatusContaUsuario
+  - ultimoLoginEm : Instant [0..1]
+  - perfis : Set<PerfilUsuario>
+  - versao : Long <<Version>>
+  + possuiPerfil(perfil : PerfilUsuario) : boolean
+}
+
+class TelefonePessoa <<Entity>> {
+  - ddd : String
+  - numero : String
+  - tipoTelefone : TipoTelefone
+  - principal : Boolean
+}
+
+class Cliente <<Entity>> {
+  - nomeMae : String [0..1]
+  - ocupacaoLicita : String [0..1]
+  - categoriaAdquirente : CategoriaAdquirente
+  - maioridadeConfirmadaEm : Instant [0..1]
+  + possuiIdadeMinimaLegal(hoje : LocalDate) : boolean
+}
+
+class Administrador <<Entity>> {
+  - matriculaInterna : String
+  - cargo : CargoAdministrativo
+  - credencialArmeiroPf : String [0..1]
+  - dataAdmissao : LocalDate
+  - alcadaEstornoFinanceiro : Boolean
+}
+
+class CredencialHabilitacao <<Entity>> {
+  - tipoCredencial : TipoCredencialHabilitacao
+  - numeroCredencial : String
+  - orgaoEmissor : OrgaoRegulador
+  - ufOuRegiaoMilitar : String
+  - dataEmissao : LocalDate
+  - dataValidade : LocalDate [0..1]
+  - possuiDeclaracaoSegurancaAcervo : Boolean
+  - principal : Boolean
+  - statusValidacao : StatusValidacaoDocumento
+  - versao : Long <<Version>>
+}
+
+class Endereco <<Entity>> {
+  - apelido : String
+  - destinatario : String
+  - cep : String
+  - logradouro : String
+  - numero : String
+  - complemento : String [0..1]
+  - bairro : String
+  - tipoEndereco : TipoEnderecoCliente
+  - possuiCofreHomologado : Boolean
+  - principal : Boolean
+}
+
+class Municipio <<Entity>> {
+  - nome : String
+  - codigoIbge : String
+}
+
+class Estado <<Entity>> {
+  - nome : String
+  - sigla : String
+  - regiao : Regiao
+}
+
+class UnidadeRetirada <<Entity>> {
+  - codigoUnidade : String
+  - nome : String
+  - tipoUnidade : TipoUnidadeRetirada
+  - numeroCrExercito : String
+}
+
+enum PerfilUsuario <<enumeration>> {
+  ADMINISTRADOR (1, "Administrador")
+  ARMEIRO_COMPLIANCE (2, "Armeiro / Compliance")
+  CLIENTE (3, "Cliente Comprador")
+}
+
+enum StatusContaUsuario <<enumeration>> {
+  ATIVA (1, "Ativa")
+  PENDENTE_VERIFICACAO (2, "Pendente de verificação")
+  BLOQUEADA (3, "Bloqueada")
+  INATIVA (4, "Inativa")
+}
+
+enum CargoAdministrativo <<enumeration>> {
+  ADMINISTRADOR_GERAL (1, "Administrador Geral")
+  ARMEIRO_CREDENCIADO_PF (2, "Armeiro Credenciado PF")
+  ANALISTA_COMPLIANCE_PCE (3, "Analista de Compliance PCE")
+  OPERADOR_COFRE_LOGISTICA (4, "Operador de Cofre e Logística")
+}
+
+enum CategoriaAdquirente <<enumeration>> {
+  CIDADAO_POSSE_SINARM (1, "Cidadão civil - Posse SINARM")
+  CAC_ATIRADOR_NIVEL_1 (2, "Atirador Desportivo - Nível 1")
+  CAC_ATIRADOR_NIVEL_2 (3, "Atirador Desportivo - Nível 2")
+  CAC_ATIRADOR_NIVEL_3 (4, "Atirador Desportivo - Nível 3")
+  CAC_CACADOR (5, "Caçador excepcional")
+  CAC_COLECIONADOR (6, "Colecionador")
+  AGENTE_SEGURANCA_PUBLICA (7, "Agente de Segurança Pública")
+  MILITAR_FORCAS_ARMADAS (8, "Militar das Forças Armadas")
+}
+
+enum TipoCredencialHabilitacao <<enumeration>> {
+  CADASTRO_SINARM_PF (1, "Cadastro SINARM - PF")
+  CR_SINARM_CAC (2, "CR Sinarm-CAC")
+  CR_EXERCITO_SIGMA (3, "CR SIGMA / Exército")
+  FUNCIONAL_POLICIAL (4, "Funcional Policial")
+  IDENTIDADE_MILITAR (5, "Identidade Militar")
+}
+
+enum TipoTelefone <<enumeration>> {
+  CELULAR (1, "Celular")
+  RESIDENCIAL (2, "Residencial")
+  COMERCIAL (3, "Comercial")
+}
+
+enum TipoEnderecoCliente <<enumeration>> {
+  RESIDENCIA_E_GUARDA_ACERVO (1, "Residência e guarda do acervo")
+  SEGUNDO_ENDERECO_ACERVO (2, "Segundo endereço de acervo")
+  UNIDADE_INSTITUCIONAL (3, "Unidade institucional")
+}
+
+enum Regiao <<enumeration>> {
+  CENTRO_OESTE (1, "Centro-Oeste")
+  NORTE (2, "Norte")
+  NORDESTE (3, "Nordeste")
+  SUDESTE (4, "Sudeste")
+  SUL (5, "Sul")
+}
+
+' Generalização (Herança)
+DefaultEntity <|-- Pessoa
+DefaultEntity <|-- Usuario
+DefaultEntity <|-- TelefonePessoa
+DefaultEntity <|-- CredencialHabilitacao
+DefaultEntity <|-- Endereco
+DefaultEntity <|-- Municipio
+DefaultEntity <|-- Estado
+Pessoa <|-- Cliente
+Pessoa <|-- Administrador
+
+' Associação 1:1 Pessoa <-> Usuario
+Pessoa "1" -- "1" Usuario : possuiConta >
+
+' Composição (Todo-parte forte)
+Pessoa "1" *-- "0..*" TelefonePessoa : possui >
+Cliente "1" *-- "0..*" CredencialHabilitacao : habilitaSeCom >
+Cliente "1" *-- "1..*" Endereco : mantemGuardaEm >
+
+' Agregação (Todo-parte fraca)
+UnidadeRetirada "0..1" o-- "0..*" Administrador : lotaEquipe >
+
+' Associações dirigidas
+Pessoa "0..*" --> "0..1" Estado : rgUf >
+Endereco "0..*" --> "1" Municipio : localizaSeEm >
+Municipio "1..*" --> "1" Estado : pertenceA >
+UnidadeRetirada "0..*" --> "1" Municipio : sediadaEm >
+
+' Dependências explícitas para Enums
+Usuario ..> PerfilUsuario : usuario_perfil (1..*)
+Usuario ..> StatusContaUsuario : statusConta
+Administrador ..> CargoAdministrativo : cargo
+Cliente ..> CategoriaAdquirente : categoriaAdquirente
+CredencialHabilitacao ..> TipoCredencialHabilitacao : tipoCredencial
+TelefonePessoa ..> TipoTelefone : tipoTelefone
+Endereco ..> TipoEnderecoCliente : tipoEndereco
+Estado ..> Regiao : regiao
+@enduml

@@ -1,0 +1,661 @@
+@startuml banco-de-dados
+title E-commerce de Armas de Fogo (PCE) — Modelo Relacional 3NF PostgreSQL 16 (com Herança JOINED Pessoa / Usuario / Cliente / Administrador)
+top to bottom direction
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #F5F9FF
+  BorderColor #355473
+  BackgroundColor<<Collection>> #EEFDF4
+  BorderColor<<Collection>> #15803D
+  BackgroundColor<<Operational>> #FFFBEB
+  BorderColor<<Operational>> #B45309
+}
+
+entity estado {
+  * id : bigint <<PK, identity>>
+  --
+  * nome : varchar(100)
+  * sigla : char(2) <<UK>>
+  * regiao : integer <<enum>>
+}
+
+entity municipio {
+  * id : bigint <<PK, identity>>
+  --
+  * estado_id : bigint <<FK>>
+  * nome : varchar(150)
+  * codigo_ibge : varchar(7) <<UK>>
+}
+
+entity pessoa {
+  * id : bigint <<PK, identity>>
+  --
+  rg_uf_id : bigint <<FK>>
+  * nome_completo : varchar(150)
+  * cpf : varchar(11) <<UK>>
+  rg_numero : varchar(20)
+  rg_orgao_expedidor : varchar(20)
+  * data_nascimento : date
+  * ativo : boolean
+  * versao : bigint
+}
+
+entity usuario {
+  * id : bigint <<PK, identity>>
+  --
+  * pessoa_id : bigint <<FK, UK>>
+  * email_login : varchar(254) <<UK>>
+  identidade_subject : varchar(255) <<UK>>
+  senha_hash : varchar(255)
+  * email_verificado : boolean
+  * status_conta : integer <<enum>>
+  ultimo_login_em : timestamptz
+  * versao : bigint
+}
+
+entity usuario_perfil <<Collection>> {
+  * usuario_id : bigint <<PK, FK>>
+  * perfil_usuario : integer <<PK, enum>>
+}
+
+entity telefone_pessoa {
+  * id : bigint <<PK, identity>>
+  --
+  * pessoa_id : bigint <<FK>>
+  * ddd : varchar(2)
+  * numero : varchar(9)
+  * tipo_telefone : integer <<enum>>
+  * principal : boolean
+  --
+  UNIQUE (pessoa_id, ddd, numero)
+}
+
+entity cliente {
+  * id : bigint <<PK, FK pessoa.id>>
+  --
+  nome_mae : varchar(150)
+  ocupacao_licita : varchar(120)
+  * categoria_adquirente : integer <<enum>>
+  maioridade_confirmada_em : timestamptz
+}
+
+entity administrador {
+  * id : bigint <<PK, FK pessoa.id>>
+  --
+  unidade_retirada_id : bigint <<FK>>
+  * matricula_interna : varchar(30) <<UK>>
+  * cargo : integer <<enum>>
+  credencial_armeiro_pf : varchar(40) <<UK>>
+  * data_admissao : date
+  * alcada_estorno_financeiro : boolean
+}
+
+entity credencial_habilitacao {
+  * id : bigint <<PK, identity>>
+  --
+  * cliente_id : bigint <<FK>>
+  * tipo_credencial : integer <<enum>>
+  * numero_credencial : varchar(40)
+  * orgao_emissor : integer <<enum>>
+  * uf_ou_regiao_militar : varchar(20)
+  * data_emissao : date
+  data_validade : date
+  * possui_dsa_acervo : boolean
+  * principal : boolean
+  * status_validacao : integer <<enum>>
+  * versao : bigint
+  --
+  UNIQUE (cliente_id, tipo_credencial, numero_credencial)
+}
+
+entity endereco {
+  * id : bigint <<PK, identity>>
+  --
+  * cliente_id : bigint <<FK>>
+  * municipio_id : bigint <<FK>>
+  * apelido : varchar(60)
+  * destinatario : varchar(150)
+  * cep : varchar(8)
+  * logradouro : varchar(200)
+  * numero : varchar(20)
+  complemento : varchar(100)
+  * bairro : varchar(100)
+  * tipo_endereco : integer <<enum>>
+  * possui_cofre_homologado : boolean
+  * principal : boolean
+  --
+  UNIQUE (cliente_id) WHERE principal = true
+}
+
+entity pais {
+  * id : bigint <<PK, identity>>
+  --
+  * nome : varchar(100) <<UK>>
+  * sigla_iso : char(2) <<UK>>
+  codigo_bacen : varchar(10)
+}
+
+entity marca {
+  * id : bigint <<PK, identity>>
+  --
+  * pais_origem_id : bigint <<FK>>
+  * nome : varchar(100) <<UK, UK lower(nome)>>
+  * razao_social : varchar(150)
+  cnpj : varchar(14) <<UK>>
+  numero_cr_exercito : varchar(30)
+  logomarca_url : varchar(2048)
+  descricao : varchar(1000)
+  site_oficial : varchar(500)
+  email_suporte : varchar(254)
+  telefone_suporte : varchar(20)
+  ano_fundacao : integer
+  * garantia_padrao_meses : integer
+  * fabricante_nacional : boolean
+  * ativo : boolean
+  * versao : bigint
+}
+
+entity categoria_arma {
+  * id : bigint <<PK, identity>>
+  --
+  * nome : varchar(100) <<UK, UK lower(nome)>>
+  * slug : varchar(120) <<UK>>
+  descricao : varchar(500)
+  * porte_arma : integer <<enum>>
+  * ordem_exibicao : integer
+  * ativo : boolean
+  * versao : bigint
+}
+
+entity calibre {
+  * id : bigint <<PK, identity>>
+  --
+  * codigo_nominal : varchar(40) <<UK, UK lower>>
+  * nome_comercial : varchar(100)
+  equivalencia_metrica : varchar(60)
+  * diametro_nominal_mm : numeric(6,2)
+  comprimento_estojo_mm : numeric(6,2)
+  * energia_referencia_joules : integer
+  velocidade_referencia_ms : integer
+  * tipo_ignicao : integer <<enum>>
+  * tipo_alma_compativel : integer <<enum>>
+  * classificacao_padrao : integer <<enum>>
+  descricao : varchar(500)
+  * ativo : boolean
+  * versao : bigint
+}
+
+entity material_construcao {
+  * id : bigint <<PK, identity>>
+  --
+  * nome : varchar(100) <<UK, UK lower(nome)>>
+  * categoria_material : integer <<enum>>
+  * resistencia_corrosao_alta : boolean
+  descricao : varchar(400)
+  * ativo : boolean
+  * versao : bigint
+}
+
+entity acabamento_superficial {
+  * id : bigint <<PK, identity>>
+  --
+  * nome : varchar(100) <<UK, UK lower(nome)>>
+  * cor_predominante : varchar(50)
+  * tipo_tratamento : varchar(80)
+  * resistente_abrasao : boolean
+  * ativo : boolean
+  * versao : bigint
+}
+
+entity sistema_mira {
+  * id : bigint <<PK, identity>>
+  --
+  * modelo : varchar(100) <<UK, UK lower(modelo)>>
+  * fabricante : varchar(100)
+  * tipo_mira : integer <<enum>>
+  * compativel_red_dot : boolean
+  padrao_footprint_optico : varchar(80)
+  * ativo : boolean
+  * versao : bigint
+}
+
+entity arma {
+  * id : bigint <<PK, identity>>
+  --
+  * marca_id : bigint <<FK>>
+  * categoria_id : bigint <<FK>>
+  * calibre_id : bigint <<FK>>
+  * pais_fabricacao_id : bigint <<FK>>
+  * material_armacao_id : bigint <<FK>>
+  * material_cano_ferrolho_id : bigint <<FK>>
+  * acabamento_id : bigint <<FK>>
+  sistema_mira_id : bigint <<FK>>
+  * sku : varchar(50) <<UK>>
+  * nome : varchar(160)
+  * modelo_comercial : varchar(100)
+  * descricao : text
+  * especie : integer <<enum>>
+  * classificacao_legal : integer <<enum>>
+  * regime_funcionamento : integer <<enum>>
+  * sistema_acao : integer <<enum>>
+  * tipo_alimentacao : integer <<enum>>
+  * tipo_alma : integer <<enum>>
+  quantidade_raias : integer
+  * sentido_raias : integer <<enum>>
+  * capacidade_tiros : integer
+  * qtd_carregadores_inclusos : integer
+  * comprimento_cano_mm : numeric(6,1)
+  * comprimento_cano_pol : varchar(20)
+  * comprimento_total_mm : numeric(6,1)
+  altura_mm : numeric(6,1)
+  largura_mm : numeric(6,1)
+  * peso_desmuniciada_gramas : numeric(8,2)
+  peso_gatilho_gf : integer
+  * possui_trilho_picatinny : boolean
+  * destreza : integer <<enum>>
+  codigo_produto_pce : varchar(40)
+  * codigo_ncm : varchar(12)
+  * preco : numeric(12,2)
+  * quantidade_estoque : integer
+  * garantia_meses : integer
+  * destaque : boolean
+  ordem_destaque : integer
+  * ativo : boolean
+  * versao : bigint
+}
+
+entity arma_seguranca <<Collection>> {
+  * arma_id : bigint <<PK, FK>>
+  * mecanismo_seguranca : integer <<PK, enum>>
+}
+
+entity arma_perfil_adquirente <<Collection>> {
+  * arma_id : bigint <<PK, FK>>
+  * categoria_adquirente : integer <<PK, enum>>
+}
+
+entity exemplar_arma {
+  * id : bigint <<PK, identity>>
+  --
+  * arma_id : bigint <<FK>>
+  * numero_serie : varchar(60) <<UK>>
+  codigo_rastreio_sinar : varchar(60) <<UK>>
+  * lote_fabricacao : varchar(50)
+  * ano_fabricacao : integer
+  nota_fiscal_entrada : varchar(44)
+  localizacao_cofre_loja : varchar(60)
+  * status_exemplar : integer <<enum>>
+  * data_entrada_estoque : date
+  * versao : bigint
+}
+
+entity imagem_arma {
+  * id : bigint <<PK, identity>>
+  --
+  * arma_id : bigint <<FK>>
+  * url : varchar(2048)
+  * texto_alternativo : varchar(200)
+  * ordem : integer
+  * capa : boolean
+  --
+  UNIQUE (arma_id, ordem)
+}
+
+entity imagem_r2_exclusao <<Operational>> {
+  * chave : varchar(80) <<PK>>
+  * reservado_em : timestamptz
+}
+
+entity desejo {
+  * id : bigint <<PK, identity>>
+  --
+  cliente_id : bigint <<FK>>
+  * identidade_subject : varchar(255)
+  * arma_id : bigint <<FK>>
+  --
+  UNIQUE (identidade_subject, arma_id)
+}
+
+entity transportadora_pce {
+  * id : bigint <<PK, identity>>
+  --
+  * razao_social : varchar(150)
+  * nome_fantasia : varchar(100) <<UK, UK lower>>
+  * cnpj : varchar(14) <<UK>>
+  * numero_cr_exercito : varchar(30) <<UK>>
+  * validade_cr_exercito : date
+  * regiao_militar_vinculacao : varchar(20)
+  * modal_transporte : integer <<enum>>
+  codigo_homologacao_anac : varchar(40)
+  * plano_seguranca_aprovado : boolean
+  * rastreamento_satelital_ativo : boolean
+  url_rastreio_padrao : varchar(500)
+  * valor_base_frete : numeric(12,2)
+  * aliquota_seguro_percentual : numeric(5,2)
+  * prazo_medio_dias_uteis : integer
+  * ativo : boolean
+  * versao : bigint
+}
+
+entity transportadora_pce_uf <<Collection>> {
+  * transportadora_pce_id : bigint <<PK, FK>>
+  * estado_id : bigint <<PK, FK>>
+}
+
+entity unidade_retirada {
+  * id : bigint <<PK, identity>>
+  --
+  * municipio_id : bigint <<FK>>
+  * codigo_unidade : varchar(30) <<UK>>
+  * nome : varchar(150)
+  * tipo_unidade : integer <<enum>>
+  * cnpj : varchar(14)
+  * numero_cr_exercito : varchar(30)
+  sigla_iata_aeroporto : char(3)
+  * telefone_contato : varchar(20)
+  * email_contato : varchar(254)
+  * horario_atendimento : varchar(150)
+  * cep : varchar(8)
+  * logradouro : varchar(200)
+  * numero : varchar(20)
+  complemento : varchar(100)
+  * bairro : varchar(100)
+  * taxa_operacional_retirada : numeric(12,2)
+  * prazo_disponibilizacao_dias : integer
+  * ativo : boolean
+  * versao : bigint
+}
+
+entity cupom {
+  * id : bigint <<PK, identity>>
+  --
+  * codigo : varchar(40) <<UK>>
+  descricao : varchar(300)
+  * tipo_desconto : integer <<enum>>
+  * valor_desconto : numeric(12,2)
+  * valor_minimo_pedido : numeric(12,2)
+  limite_usos : integer
+  * quantidade_usada : integer
+  * valido_de : timestamptz
+  * valido_ate : timestamptz
+  * ativo : boolean
+  * versao : bigint
+}
+
+entity pedido {
+  * id : bigint <<PK, identity>>
+  --
+  * cliente_id : bigint <<FK>>
+  transportadora_pce_id : bigint <<FK>>
+  unidade_retirada_id : bigint <<FK>>
+  cupom_id : bigint <<FK>>
+  * codigo_pedido : varchar(30) <<UK>>
+  * chave_checkout : uuid <<UK>>
+  * requisicao_hash : varchar(64)
+  * status : integer <<enum>>
+  * modalidade_entrega : integer <<enum>>
+  * valor_desconto : numeric(12,2)
+  codigo_cupom_snapshot : varchar(40)
+  * frete : numeric(12,2)
+  * valor_seguro_pce : numeric(12,2)
+  * prazo_estimado_dias_uteis : integer
+  transportadora_snapshot : varchar(150)
+  unidade_retirada_snapshot : varchar(150)
+  codigo_rastreio : varchar(80)
+  * declaracao_termos_aceita : boolean
+  * criado_em : timestamptz
+  * expira_pagamento_em : timestamptz
+  pago_em : timestamptz
+  liberado_logistica_em : timestamptz
+  entregue_em : timestamptz
+  recebedor_nome_titular : varchar(150)
+  recebedor_cpf_verificado : varchar(11)
+  estornado_em : timestamptz
+  motivo_cancelamento_estorno : varchar(300)
+  * versao : bigint
+  --
+  * guarda_destinatario_titular : varchar(150)
+  * guarda_cpf_titular : varchar(11)
+  * guarda_cep : varchar(8)
+  * guarda_logradouro : varchar(200)
+  * guarda_numero : varchar(20)
+  guarda_complemento : varchar(100)
+  * guarda_bairro : varchar(100)
+  * guarda_municipio : varchar(150)
+  * guarda_uf : char(2)
+}
+
+entity item_pedido {
+  * id : bigint <<PK, identity>>
+  --
+  * pedido_id : bigint <<FK>>
+  * arma_id : bigint <<FK>>
+  * sku_snapshot : varchar(50)
+  * nome_arma_snapshot : varchar(160)
+  * modelo_snapshot : varchar(100)
+  * marca_snapshot : varchar(100)
+  * calibre_snapshot : varchar(40)
+  * classificacao_legal_snapshot : integer <<enum>>
+  * acabamento_snapshot : varchar(100)
+  * quantidade : integer
+  * preco_unitario : numeric(12,2)
+  --
+  UNIQUE (pedido_id, arma_id)
+}
+
+entity alocacao_exemplar_pedido {
+  * id : bigint <<PK, identity>>
+  --
+  * item_pedido_id : bigint <<FK>>
+  * exemplar_arma_id : bigint <<FK, UK>>
+  * alocado_por_admin_id : bigint <<FK>>
+  * numero_serie_snapshot : varchar(60)
+  * alocado_em : timestamptz
+}
+
+entity processo_conformidade {
+  * id : bigint <<PK, identity>>
+  --
+  * pedido_id : bigint <<FK, UK>>
+  analista_admin_id : bigint <<FK>>
+  * protocolo_interno : varchar(30) <<UK>>
+  * orgao_regulador : integer <<enum>>
+  * fase_atual : integer <<enum>>
+  protocolo_venda_48h : varchar(50)
+  venda_comunicada_em : timestamptz
+  prazo_limite_48h : timestamptz
+  aprovado_entrega_em : timestamptz
+  parecer_geral : varchar(1000)
+  * versao : bigint
+}
+
+entity documento_conformidade {
+  * id : bigint <<PK, identity>>
+  --
+  * processo_conformidade_id : bigint <<FK>>
+  avaliado_por_admin_id : bigint <<FK>>
+  * tipo_documento : integer <<enum>>
+  * numero_documento : varchar(60)
+  * orgao_emissor : integer <<enum>>
+  uf_emissora : char(2)
+  * data_emissao : date
+  data_validade : date
+  arquivo_url : varchar(2048)
+  nome_arquivo : varchar(255)
+  mime_type : varchar(80)
+  * status_validacao : integer <<enum>>
+  motivo_rejeicao : varchar(500)
+  * submetido_em : timestamptz
+  avaliado_em : timestamptz
+  * versao : bigint
+}
+
+entity nota_fiscal_pedido {
+  * id : bigint <<PK, identity>>
+  --
+  * pedido_id : bigint <<FK, UK>>
+  * emitida_por_admin_id : bigint <<FK>>
+  * numero_nota : varchar(20)
+  * serie_nota : varchar(10)
+  * chave_acesso_nfe : char(44) <<UK>>
+  codigo_autenticidade : varchar(60)
+  * cfop : varchar(10)
+  * valor_produtos : numeric(12,2)
+  * valor_total_nota : numeric(12,2)
+  * emitida_em : timestamptz
+  danfe_url : varchar(2048)
+}
+
+entity guia_trafego_logistica {
+  * id : bigint <<PK, identity>>
+  --
+  * pedido_id : bigint <<FK>>
+  conferida_por_admin_id : bigint <<FK>>
+  * numero_guia : varchar(50) <<UK>>
+  * tipo_guia : integer <<enum>>
+  * orgao_emissor : integer <<enum>>
+  * codigo_verificacao : varchar(60)
+  * origem_trajeto : varchar(255)
+  * destino_acervo : varchar(255)
+  * numeros_serie_acobertados : varchar(300)
+  * valida_de : date
+  * valida_ate : date
+  * arma_desmuniciada_confirmada : boolean
+  arquivo_guia_url : varchar(2048)
+  conferida_em : timestamptz
+}
+
+entity pagamento {
+  * id : bigint <<PK, identity>>
+  --
+  * pedido_id : bigint <<FK>>
+  * chave_idempotencia : uuid <<UK>>
+  * provedor : integer <<enum>>
+  * forma : integer <<enum>>
+  * status : integer <<enum>>
+  * valor : numeric(18,2)
+  * valor_centavos : bigint
+  * moeda : char(3)
+  stripe_payment_intent_id : varchar(120) <<UK>>
+  stripe_checkout_session_id : varchar(120) <<UK>>
+  stripe_charge_id : varchar(120)
+  stripe_refund_id : varchar(120)
+  bandeira_cartao : varchar(30)
+  ultimos_quatro_digitos : char(4)
+  comprovante_url : varchar(2048)
+  codigo_erro_gateway : varchar(80)
+  processado_em : timestamptz
+  estornado_em : timestamptz
+  * versao : bigint
+  --
+  UNIQUE (pedido_id) WHERE status IN (1, 2, 3)
+}
+
+entity evento_webhook_pagamento {
+  * id : bigint <<PK, identity>>
+  --
+  pagamento_id : bigint <<FK>>
+  * provedor : integer <<enum>>
+  * evento_externo_id : varchar(120)
+  * tipo_evento : varchar(80)
+  * assinatura_valida : boolean
+  * payload_hash : varchar(64)
+  * status_processamento : integer <<enum>>
+  * recebido_em : timestamptz
+  processado_em : timestamptz
+  --
+  UNIQUE (provedor, evento_externo_id)
+}
+
+entity evento_pedido {
+  * id : bigint <<PK, identity>>
+  --
+  * pedido_id : bigint <<FK>>
+  responsavel_admin_id : bigint <<FK>>
+  * status : integer <<enum>>
+  * ocorrido_em : timestamptz
+  * etapa : varchar(80)
+  * descricao : varchar(300)
+}
+
+entity avaliacao_arma {
+  * id : bigint <<PK, identity>>
+  --
+  * arma_id : bigint <<FK>>
+  * cliente_id : bigint <<FK>>
+  * pedido_id : bigint <<FK>>
+  * nota : integer
+  titulo : varchar(120)
+  comentario : varchar(2000)
+  * visivel : boolean
+  * versao : bigint
+  --
+  UNIQUE (cliente_id, arma_id)
+}
+
+estado ||--|{ municipio : contem
+estado |o--o{ pessoa : uf_rg
+pessoa ||--|| usuario : conta
+usuario ||--|{ usuario_perfil : perfis
+pessoa ||--o{ telefone_pessoa : contatos
+pessoa ||--o| cliente : heranca_joined
+pessoa ||--o| administrador : heranca_joined
+unidade_retirada |o--o{ administrador : lota
+cliente ||--o{ credencial_habilitacao : habilita
+cliente ||--|{ endereco : guarda
+municipio ||--o{ endereco : localiza
+cliente |o--o{ desejo : favorita
+arma ||--o{ desejo : desejada
+
+pais ||--o{ marca : origem
+pais ||--o{ arma : fabricada_em
+marca ||--o{ arma : fabrica
+categoria_arma ||--o{ arma : classifica
+calibre ||--o{ arma : camara
+material_construcao ||--o{ arma : armacao
+material_construcao ||--o{ arma : cano_ferrolho
+acabamento_superficial ||--o{ arma : reveste
+sistema_mira |o--o{ arma : equipa
+arma ||--|{ arma_seguranca : possui
+arma ||--|{ arma_perfil_adquirente : habilita
+arma ||--o{ exemplar_arma : serializa
+arma ||--o{ imagem_arma : exibe
+
+transportadora_pce ||--|{ transportadora_pce_uf : cobre
+estado ||--o{ transportadora_pce_uf : uf
+municipio ||--o{ unidade_retirada : sedia
+
+cliente ||--o{ pedido : realiza
+transportadora_pce |o--o{ pedido : transporta
+unidade_retirada |o--o{ pedido : disponibiliza
+cupom |o--o{ pedido : desconta
+pedido ||--|{ item_pedido : contem
+arma ||--o{ item_pedido : referencia
+item_pedido ||--o{ alocacao_exemplar_pedido : aloca
+exemplar_arma ||--o| alocacao_exemplar_pedido : vincula
+administrador ||--o{ alocacao_exemplar_pedido : alocado_por
+pedido ||--|| processo_conformidade : audita
+administrador |o--o{ processo_conformidade : analisa
+processo_conformidade ||--o{ documento_conformidade : anexa
+administrador |o--o{ documento_conformidade : avalia
+pedido ||--o| nota_fiscal_pedido : fatura
+administrador ||--o{ nota_fiscal_pedido : emite
+pedido ||--o{ guia_trafego_logistica : acoberta
+administrador |o--o{ guia_trafego_logistica : confere
+pedido ||--o{ pagamento : cobra
+pagamento |o--o{ evento_webhook_pagamento : reconcilia
+pedido ||--|{ evento_pedido : historico
+administrador |o--o{ evento_pedido : registra
+cliente ||--o{ avaliacao_arma : avalia
+arma ||--o{ avaliacao_arma : recebe
+pedido ||--o{ avaliacao_arma : comprova
+
+legend left
+  * = NOT NULL; sem * = aceita NULL.
+  Herança JOINED JPA: cliente.id e administrador.id são PK e FK para pessoa.id.
+  Verde (<<Collection>>) = Tabelas de coleção/associação sem id artificial.
+  Todas as tabelas raiz herdam de DefaultEntity (data_cadastro, data_alteracao).
+endlegend
+@enduml

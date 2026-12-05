@@ -1,0 +1,84 @@
+package br.unitins.tp2.resource;
+
+import java.math.BigDecimal;
+import br.unitins.tp2.dto.CatalogoDTOs.ArmaResponseDTO;
+import br.unitins.tp2.dto.PageResponse;
+import br.unitins.tp2.service.CatalogoService;
+import br.unitins.tp2.service.ClientePortalService;
+import jakarta.annotation.security.PermitAll;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.*;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+
+@Path("/")
+@Produces(MediaType.APPLICATION_JSON)
+@PermitAll
+public class CatalogoResource {
+
+    @Inject CatalogoService catalogoService;
+    @Inject ClientePortalService localidadeService;
+
+    @GET
+    @Path("/catalogo/armas")
+    public Response listarArmas(
+            @QueryParam("busca") String busca,
+            @QueryParam("marcaId") Long marcaId,
+            @QueryParam("categoriaId") Long categoriaId,
+            @QueryParam("calibreId") Long calibreId,
+            @QueryParam("especieId") Integer especieId,
+            @QueryParam("classificacaoLegalId") Integer classificacaoLegalId,
+            @QueryParam("funcionamentoId") Integer funcionamentoId,
+            @QueryParam("precoMin") BigDecimal precoMin,
+            @QueryParam("precoMax") BigDecimal precoMax,
+            @QueryParam("emEstoque") Boolean emEstoque,
+            @QueryParam("destaque") Boolean destaque,
+            @QueryParam("ordenar") @DefaultValue("recentes") String ordenar,
+            @QueryParam("page") @DefaultValue("0") int page,
+            @QueryParam("size") @DefaultValue("12") int size) {
+        PageResponse<ArmaResponseDTO> res = catalogoService.pesquisarCatalogo(
+                busca, marcaId, categoriaId, calibreId, especieId, classificacaoLegalId,
+                funcionamentoId, precoMin, precoMax, emEstoque, destaque, ordenar, page, size);
+        return Response.ok(res)
+                .header("X-Page", res.page())
+                .header("X-Page-Size", res.size())
+                .header("X-Total-Count", res.totalElements())
+                .build();
+    }
+
+    @GET
+    @Path("/catalogo/armas/destaques")
+    public Response destaques() {
+        return Response.ok(catalogoService.listarDestaques()).build();
+    }
+
+    @GET
+    @Path("/catalogo/armas/{id}")
+    public Response detalhe(@PathParam("id") Long id) {
+        return Response.ok(catalogoService.buscarDetalhePublico(id)).build();
+    }
+
+    @GET
+    @Path("/catalogo/filtros")
+    public Response facetas() {
+        return Response.ok(catalogoService.obterFacetas()).build();
+    }
+
+    @GET
+    @Path("/localidades/estados")
+    public Response estados() {
+        return Response.ok(localidadeService.listarEstados()).build();
+    }
+
+    @GET
+    @Path("/localidades/estados/{uf}/municipios")
+    public Response municipios(@PathParam("uf") String uf) {
+        return Response.ok(localidadeService.listarMunicipiosPorUf(uf)).build();
+    }
+
+    @GET
+    @Path("/logistica-pce/opcoes")
+    public Response opcoesLogistica(@QueryParam("uf") String uf) {
+        return Response.ok(catalogoService.consultarOpcoesLogistica(uf)).build();
+    }
+}

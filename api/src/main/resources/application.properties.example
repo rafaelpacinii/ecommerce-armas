@@ -1,0 +1,55 @@
+# Local development template. Copy to application.properties (gitignored) and adjust privately.
+# Release builds (-Prelease) exclude active application.properties automatically.
+quarkus.datasource.db-kind=postgresql
+quarkus.datasource.username=armas_app
+quarkus.datasource.password=armas_dev_passwd
+quarkus.datasource.jdbc.url=jdbc:postgresql://localhost:5432/ecommerce_armas
+
+# Flyway applies incremental migrations V1-V4; Hibernate validates 3NF mappings.
+quarkus.flyway.migrate-at-start=true
+quarkus.hibernate-orm.schema-management.strategy=validate
+quarkus.hibernate-orm.sql-load-script=no-file
+quarkus.devservices.enabled=false
+quarkus.hibernate-orm.log.sql=false
+quarkus.hibernate-orm.log.bind-parameters=false
+
+# Reverse-proxy awareness for Nginx VPS deployment (/api/* -> api:8080)
+quarkus.http.proxy.proxy-address-forwarding=true
+quarkus.http.proxy.allow-forwarded=false
+quarkus.http.proxy.enable-forwarded-host=true
+quarkus.http.proxy.enable-forwarded-prefix=true
+quarkus.http.limits.max-body-size=10M
+
+# CORS for Angular dev server (localhost:4200) and configured public origin
+quarkus.http.cors.enabled=true
+quarkus.http.cors.origins=${CORS_ORIGINS:http://localhost:4200,http://localhost}
+quarkus.http.cors.methods=GET,PUT,POST,DELETE,PATCH,OPTIONS
+quarkus.http.cors.headers=accept,authorization,content-type,x-requested-with,stripe-signature
+quarkus.http.cors.exposed-headers=Authorization,Content-Disposition,X-Page,X-Page-Size,X-Total-Count
+quarkus.http.cors.access-control-allow-credentials=true
+
+# SmallRye JWT RSA 2048 PKCS#8 (production mounts /run/secrets/; dev/test auto-generates if unset)
+mp.jwt.verify.issuer=${JWT_ISSUER:ecommerce-armas-jwt}
+jwt.private-key-path=${JWT_PRIVATE_KEY_PATH:}
+jwt.public-key-path=${JWT_PUBLIC_KEY_PATH:}
+jwt.access-token-ttl-seconds=${JWT_TTL_SECONDS:3600}
+quarkus.security.jaxrs.deny-unannotated-endpoints=true
+
+# File uploads (persistent Docker volume in VPS; local target/uploads in dev/test)
+uploads.diretorio=${UPLOADS_DIR:./target/uploads}
+storage.r2.enabled=${R2_ENABLED:false}
+storage.r2.endpoint=${R2_ENDPOINT:}
+storage.r2.bucket=${R2_BUCKET:}
+storage.r2.access-key-id=${R2_ACCESS_KEY_ID:}
+storage.r2.secret-access-key=${R2_SECRET_ACCESS_KEY:}
+storage.r2.public-url=${R2_PUBLIC_URL:}
+
+# Stripe Payments & local dev/test simulator
+stripe.secret-key=${STRIPE_SECRET_KEY:}
+stripe.publishable-key=${STRIPE_PUBLISHABLE_KEY:}
+stripe.webhook-secret=${STRIPE_WEBHOOK_SECRET:}
+pagamentos.simulacao.habilitada=${PAYMENT_SIMULATOR_ENABLED:false}
+%dev.pagamentos.simulacao.habilitada=true
+%test.pagamentos.simulacao.habilitada=true
+pedidos.prazo-pagamento-minutos=30
+pedidos.expiracao.intervalo=60s

@@ -1,0 +1,81 @@
+@startuml diagrama-navegacao
+title Diagrama de Navegação e Mapa de Rotas Angular — Vitrine, Portal do Cliente e Painel Admin/Compliance
+top to bottom direction
+skinparam shadowing false
+skinparam state {
+  BackgroundColor #F5F9FF
+  BorderColor #355473
+  BackgroundColor<<Modal>> #FFFBEB
+  BorderColor<<Modal>> #B45309
+  BackgroundColor<<External>> #EEFDF4
+  BorderColor<<External>> #15803D
+  BackgroundColor<<Admin>> #F3E8FF
+  BorderColor<<Admin>> #6B21A8
+}
+
+[*] --> GateLegalModal : acesso inicial
+
+state "Modal de Aviso Legal e Maioridade\n(Art. 33 Lei 10.826 / Dec. 11.615)" as GateLegalModal <<Modal>>
+
+state "Vitrine Pública Controlada" as PkgVitrine {
+  state "Home Institucional\n(/)" as Home
+  state "Catálogo Técnico de Armas\n(/catalogo)" as Catalogo
+  state "Detalhe Técnico e Legal da Arma\n(/catalogo/:id)" as DetalheArma
+  state "Carrinho de Aquisição\n(/carrinho)" as Carrinho
+  state "Login (/login)" as Login
+  state "Cadastro com CPF e Data Nasc.\n(/cadastro)" as Cadastro
+}
+
+state "Área Autenticada do Cliente [authGuard]" as PkgCliente {
+  state "Meus Dados e Credenciais CR/SINARM\n(/meus-dados)" as MeusDados
+  state "Endereços de Guarda e Cofre DSA\n(/enderecos)" as Enderecos
+  state "Lista de Desejos\n(/lista-de-desejos)" as Desejos
+  state "Checkout Controlado\n(/checkout)" as Checkout
+  state "Pagamento Seguro Stripe Elements\n(/pedidos/:id/pagamento)" as PagamentoTela
+  state "Meus Pedidos\n(/meus-pedidos)" as MeusPedidos
+  state "Detalhe do Pedido e Dossiê CRAF/GT\n(/meus-pedidos/:id)" as DetalhePedido
+}
+
+state "Stripe API / 3DS / PIX\n(Sistema Externo)" as StripeExt <<External>>
+
+state "Painel Administrativo e Armeiro [adminGuard]" as PkgAdmin {
+  state "Dashboard e Fila de Compliance\n(/admin/pedidos)" as AdminPedidos <<Admin>>
+  state "Inspeção Documental, NF e Alocação Serial\n(/admin/pedidos/:id)" as AdminDetalhePedido <<Admin>>
+  state "Gestão de Armas (SKUs)\n(/admin/armas)" as AdminArmas <<Admin>>
+  state "Cofre de Exemplares (Nº de Série)\n(/admin/exemplares)" as AdminExemplares <<Admin>>
+  state "Cadastros Técnicos 3NF\n(/admin/marcas, /calibres, /categorias,\n/materiais, /acabamentos, /miras)" as AdminAuxiliares <<Admin>>
+  state "Logística PCE e Retirada\n(/admin/transportadoras-pce,\n/admin/unidades-retirada)" as AdminLogistica <<Admin>>
+  state "Gestão de Clientes e Habilitações\n(/admin/clientes)" as AdminClientes <<Admin>>
+}
+
+GateLegalModal --> Home : confirmar [idade >= 18] / registrarAceiteGate()
+
+Home --> Catalogo : explorar acervo
+Catalogo --> DetalheArma : selecionar arma
+DetalheArma --> Carrinho : adicionar [emEstoque] / adicionarItem()
+Carrinho --> Login : finalizar [!autenticado] / salvarReturnUrl()
+Login --> Cadastro : criar conta
+Cadastro --> MeusDados : cadastrar [CPF válido, idade legal] / POST /auth/cadastro
+Login --> Checkout : entrar [autenticado && returnUrl=/checkout]
+
+Carrinho --> Checkout : prosseguir [autenticado && temItens]
+Checkout --> Enderecos : cadastrar local de guarda [semEndereco]
+Checkout --> MeusDados : completar CPF/CR [perfilIncompleto]
+Checkout --> PagamentoTela : confirmar pedido [elegivel && estoqueOk] / POST /pedidos
+
+PagamentoTela --> StripeExt : confirmar pagamento / Stripe.confirmPayment()
+StripeExt --> DetalhePedido : webhook/retorno [pagamento aprovado]
+StripeExt --> PagamentoTela : tentar novamente [cartão recusado, carrinho/reserva mantidos]
+
+MeusPedidos --> DetalhePedido : abrir pedido
+DetalhePedido --> DetalhePedido : enviar Autorização / CRAF / GT [formato válido] / POST .../documentos
+
+Home --> AdminPedidos : menu Admin [role == admin]
+AdminPedidos --> AdminDetalhePedido : analisar compliance
+AdminDetalhePedido --> AdminExemplares : consultar série no cofre
+AdminPedidos --> AdminArmas : catálogo
+AdminArmas --> AdminAuxiliares : tabelas técnicas 3NF
+AdminPedidos --> AdminLogistica : transportadoras CR / unidades
+AdminPedidos --> AdminClientes : auditoria de clientes
+
+@enduml

@@ -1,0 +1,288 @@
+@startuml classes-02-catalogo-belico
+title Subsistema 2 — Catálogo Bélico, Engenharia 3NF, Cofre Serializado e Enumerações Técnicas
+top to bottom direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 42
+skinparam class {
+  BackgroundColor #F5F9FF
+  BorderColor #355473
+  BackgroundColor<<MappedSuperclass>> #F3F4F6
+  BorderColor<<MappedSuperclass>> #4B5563
+  BackgroundColor<<enumeration>> #FEFCE8
+  BorderColor<<enumeration>> #A16207
+}
+hide empty methods
+
+abstract class DefaultEntity <<MappedSuperclass>> {
+  - id : Long
+  - dataCadastro : LocalDateTime
+  - dataAlteracao : LocalDateTime [0..1]
+}
+
+class Pais <<Entity>> {
+  - nome : String
+  - siglaIso : String
+  - codigoBacen : String [0..1]
+}
+
+class Marca <<Entity>> {
+  - nome : String
+  - razaoSocial : String
+  - cnpj : String [0..1]
+  - numeroCrExercito : String [0..1]
+  - logomarcaUrl : String [0..1]
+  - siteOficial : String [0..1]
+  - emailSuporte : String [0..1]
+  - anoFundacao : Integer [0..1]
+  - garantiaPadraoMeses : Integer
+  - fabricanteNacional : Boolean
+  - ativo : Boolean
+  - versao : Long <<Version>>
+}
+
+class CategoriaArma <<Entity>> {
+  - nome : String
+  - slug : String
+  - descricao : String [0..1]
+  - porteArma : PorteArma
+  - ordemExibicao : Integer
+  - ativo : Boolean
+  - versao : Long <<Version>>
+}
+
+class Calibre <<Entity>> {
+  - codigoNominal : String
+  - nomeComercial : String
+  - equivalenciaMetrica : String [0..1]
+  - diametroNominalMm : BigDecimal
+  - comprimentoEstojoMm : BigDecimal [0..1]
+  - energiaReferenciaJoules : Integer
+  - velocidadeReferenciaMs : Integer [0..1]
+  - tipoIgnicao : TipoIgnicao
+  - tipoAlmaCompativel : TipoAlmaCano
+  - classificacaoPadrao : ClassificacaoLegalPce
+  - ativo : Boolean
+  - versao : Long <<Version>>
+}
+
+class MaterialConstrucao <<Entity>> {
+  - nome : String
+  - categoriaMaterial : CategoriaMaterial
+  - resistenciaCorrosaoAlta : Boolean
+  - ativo : Boolean
+  - versao : Long <<Version>>
+}
+
+class AcabamentoSuperficial <<Entity>> {
+  - nome : String
+  - corPredominante : String
+  - tipoTratamento : String
+  - resistenteAbrasao : Boolean
+  - ativo : Boolean
+  - versao : Long <<Version>>
+}
+
+class SistemaMira <<Entity>> {
+  - modelo : String
+  - fabricante : String
+  - tipoMira : TipoMira
+  - compativelRedDot : Boolean
+  - padraoFootprintOptico : String [0..1]
+  - ativo : Boolean
+  - versao : Long <<Version>>
+}
+
+class Arma <<Entity>> {
+  - sku : String
+  - nome : String
+  - modeloComercial : String
+  - descricao : String
+  - especie : EspecieArma
+  - classificacaoLegal : ClassificacaoLegalPce
+  - regimeFuncionamento : RegimeFuncionamento
+  - sistemaAcao : SistemaAcaoGatilho
+  - tipoAlimentacao : TipoAlimentacao
+  - tipoAlma : TipoAlmaCano
+  - quantidadeRaias : Integer [0..1]
+  - sentidoRaias : SentidoRaias
+  - capacidadeTiros : Integer
+  - quantidadeCarregadoresInclusos : Integer
+  - comprimentoCanoMm : BigDecimal
+  - comprimentoCanoPol : String
+  - comprimentoTotalMm : BigDecimal
+  - pesoDesmuniciadaGramas : BigDecimal
+  - possuiTrilhoPicatinny : Boolean
+  - destreza : DestrezaEmpunhadura
+  - codigoNcm : String
+  - preco : BigDecimal
+  - quantidadeEstoque : Integer
+  - garantiaMeses : Integer
+  - destaque : Boolean
+  - ativo : Boolean
+  - versao : Long <<Version>>
+  - mecanismosSeguranca : Set<MecanismoSeguranca>
+  - perfisHabilitados : Set<CategoriaAdquirente>
+}
+
+class ExemplarArma <<Entity>> {
+  - numeroSerie : String
+  - codigoRastreioSinar : String [0..1]
+  - loteFabricacao : String
+  - anoFabricacao : Integer
+  - localizacaoCofreLoja : String [0..1]
+  - statusExemplar : StatusExemplarArma
+  - dataEntradaEstoque : LocalDate
+  - versao : Long <<Version>>
+}
+
+class ImagemArma <<Entity>> {
+  - url : String
+  - textoAlternativo : String
+  - ordem : Integer
+  - capa : Boolean
+}
+
+enum EspecieArma <<enumeration>> {
+  PISTOLA (1, "Pistola")
+  REVOLVER (2, "Revólver")
+  CARABINA (3, "Carabina")
+  RIFLE (4, "Rifle")
+  ESPINGARDA (5, "Espingarda")
+}
+
+enum PorteArma <<enumeration>> {
+  ARMA_CURTA_PORTE (1, "Arma curta de porte")
+  ARMA_LONGA_PORTATIL (2, "Arma longa portátil")
+}
+
+enum ClassificacaoLegalPce <<enumeration>> {
+  USO_PERMITIDO (1, "Uso permitido")
+  USO_RESTRITO (2, "Uso restrito")
+}
+
+enum RegimeFuncionamento <<enumeration>> {
+  REPETICAO (1, "Repetição")
+  SEMIAUTOMATICA (2, "Semiautomática")
+  TIRO_SIMPLES (3, "Tiro simples")
+}
+
+enum SistemaAcaoGatilho <<enumeration>> {
+  ACAO_SIMPLES (1, "SA")
+  ACAO_DUPLA (2, "DAO")
+  ACAO_SIMPLES_DUPLA (3, "SA/DA")
+  STRIKER_FIRED (4, "Striker Fired")
+}
+
+enum TipoAlimentacao <<enumeration>> {
+  CARREGADOR_DESTACAVEL (1, "Carregador destacável")
+  TAMBOR_ROTATIVO (2, "Tambor rotativo")
+  TUBO_MAGAZINE (3, "Tubo armazenador")
+  CAMARA_DIRETA (4, "Câmara direta")
+}
+
+enum TipoAlmaCano <<enumeration>> {
+  RAIADA (1, "Alma raiada")
+  LISA (2, "Alma lisa")
+}
+
+enum SentidoRaias <<enumeration>> {
+  DIREITA_DESTROGIRA (1, "Destrógira")
+  ESQUERDA_SINISTROGIRA (2, "Sinistrógira")
+  NAO_APLICAVEL (3, "Não aplicável")
+}
+
+enum TipoIgnicao <<enumeration>> {
+  FOGO_CENTRAL (1, "Fogo central")
+  FOGO_CIRCULAR (2, "Fogo circular")
+}
+
+enum CategoriaMaterial <<enumeration>> {
+  ACO_CARBONO (1, "Aço carbono")
+  ACO_INOXIDAVEL (2, "Aço inoxidável")
+  POLIMERO (3, "Polímero")
+  LIGA_ALUMINIO (4, "Liga de alumínio")
+  MADEIRA_NOBRE (5, "Madeira de lei")
+  TITANIO (6, "Titânio")
+}
+
+enum TipoMira <<enumeration>> {
+  FIXA_TRES_PONTOS (1, "Fixa 3 pontos")
+  FIBRA_OPTICA (2, "Fibra óptica")
+  TRITIO_NOTURNA (3, "Trítio noturna")
+  MICROMETRICA_AJUSTAVEL (4, "Micrométrica")
+  MASSA_PEROLA (5, "Massa em pérola")
+  OPTICS_READY (6, "Optics Ready")
+}
+
+enum DestrezaEmpunhadura <<enumeration>> {
+  DESTRO (1, "Destro")
+  CANHOTO (2, "Canhoto")
+  AMBIDESTRO (3, "Ambidestro")
+}
+
+enum MecanismoSeguranca <<enumeration>> {
+  TRAVA_PERCUSSOR (1, "Trava do percussor")
+  TRAVA_GATILHO (2, "Trava de gatilho")
+  TRAVA_MANUAL_EXTERNA (3, "Trava manual")
+  INDICADOR_CAMARA_CARREGADA (4, "Indicador de câmara")
+  DECOCKER (5, "Decocker")
+  TRAVA_EMPUNHADURA (6, "Trava de empunhadura")
+}
+
+enum StatusExemplarArma <<enumeration>> {
+  DISPONIVEL (1, "Disponível no cofre")
+  RESERVADO_CHECKOUT (2, "Reservado")
+  ALOCADO_NF_EMITIDA (3, "NF emitida")
+  ENTREGUE_TITULAR (4, "Entregue ao titular")
+  BLOQUEADO_AUDITORIA (5, "Bloqueado")
+}
+
+' Generalização
+DefaultEntity <|-- Pais
+DefaultEntity <|-- Marca
+DefaultEntity <|-- CategoriaArma
+DefaultEntity <|-- Calibre
+DefaultEntity <|-- MaterialConstrucao
+DefaultEntity <|-- AcabamentoSuperficial
+DefaultEntity <|-- SistemaMira
+DefaultEntity <|-- Arma
+DefaultEntity <|-- ExemplarArma
+DefaultEntity <|-- ImagemArma
+
+' Associações
+Pais "1" <-- "0..*" Marca : paisOrigem
+Pais "1" <-- "0..*" Arma : paisFabricacao
+Marca "1" <-- "0..*" Arma : fabricante
+Calibre "1" <-- "0..*" Arma : calibre
+MaterialConstrucao "1" <-- "0..*" Arma : materialArmacao
+MaterialConstrucao "1" <-- "0..*" Arma : materialCanoFerrolho
+AcabamentoSuperficial "1" <-- "0..*" Arma : acabamento
+SistemaMira "0..1" <-- "0..*" Arma : sistemaMira
+
+' Agregação (Todo-parte fraca)
+CategoriaArma "1" o-- "0..*" Arma : classifica >
+Arma "1" o-- "0..*" ExemplarArma : agrupaNoCofre >
+
+' Composição (Todo-parte forte)
+Arma "1" *-- "0..*" ImagemArma : galeria >
+
+' Dependências explícitas para Enums
+CategoriaArma ..> PorteArma
+Calibre ..> TipoIgnicao
+Calibre ..> TipoAlmaCano
+Calibre ..> ClassificacaoLegalPce
+MaterialConstrucao ..> CategoriaMaterial
+SistemaMira ..> TipoMira
+Arma ..> EspecieArma
+Arma ..> ClassificacaoLegalPce
+Arma ..> RegimeFuncionamento
+Arma ..> SistemaAcaoGatilho
+Arma ..> TipoAlimentacao
+Arma ..> TipoAlmaCano
+Arma ..> SentidoRaias
+Arma ..> DestrezaEmpunhadura
+Arma ..> MecanismoSeguranca : arma_seguranca (1..6)
+ExemplarArma ..> StatusExemplarArma
+@enduml

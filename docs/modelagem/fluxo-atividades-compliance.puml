@@ -1,0 +1,84 @@
+@startuml fluxo-atividades-compliance
+title Diagrama de Atividades (com Raias) — Rito Legal de Compra, Pagamento Stripe, Compliance CRAF/GT e Entrega PCE
+skinparam shadowing false
+skinparam ActivityBackgroundColor #F5F9FF
+skinparam ActivityBorderColor #355473
+skinparam ActivityDiamondBackgroundColor #FFFBEB
+skinparam ActivityDiamondBorderColor #B45309
+skinparam SwimlaneBorderColor #4B5563
+
+|Cliente Habilitado (Titular)|
+start
+:Confirmar Gate Legal e escolher Arma no catálogo;
+:Selecionar Endereço de Guarda (DSA) e Modalidade\n(Retirada Loja / TECA Aeroporto / Transportadora CR PCE);
+:Submeter Checkout Transacional;
+
+|API Quarkus (Domínio & Estoque)|
+:Validar formato CPF (Mod-11), idade mínima\n(>= 25 anos civil/CAC ou isenção funcional)\ne compatibilidade Perfil x Uso Permitido/Restrito;
+if (Elegível e Estoque disponível?) then (Não)
+  :Rejeitar pedido (400 / 409 Conflict)\nsem reservar estoque;
+  stop
+else (Sim)
+  :Travar Arma (PESSIMISTIC_WRITE),\ndecrementar quantidadeEstoque e criar Pedido\nem AGUARDANDO_PAGAMENTO + ProcessoConformidade;
+  :Criar PaymentIntent / Checkout Session no Stripe>
+endif
+
+|Stripe Gateway|
+:Processar cobrança (Cartão / PIX / Boleto);
+:Disparar Webhook assinado (Stripe-Signature)>
+
+|API Quarkus (Domínio & Estoque)|
+:Receber evento Stripe e validar HMAC + idempotência<
+if (Pagamento aprovado dentro do prazo?) then (Não / Expirado)
+  :Marcar Pedido CANCELADO/EXPIRADO e\nrestaurar quantidadeEstoque exatamente 1 vez;
+  stop
+else (Sim)
+  :Atualizar Pedido para PAGO_AGUARDANDO_DOCUMENTOS\ne solicitar Fase 1 Documental;
+endif
+
+|Cliente Habilitado (Titular)|
+:Enviar dados/uploads da Fase 1:\nRG/CPF, Comprovante Guarda, CR/Funcional\ne Autorização Prévia de Aquisição (PF / Exército);
+
+|Administrador / Armeiro (Compliance)|
+:Conferir formato, validade e compatibilidade\nda Autorização de Aquisição com o Calibre/Espécie;
+if (Autorização de Aquisição válida?) then (Recusada)
+  :Registrar parecer de pendência para reenvio\nou acionar Estorno Stripe (REEMBOLSADO);
+  stop
+else (Aprovada)
+  fork
+    :Alocar ExemplarArma físico do cofre\n(Número de Série único -> ALOCADO_NF_EMITIDA);
+  fork again
+    :Emitir Nota Fiscal (Chave NF-e 44 dígitos)\nconstando o Número de Série da arma;
+  fork again
+    :Registrar Protocolo de Comunicação de Venda\njunto à PF/Exército (Prazo legal <= 48h);
+  end fork
+  :Avançar Pedido para FATURADO_AGUARDANDO_CRAF_GT;
+endif
+
+|Cliente Habilitado (Titular)|
+:Protocolar NF na Polícia Federal (SINARM / Sinarm-CAC)\nou Exército (SIGMA) e obter CRAF + Guia de Tráfego (GT);
+:Submeter CRAF + Guia de Tráfego (GT) no Portal do Cliente;
+
+|Administrador / Armeiro (Compliance)|
+:Validar nº do CRAF, nº da GT, vigência, trajeto\ne correspondência exata com CPF e Nº de Série;
+if (CRAF e Guia de Tráfego válidos?) then (Não)
+  :Solicitar retificação documental ao cliente;
+  stop
+else (Sim - Conformidade Aprovada)
+endif
+
+|Logística PCE / Unidade de Retirada|
+if (Modalidade de Entrega?) then (Retirada Presencial Loja / Clube)
+  :Disponibilizar no cofre da Unidade (PRONTO_PARA_RETIRADA);
+  :Conferir documento original com foto, CRAF e GT\npresencialmente com o próprio Titular;
+  :Entregar arma DESMUNICIADA mediante Termo Assinado;
+else (Transportadora com CR de PCE / Aéreo TECA)
+  :Verificar CR de Transporte de PCE vigente + Guia de Remessa;
+  :Acondicionar arma DESMUNICIADA (separada de munições)\ne despachar (EM_TRANSITO_PCE);
+  :Conferir identidade presencial do Titular no destino/TECA\ne coletar assinatura de recebimento;
+endif
+
+|API Quarkus (Domínio & Estoque)|
+:Transicionar Pedido para ENTREGUE_AO_TITULAR\ne ExemplarArma para ENTREGUE_TITULAR;
+stop
+@enduml

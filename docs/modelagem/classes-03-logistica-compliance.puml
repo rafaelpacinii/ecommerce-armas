@@ -1,0 +1,239 @@
+@startuml classes-03-logistica-compliance
+title Subsistema 3 — Logística Controlada PCE, Retirada e Compliance SINARM/SIGMA (3NF)
+top to bottom direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam nodesep 32
+skinparam ranksep 45
+skinparam class {
+  BackgroundColor #F5F9FF
+  BorderColor #355473
+  BackgroundColor<<MappedSuperclass>> #F3F4F6
+  BorderColor<<MappedSuperclass>> #4B5563
+  BackgroundColor<<interface>> #EEF2FF
+  BorderColor<<interface>> #4338CA
+  BackgroundColor<<Service>> #F8FAFC
+  BorderColor<<Service>> #64748B
+  BackgroundColor<<enumeration>> #FEFCE8
+  BorderColor<<enumeration>> #A16207
+}
+hide empty methods
+
+abstract class DefaultEntity <<MappedSuperclass>> {
+  - id : Long
+  - dataCadastro : LocalDateTime
+  - dataAlteracao : LocalDateTime [0..1]
+}
+
+class Administrador <<Entity>> {
+  - matriculaInterna : String
+  - cargo : CargoAdministrativo
+  - credencialArmeiroPf : String [0..1]
+}
+
+class Estado <<Entity>> {
+  - nome : String
+  - sigla : String
+}
+
+class Municipio <<Entity>> {
+  - nome : String
+  - codigoIbge : String
+}
+
+class TransportadoraPce <<Entity>> {
+  - razaoSocial : String
+  - nomeFantasia : String
+  - cnpj : String
+  - numeroCrExercito : String
+  - validadeCrExercito : LocalDate
+  - regiaoMilitarVinculacao : String
+  - modalTransporte : ModalTransportePce
+  - codigoHomologacaoAnac : String [0..1]
+  - planoSegurancaAprovado : Boolean
+  - rastreamentoSatelitalAtivo : Boolean
+  - valorBaseFrete : BigDecimal
+  - aliquotaSeguroPercentual : BigDecimal
+  - prazoMedioDiasUteis : Integer
+  - ativo : Boolean
+  - versao : Long <<Version>>
+}
+
+class UnidadeRetirada <<Entity>> {
+  - codigoUnidade : String
+  - nome : String
+  - tipoUnidade : TipoUnidadeRetirada
+  - cnpj : String
+  - numeroCrExercito : String
+  - siglaIataAeroporto : String [0..1]
+  - horarioAtendimento : String
+  - cep : String
+  - logradouro : String
+  - taxaOperacionalRetirada : BigDecimal
+  - prazoDisponibilizacaoDiasUteis : Integer
+  - ativo : Boolean
+  - versao : Long <<Version>>
+}
+
+class Pedido <<Entity>> {
+  - codigoPedido : String
+  - status : StatusPedido
+  - modalidadeEntrega : ModalidadeEntregaPce
+}
+
+class ProcessoConformidade <<Entity>> {
+  - protocoloInterno : String
+  - orgaoRegulador : OrgaoRegulador
+  - faseAtual : FaseConformidadeLegal
+  - protocoloComunicacaoVenda48h : String [0..1]
+  - vendaComunicadaOrgaoEm : Instant [0..1]
+  - aprovadoParaEntregaEm : Instant [0..1]
+  - parecerGeral : String [0..1]
+  - versao : Long <<Version>>
+}
+
+class DocumentoConformidade <<Entity>> {
+  - tipoDocumento : TipoDocumentoLegal
+  - numeroDocumento : String
+  - orgaoEmissor : OrgaoRegulador
+  - dataEmissao : LocalDate
+  - dataValidade : LocalDate [0..1]
+  - arquivoUrl : String [0..1]
+  - statusValidacao : StatusValidacaoDocumento
+  - motivoRejeicao : String [0..1]
+  - submetidoEm : Instant
+  - avaliadoEm : Instant [0..1]
+  - versao : Long <<Version>>
+}
+
+class NotaFiscalPedido <<Entity>> {
+  - numeroNota : String
+  - serieNota : String
+  - chaveAcessoNfe : String
+  - valorTotalNota : BigDecimal
+  - emitidaEm : Instant
+  - danfeUrl : String [0..1]
+}
+
+class GuiaTrafegoLogistica <<Entity>> {
+  - numeroGuia : String
+  - tipoGuia : TipoGuiaTransito
+  - orgaoEmissor : OrgaoRegulador
+  - codigoVerificacaoEletronica : String
+  - origemTrajeto : String
+  - destinoAcervo : String
+  - numerosSerieAcobertados : String
+  - validaDe : LocalDate
+  - validaAte : LocalDate
+  - armaDesmuniciadaConfirmada : Boolean
+  - conferidaEm : Instant [0..1]
+}
+
+interface ValidadorDocumentoLegal <<interface>> {
+  + validarFormatoEVigencia(doc : DocumentoConformidade) : void
+}
+
+class ValidadorFormatoSinarmSigma <<Service>> {
+  + validarFormatoEVigencia(doc : DocumentoConformidade) : void
+}
+
+enum ModalTransportePce <<enumeration>> {
+  RODOVIARIO_ESPECIALIZADO_PCE (1, "Rodoviário com CR de PCE")
+  AEREO_CARGA_CONTROLADA (2, "Aéreo ANAC RBAC 175")
+}
+
+enum TipoUnidadeRetirada <<enumeration>> {
+  LOJA_FISICA_MATRIZ_FILIAL (1, "Loja física própria")
+  ARMARIA_PARCEIRA_CREDENCIADA (2, "Armaria parceira")
+  CLUBE_TIRO_CONVENIADO (3, "Clube de tiro conveniado")
+  TERMINAL_CARGAS_AEROPORTO_TECA (4, "Terminal aéreo - TECA")
+}
+
+enum ModalidadeEntregaPce <<enumeration>> {
+  RETIRADA_PRESENCIAL_UNIDADE (1, "Retirada em loja/clube")
+  RETIRADA_TERMINAL_AEREO_TECA (2, "Retirada em TECA aéreo")
+  ENTREGA_TRANSPORTADORA_CR_PCE (3, "Transportadora CR de PCE")
+}
+
+enum OrgaoRegulador <<enumeration>> {
+  POLICIA_FEDERAL_SINARM (1, "PF - SINARM")
+  POLICIA_FEDERAL_SINARM_CAC (2, "PF - Sinarm-CAC")
+  EXERCITO_SIGMA_DFPC (3, "Exército - SIGMA / DFPC")
+  SECRETARIA_SEGURANCA_PUBLICA (4, "SSP / Órgão Emissor")
+}
+
+enum FaseConformidadeLegal <<enumeration>> {
+  AGUARDANDO_AUTORIZACAO_COMPRA (1, "Aguardando Autorização")
+  EM_ANALISE_AUTORIZACAO (2, "Em análise da Autorização")
+  AGUARDANDO_FATURAMENTO_E_SERIE (3, "Aguardando NF e série")
+  AGUARDANDO_CRAF_E_GUIA_CLIENTE (4, "Aguardando CRAF e GT")
+  EM_ANALISE_CRAF_E_GUIA (5, "Em análise CRAF e GT")
+  LIBERADO_PARA_EXPEDICAO_RETIRADA (6, "Liberado para entrega")
+  REPROVADO_DOCUMENTACAO (7, "Reprovado")
+}
+
+enum TipoDocumentoLegal <<enumeration>> {
+  DOCUMENTO_IDENTIDADE_OFICIAL (1, "RG / CIN / CNH")
+  COMPROVANTE_RESIDENCIA_ACERVO (2, "Comprovante de guarda")
+  CREDENCIAL_CR_OU_FUNCIONAL (3, "CR ou Funcional")
+  AUTORIZACAO_AQUISICAO (4, "Autorização de Aquisição")
+  CERTIFICADO_REGISTRO_CRAF (5, "CRAF")
+  GUIA_TRAFEGO_TRANSITO (6, "Guia de Tráfego - GT")
+  TERMO_RETIRADA_ASSINADO (7, "Termo de recebimento")
+}
+
+enum StatusValidacaoDocumento <<enumeration>> {
+  PENDENTE_ENVIO (1, "Pendente")
+  EM_ANALISE (2, "Em análise")
+  APROVADO (3, "Aprovado")
+  RECUSADO (4, "Recusado")
+  EXPIRADO (5, "Expirado")
+}
+
+enum TipoGuiaTransito <<enumeration>> {
+  GUIA_TRANSITO_PF_SINARM (1, "Guia de Trânsito PF")
+  GUIA_TRAFEGO_SINARM_CAC (2, "Guia de Tráfego Sinarm-CAC")
+  GUIA_TRAFEGO_REMESSA_COLOG (3, "GT Remessa Comercial PCE")
+}
+
+' Generalização
+DefaultEntity <|-- TransportadoraPce
+DefaultEntity <|-- UnidadeRetirada
+DefaultEntity <|-- ProcessoConformidade
+DefaultEntity <|-- DocumentoConformidade
+DefaultEntity <|-- NotaFiscalPedido
+DefaultEntity <|-- GuiaTrafegoLogistica
+
+' Agregação
+TransportadoraPce "0..*" o-- "1..*" Estado : cobreUfs >
+UnidadeRetirada "0..1" o-- "0..*" Administrador : lotaEquipe >
+
+' Composição
+Pedido "1" *-- "1" ProcessoConformidade : abreDossie >
+ProcessoConformidade "1" *-- "0..*" DocumentoConformidade : reuneDocumentos >
+Pedido "1" *-- "0..1" NotaFiscalPedido : faturaCom >
+Pedido "1" *-- "0..*" GuiaTrafegoLogistica : exigeGuias >
+
+' Associação
+UnidadeRetirada "0..*" --> "1" Municipio : sediadaEm >
+Pedido "0..*" --> "0..1" TransportadoraPce : transportadoPor >
+Pedido "0..*" --> "0..1" UnidadeRetirada : retiradoEm >
+ProcessoConformidade "0..*" --> "0..1" Administrador : analistaResponsavel >
+DocumentoConformidade "0..*" --> "0..1" Administrador : avaliadoPor >
+NotaFiscalPedido "0..*" --> "1" Administrador : emitidaPor >
+GuiaTrafegoLogistica "0..*" --> "0..1" Administrador : conferidaPor >
+
+' Realização e Dependência
+ValidadorFormatoSinarmSigma ..|> ValidadorDocumentoLegal
+ProcessoConformidade ..> ValidadorDocumentoLegal : solicitaValidacao
+TransportadoraPce ..> ModalTransportePce
+UnidadeRetirada ..> TipoUnidadeRetirada
+Pedido ..> ModalidadeEntregaPce
+ProcessoConformidade ..> OrgaoRegulador
+ProcessoConformidade ..> FaseConformidadeLegal
+DocumentoConformidade ..> TipoDocumentoLegal
+DocumentoConformidade ..> OrgaoRegulador
+DocumentoConformidade ..> StatusValidacaoDocumento
+GuiaTrafegoLogistica ..> TipoGuiaTransito
+GuiaTrafegoLogistica ..> OrgaoRegulador
+@enduml

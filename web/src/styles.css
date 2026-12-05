@@ -1,0 +1,77 @@
+@font-face {
+  font-family: 'Material Icons';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('./assets/fonts/MaterialIcons-Regular.woff2') format('woff2');
+}
+
+.material-icons {
+  font-family: 'Material Icons';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}
+
+:root {
+  --prussian-blue: #0a122aff;
+  --golden-glow: #dacc3eff;
+  --light-cyan: #d1f5ffff;
+  --alice-blue: #eef8ffff;
+  --slate-blue: #7d53deff;
+
+  --surface-pure: #ffffff;
+  --surface-canvas: #f6f9fc;
+  --neutral-900: #0a122a;
+  --neutral-700: #2c3652;
+  --neutral-500: #64708d;
+  --neutral-300: #c2cde0;
+  --neutral-200: #dde5f0;
+  --neutral-100: #eef3f9;
+
+  --status-success: #10b981;
+  --status-success-bg: #e6f9f1;
+  --status-warning: #f59e0b;
+  --status-warning-bg: #fef5e7;
+  --status-info: #0ea5e9;
+  --status-info-bg: #e0f2fe;
+  --status-danger: #ef4444;
+  --status-danger-bg: #fee2e2;
+  --status-danger-text: #b91c1c;
+  --accent-soft: var(--alice-blue);
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --shadow-card: 0 2px 10px rgba(10, 18, 42, 0.04), 0 1px 2px rgba(10, 18, 42, 0.03);
+  --shadow-hover: 0 12px 28px rgba(10, 18, 42, 0.09);
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-heading: Inter, system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: 24px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--slate-blue);
+  outline-offset: 4px;
+}
+
+.store-container {
+  width: min(1280px, calc(100% - 48px));
+  margin-inline: auto;
+}

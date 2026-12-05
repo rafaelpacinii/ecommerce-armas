@@ -1,0 +1,923 @@
+@startuml diagrama-de-classes
+title E-commerce de Armas de Fogo (PCE) — Diagrama de Classes Mestre 3NF (Todos os Relacionamentos UML e Enumerações)
+top to bottom direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam groupInheritance 2
+skinparam nodesep 34
+skinparam ranksep 46
+skinparam class {
+  BackgroundColor #F5F9FF
+  BorderColor #355473
+  BackgroundColor<<Embeddable>> #EEFDF4
+  BorderColor<<Embeddable>> #15803D
+  BackgroundColor<<MappedSuperclass>> #F3F4F6
+  BorderColor<<MappedSuperclass>> #4B5563
+  BackgroundColor<<Operational>> #FFFBEB
+  BorderColor<<Operational>> #B45309
+  BackgroundColor<<interface>> #EEF2FF
+  BorderColor<<interface>> #4338CA
+  BackgroundColor<<Service>> #F8FAFC
+  BorderColor<<Service>> #64748B
+  BackgroundColor<<enumeration>> #FEFCE8
+  BorderColor<<enumeration>> #A16207
+}
+hide empty methods
+
+abstract class DefaultEntity <<MappedSuperclass>> {
+  - id : Long
+  - dataCadastro : LocalDateTime
+  - dataAlteracao : LocalDateTime [0..1]
+  + registrarDataCadastro() : void
+  + registrarDataAlteracao() : void
+}
+
+package "1. Usuários, Pessoas, Clientes, Administradores e Localização (3NF)" {
+  abstract class Pessoa <<Entity>> {
+    - nomeCompleto : String
+    - cpf : String
+    - rgNumero : String [0..1]
+    - rgOrgaoExpedidor : String [0..1]
+    - dataNascimento : LocalDate
+    - ativo : Boolean
+    - versao : Long <<Version>>
+  }
+
+  class Usuario <<Entity>> {
+    - emailLogin : String
+    - identidadeSubject : String [0..1]
+    - senhaHash : String [0..1]
+    - emailVerificado : Boolean
+    - statusConta : StatusContaUsuario
+    - ultimoLoginEm : Instant [0..1]
+    - perfis : Set<PerfilUsuario>
+    - versao : Long <<Version>>
+    + possuiPerfil(perfil : PerfilUsuario) : boolean
+  }
+
+  class TelefonePessoa <<Entity>> {
+    - ddd : String
+    - numero : String
+    - tipoTelefone : TipoTelefone
+    - principal : Boolean
+  }
+
+  class Cliente <<Entity>> {
+    - nomeMae : String [0..1]
+    - ocupacaoLicita : String [0..1]
+    - categoriaAdquirente : CategoriaAdquirente
+    - maioridadeConfirmadaEm : Instant [0..1]
+    + possuiIdadeMinimaLegal(hoje : LocalDate) : boolean
+  }
+
+  class Administrador <<Entity>> {
+    - matriculaInterna : String
+    - cargo : CargoAdministrativo
+    - credencialArmeiroPf : String [0..1]
+    - dataAdmissao : LocalDate
+    - alcadaEstornoFinanceiro : Boolean
+  }
+
+  class CredencialHabilitacao <<Entity>> {
+    - tipoCredencial : TipoCredencialHabilitacao
+    - numeroCredencial : String
+    - orgaoEmissor : OrgaoRegulador
+    - ufOuRegiaoMilitar : String
+    - dataEmissao : LocalDate
+    - dataValidade : LocalDate [0..1]
+    - possuiDeclaracaoSegurancaAcervo : Boolean
+    - principal : Boolean
+    - statusValidacao : StatusValidacaoDocumento
+    - versao : Long <<Version>>
+  }
+
+  class Endereco <<Entity>> {
+    - apelido : String
+    - destinatario : String
+    - cep : String
+    - logradouro : String
+    - numero : String
+    - complemento : String [0..1]
+    - bairro : String
+    - tipoEndereco : TipoEnderecoCliente
+    - possuiCofreHomologado : Boolean
+    - principal : Boolean
+  }
+
+  class Estado <<Entity>> {
+    - nome : String
+    - sigla : String
+    - regiao : Regiao
+  }
+
+  class Municipio <<Entity>> {
+    - nome : String
+    - codigoIbge : String
+  }
+
+  class Desejo <<Entity>> {
+    - identidadeSubject : String
+  }
+
+  enum PerfilUsuario <<enumeration>> {
+    ADMINISTRADOR (1, "Administrador")
+    ARMEIRO_COMPLIANCE (2, "Armeiro / Compliance")
+    CLIENTE (3, "Cliente Comprador")
+  }
+
+  enum StatusContaUsuario <<enumeration>> {
+    ATIVA (1, "Ativa")
+    PENDENTE_VERIFICACAO (2, "Pendente de verificação")
+    BLOQUEADA (3, "Bloqueada")
+    INATIVA (4, "Inativa")
+  }
+
+  enum CargoAdministrativo <<enumeration>> {
+    ADMINISTRADOR_GERAL (1, "Administrador Geral")
+    ARMEIRO_CREDENCIADO_PF (2, "Armeiro Credenciado PF")
+    ANALISTA_COMPLIANCE_PCE (3, "Analista de Compliance PCE")
+    OPERADOR_COFRE_LOGISTICA (4, "Operador de Cofre e Logística")
+  }
+
+  enum Regiao <<enumeration>> {
+    CENTRO_OESTE (1, "Centro-Oeste")
+    NORTE (2, "Norte")
+    NORDESTE (3, "Nordeste")
+    SUDESTE (4, "Sudeste")
+    SUL (5, "Sul")
+  }
+
+  enum CategoriaAdquirente <<enumeration>> {
+    CIDADAO_POSSE_SINARM (1, "Cidadão civil - Posse SINARM")
+    CAC_ATIRADOR_NIVEL_1 (2, "Atirador Desportivo - Nível 1")
+    CAC_ATIRADOR_NIVEL_2 (3, "Atirador Desportivo - Nível 2")
+    CAC_ATIRADOR_NIVEL_3 (4, "Atirador Desportivo - Nível 3")
+    CAC_CACADOR (5, "Caçador excepcional")
+    CAC_COLECIONADOR (6, "Colecionador")
+    AGENTE_SEGURANCA_PUBLICA (7, "Agente de Segurança Pública")
+    MILITAR_FORCAS_ARMADAS (8, "Militar das Forças Armadas")
+  }
+
+  enum TipoCredencialHabilitacao <<enumeration>> {
+    CADASTRO_SINARM_PF (1, "Cadastro SINARM - PF")
+    CR_SINARM_CAC (2, "CR Sinarm-CAC")
+    CR_EXERCITO_SIGMA (3, "CR SIGMA / Exército")
+    FUNCIONAL_POLICIAL (4, "Funcional Policial")
+    IDENTIDADE_MILITAR (5, "Identidade Militar")
+  }
+
+  enum TipoTelefone <<enumeration>> {
+    CELULAR (1, "Celular")
+    RESIDENCIAL (2, "Residencial")
+    COMERCIAL (3, "Comercial")
+  }
+
+  enum TipoEnderecoCliente <<enumeration>> {
+    RESIDENCIA_E_GUARDA_ACERVO (1, "Residência e guarda do acervo")
+    SEGUNDO_ENDERECO_ACERVO (2, "Segundo endereço de acervo")
+    UNIDADE_INSTITUCIONAL (3, "Unidade institucional")
+  }
+}
+
+package "2. Catálogo Bélico e Engenharia Serializada (3NF)" {
+  class Pais <<Entity>> {
+    - nome : String
+    - siglaIso : String
+    - codigoBacen : String [0..1]
+  }
+
+  class Marca <<Entity>> {
+    - nome : String
+    - razaoSocial : String
+    - cnpj : String [0..1]
+    - numeroCrExercito : String [0..1]
+    - logomarcaUrl : String [0..1]
+    - descricao : String [0..1]
+    - siteOficial : String [0..1]
+    - emailSuporte : String [0..1]
+    - telefoneSuporte : String [0..1]
+    - anoFundacao : Integer [0..1]
+    - garantiaPadraoMeses : Integer
+    - fabricanteNacional : Boolean
+    - ativo : Boolean
+    - versao : Long <<Version>>
+  }
+
+  class CategoriaArma <<Entity>> {
+    - nome : String
+    - slug : String
+    - descricao : String [0..1]
+    - porteArma : PorteArma
+    - ordemExibicao : Integer
+    - ativo : Boolean
+    - versao : Long <<Version>>
+  }
+
+  class Calibre <<Entity>> {
+    - codigoNominal : String
+    - nomeComercial : String
+    - equivalenciaMetrica : String [0..1]
+    - diametroNominalMm : BigDecimal
+    - comprimentoEstojoMm : BigDecimal [0..1]
+    - energiaReferenciaJoules : Integer
+    - velocidadeReferenciaMs : Integer [0..1]
+    - tipoIgnicao : TipoIgnicao
+    - tipoAlmaCompativel : TipoAlmaCano
+    - classificacaoPadrao : ClassificacaoLegalPce
+    - descricao : String [0..1]
+    - ativo : Boolean
+    - versao : Long <<Version>>
+  }
+
+  class MaterialConstrucao <<Entity>> {
+    - nome : String
+    - categoriaMaterial : CategoriaMaterial
+    - resistenciaCorrosaoAlta : Boolean
+    - descricao : String [0..1]
+    - ativo : Boolean
+    - versao : Long <<Version>>
+  }
+
+  class AcabamentoSuperficial <<Entity>> {
+    - nome : String
+    - corPredominante : String
+    - tipoTratamento : String
+    - resistenteAbrasao : Boolean
+    - ativo : Boolean
+    - versao : Long <<Version>>
+  }
+
+  class SistemaMira <<Entity>> {
+    - modelo : String
+    - fabricante : String
+    - tipoMira : TipoMira
+    - compativelRedDot : Boolean
+    - padraoFootprintOptico : String [0..1]
+    - ativo : Boolean
+    - versao : Long <<Version>>
+  }
+
+  class Arma <<Entity>> {
+    - sku : String
+    - nome : String
+    - modeloComercial : String
+    - descricao : String
+    - especie : EspecieArma
+    - classificacaoLegal : ClassificacaoLegalPce
+    - regimeFuncionamento : RegimeFuncionamento
+    - sistemaAcao : SistemaAcaoGatilho
+    - tipoAlimentacao : TipoAlimentacao
+    - tipoAlma : TipoAlmaCano
+    - quantidadeRaias : Integer [0..1]
+    - sentidoRaias : SentidoRaias
+    - capacidadeTiros : Integer
+    - quantidadeCarregadoresInclusos : Integer
+    - comprimentoCanoMm : BigDecimal
+    - comprimentoCanoPol : String
+    - comprimentoTotalMm : BigDecimal
+    - alturaMm : BigDecimal [0..1]
+    - larguraMm : BigDecimal [0..1]
+    - pesoDesmuniciadaGramas : BigDecimal
+    - pesoGatilhoGf : Integer [0..1]
+    - possuiTrilhoPicatinny : Boolean
+    - destreza : DestrezaEmpunhadura
+    - codigoProdutoPce : String [0..1]
+    - codigoNcm : String
+    - preco : BigDecimal
+    - quantidadeEstoque : Integer
+    - garantiaMeses : Integer
+    - destaque : Boolean
+    - ordemDestaque : Integer [0..1]
+    - ativo : Boolean
+    - versao : Long <<Version>>
+    - mecanismosSeguranca : Set<MecanismoSeguranca>
+    - perfisHabilitados : Set<CategoriaAdquirente>
+  }
+
+  class ExemplarArma <<Entity>> {
+    - numeroSerie : String
+    - codigoRastreioSinar : String [0..1]
+    - loteFabricacao : String
+    - anoFabricacao : Integer
+    - notaFiscalEntrada : String [0..1]
+    - localizacaoCofreLoja : String [0..1]
+    - statusExemplar : StatusExemplarArma
+    - dataEntradaEstoque : LocalDate
+    - versao : Long <<Version>>
+  }
+
+  class ImagemArma <<Entity>> {
+    - url : String
+    - textoAlternativo : String
+    - ordem : Integer
+    - capa : Boolean
+  }
+
+  class ChaveImagemR2 <<Operational>> {
+    - chave : String <<PK>>
+    - reservadoEm : Instant
+  }
+
+  enum EspecieArma <<enumeration>> {
+    PISTOLA (1, "Pistola")
+    REVOLVER (2, "Revólver")
+    CARABINA (3, "Carabina")
+    RIFLE (4, "Rifle")
+    ESPINGARDA (5, "Espingarda")
+  }
+
+  enum PorteArma <<enumeration>> {
+    ARMA_CURTA_PORTE (1, "Arma curta de porte")
+    ARMA_LONGA_PORTATIL (2, "Arma longa portátil")
+  }
+
+  enum ClassificacaoLegalPce <<enumeration>> {
+    USO_PERMITIDO (1, "Uso permitido")
+    USO_RESTRITO (2, "Uso restrito")
+  }
+
+  enum RegimeFuncionamento <<enumeration>> {
+    REPETICAO (1, "Repetição")
+    SEMIAUTOMATICA (2, "Semiautomática")
+    TIRO_SIMPLES (3, "Tiro simples")
+  }
+
+  enum SistemaAcaoGatilho <<enumeration>> {
+    ACAO_SIMPLES (1, "SA")
+    ACAO_DUPLA (2, "DAO")
+    ACAO_SIMPLES_DUPLA (3, "SA/DA")
+    STRIKER_FIRED (4, "Striker Fired")
+  }
+
+  enum TipoAlimentacao <<enumeration>> {
+    CARREGADOR_DESTACAVEL (1, "Carregador destacável")
+    TAMBOR_ROTATIVO (2, "Tambor rotativo")
+    TUBO_MAGAZINE (3, "Tubo armazenador")
+    CAMARA_DIRETA (4, "Câmara direta")
+  }
+
+  enum TipoAlmaCano <<enumeration>> {
+    RAIADA (1, "Alma raiada")
+    LISA (2, "Alma lisa")
+  }
+
+  enum SentidoRaias <<enumeration>> {
+    DIREITA_DESTROGIRA (1, "Destrógira")
+    ESQUERDA_SINISTROGIRA (2, "Sinistrógira")
+    NAO_APLICAVEL (3, "Não aplicável")
+  }
+
+  enum TipoIgnicao <<enumeration>> {
+    FOGO_CENTRAL (1, "Fogo central")
+    FOGO_CIRCULAR (2, "Fogo circular")
+  }
+
+  enum CategoriaMaterial <<enumeration>> {
+    ACO_CARBONO (1, "Aço carbono")
+    ACO_INOXIDAVEL (2, "Aço inoxidável")
+    POLIMERO (3, "Polímero")
+    LIGA_ALUMINIO (4, "Liga de alumínio")
+    MADEIRA_NOBRE (5, "Madeira de lei")
+    TITANIO (6, "Titânio")
+  }
+
+  enum TipoMira <<enumeration>> {
+    FIXA_TRES_PONTOS (1, "Fixa 3 pontos")
+    FIBRA_OPTICA (2, "Fibra óptica")
+    TRITIO_NOTURNA (3, "Trítio noturna")
+    MICROMETRICA_AJUSTAVEL (4, "Micrométrica")
+    MASSA_PEROLA (5, "Massa em pérola")
+    OPTICS_READY (6, "Optics Ready")
+  }
+
+  enum DestrezaEmpunhadura <<enumeration>> {
+    DESTRO (1, "Destro")
+    CANHOTO (2, "Canhoto")
+    AMBIDESTRO (3, "Ambidestro")
+  }
+
+  enum MecanismoSeguranca <<enumeration>> {
+    TRAVA_PERCUSSOR (1, "Trava do percussor")
+    TRAVA_GATILHO (2, "Trava de gatilho")
+    TRAVA_MANUAL_EXTERNA (3, "Trava manual")
+    INDICADOR_CAMARA_CARREGADA (4, "Indicador de câmara")
+    DECOCKER (5, "Decocker")
+    TRAVA_EMPUNHADURA (6, "Trava de empunhadura")
+  }
+
+  enum StatusExemplarArma <<enumeration>> {
+    DISPONIVEL (1, "Disponível no cofre")
+    RESERVADO_CHECKOUT (2, "Reservado em pedido")
+    ALOCADO_NF_EMITIDA (3, "NF emitida")
+    ENTREGUE_TITULAR (4, "Entregue ao titular")
+    BLOQUEADO_AUDITORIA (5, "Bloqueado")
+  }
+}
+
+package "3. Logística Controlada de PCE e Retirada (3NF)" {
+  class TransportadoraPce <<Entity>> {
+    - razaoSocial : String
+    - nomeFantasia : String
+    - cnpj : String
+    - numeroCrExercito : String
+    - validadeCrExercito : LocalDate
+    - regiaoMilitarVinculacao : String
+    - modalTransporte : ModalTransportePce
+    - codigoHomologacaoAnac : String [0..1]
+    - planoSegurancaAprovado : Boolean
+    - rastreamentoSatelitalAtivo : Boolean
+    - urlRastreioPadrao : String [0..1]
+    - valorBaseFrete : BigDecimal
+    - aliquotaSeguroPercentual : BigDecimal
+    - prazoMedioDiasUteis : Integer
+    - ativo : Boolean
+    - versao : Long <<Version>>
+  }
+
+  class UnidadeRetirada <<Entity>> {
+    - codigoUnidade : String
+    - nome : String
+    - tipoUnidade : TipoUnidadeRetirada
+    - cnpj : String
+    - numeroCrExercito : String
+    - siglaIataAeroporto : String [0..1]
+    - telefoneContato : String
+    - emailContato : String
+    - horarioAtendimento : String
+    - cep : String
+    - logradouro : String
+    - numero : String
+    - complemento : String [0..1]
+    - bairro : String
+    - taxaOperacionalRetirada : BigDecimal
+    - prazoDisponibilizacaoDiasUteis : Integer
+    - ativo : Boolean
+    - versao : Long <<Version>>
+  }
+
+  enum ModalTransportePce <<enumeration>> {
+    RODOVIARIO_ESPECIALIZADO_PCE (1, "Rodoviário com CR de PCE")
+    AEREO_CARGA_CONTROLADA (2, "Aéreo ANAC RBAC 175")
+  }
+
+  enum TipoUnidadeRetirada <<enumeration>> {
+    LOJA_FISICA_MATRIZ_FILIAL (1, "Loja física própria")
+    ARMARIA_PARCEIRA_CREDENCIADA (2, "Armaria parceira")
+    CLUBE_TIRO_CONVENIADO (3, "Clube de tiro conveniado")
+    TERMINAL_CARGAS_AEROPORTO_TECA (4, "Terminal aéreo - TECA")
+  }
+}
+
+package "4. Compliance Documental SINARM / SIGMA (3NF)" {
+  class ProcessoConformidade <<Entity>> {
+    - protocoloInterno : String
+    - orgaoRegulador : OrgaoRegulador
+    - faseAtual : FaseConformidadeLegal
+    - protocoloComunicacaoVenda48h : String [0..1]
+    - vendaComunicadaOrgaoEm : Instant [0..1]
+    - prazoLimiteComunicacao48h : Instant [0..1]
+    - aprovadoParaEntregaEm : Instant [0..1]
+    - parecerGeral : String [0..1]
+    - versao : Long <<Version>>
+  }
+
+  class DocumentoConformidade <<Entity>> {
+    - tipoDocumento : TipoDocumentoLegal
+    - numeroDocumento : String
+    - orgaoEmissor : OrgaoRegulador
+    - ufEmissora : String [0..1]
+    - dataEmissao : LocalDate
+    - dataValidade : LocalDate [0..1]
+    - arquivoUrl : String [0..1]
+    - nomeArquivo : String [0..1]
+    - mimeType : String [0..1]
+    - statusValidacao : StatusValidacaoDocumento
+    - motivoRejeicao : String [0..1]
+    - submetidoEm : Instant
+    - avaliadoEm : Instant [0..1]
+    - versao : Long <<Version>>
+  }
+
+  class NotaFiscalPedido <<Entity>> {
+    - numeroNota : String
+    - serieNota : String
+    - chaveAcessoNfe : String
+    - codigoAutenticidade : String [0..1]
+    - cfop : String
+    - valorProdutos : BigDecimal
+    - valorTotalNota : BigDecimal
+    - emitidaEm : Instant
+    - danfeUrl : String [0..1]
+  }
+
+  class GuiaTrafegoLogistica <<Entity>> {
+    - numeroGuia : String
+    - tipoGuia : TipoGuiaTransito
+    - orgaoEmissor : OrgaoRegulador
+    - codigoVerificacaoEletronica : String
+    - origemTrajeto : String
+    - destinoAcervo : String
+    - numerosSerieAcobertados : String
+    - validaDe : LocalDate
+    - validaAte : LocalDate
+    - armaDesmuniciadaConfirmada : Boolean
+    - arquivoGuiaUrl : String [0..1]
+    - conferidaEm : Instant [0..1]
+  }
+
+  interface ValidadorDocumentoLegal <<interface>> {
+    + validarFormatoEVigencia(doc : DocumentoConformidade) : void
+  }
+
+  class ValidadorFormatoSinarmSigma <<Service>> {
+    + validarFormatoEVigencia(doc : DocumentoConformidade) : void
+  }
+
+  enum OrgaoRegulador <<enumeration>> {
+    POLICIA_FEDERAL_SINARM (1, "PF - SINARM")
+    POLICIA_FEDERAL_SINARM_CAC (2, "PF - Sinarm-CAC")
+    EXERCITO_SIGMA_DFPC (3, "Exército - SIGMA / DFPC")
+    SECRETARIA_SEGURANCA_PUBLICA (4, "SSP / Órgão Emissor")
+  }
+
+  enum FaseConformidadeLegal <<enumeration>> {
+    AGUARDANDO_AUTORIZACAO_COMPRA (1, "Aguardando Autorização")
+    EM_ANALISE_AUTORIZACAO (2, "Em análise da Autorização")
+    AGUARDANDO_FATURAMENTO_E_SERIE (3, "Aguardando NF e série")
+    AGUARDANDO_CRAF_E_GUIA_CLIENTE (4, "Aguardando CRAF e GT")
+    EM_ANALISE_CRAF_E_GUIA (5, "Em análise CRAF e GT")
+    LIBERADO_PARA_EXPEDICAO_RETIRADA (6, "Liberado para entrega")
+    REPROVADO_DOCUMENTACAO (7, "Reprovado")
+  }
+
+  enum TipoDocumentoLegal <<enumeration>> {
+    DOCUMENTO_IDENTIDADE_OFICIAL (1, "RG / CIN / CNH")
+    COMPROVANTE_RESIDENCIA_ACERVO (2, "Comprovante de guarda")
+    CREDENCIAL_CR_OU_FUNCIONAL (3, "CR ou Funcional")
+    AUTORIZACAO_AQUISICAO (4, "Autorização de Aquisição")
+    CERTIFICADO_REGISTRO_CRAF (5, "CRAF")
+    GUIA_TRAFEGO_TRANSITO (6, "Guia de Tráfego - GT")
+    TERMO_RETIRADA_ASSINADO (7, "Termo de recebimento")
+  }
+
+  enum StatusValidacaoDocumento <<enumeration>> {
+    PENDENTE_ENVIO (1, "Pendente")
+    EM_ANALISE (2, "Em análise")
+    APROVADO (3, "Aprovado")
+    RECUSADO (4, "Recusado")
+    EXPIRADO (5, "Expirado")
+  }
+
+  enum TipoGuiaTransito <<enumeration>> {
+    GUIA_TRANSITO_PF_SINARM (1, "Guia de Trânsito PF")
+    GUIA_TRAFEGO_SINARM_CAC (2, "Guia de Tráfego Sinarm-CAC")
+    GUIA_TRAFEGO_REMESSA_COLOG (3, "GT Remessa Comercial PCE")
+  }
+}
+
+package "5. Vendas, Checkout Transacional e Pagamentos Stripe (3NF)" {
+  class Cupom <<Entity>> {
+    - codigo : String
+    - descricao : String [0..1]
+    - tipoDesconto : TipoDesconto
+    - valorDesconto : BigDecimal
+    - valorMinimoPedido : BigDecimal
+    - limiteUsos : Integer [0..1]
+    - quantidadeUsada : Integer
+    - validoDe : Instant
+    - validoAte : Instant
+    - ativo : Boolean
+    - versao : Long <<Version>>
+    + estaVigente(agora : Instant) : boolean
+    + calcularDesconto(subtotal : BigDecimal) : BigDecimal
+  }
+
+  class Pedido <<Entity>> {
+    - codigoPedido : String
+    - chaveCheckout : UUID
+    - requisicaoHash : String
+    - status : StatusPedido
+    - modalidadeEntrega : ModalidadeEntregaPce
+    - valorDesconto : BigDecimal
+    - codigoCupomSnapshot : String [0..1]
+    - frete : BigDecimal
+    - valorSeguroPce : BigDecimal
+    - prazoEstimadoDiasUteis : Integer
+    - transportadoraSnapshot : String [0..1]
+    - unidadeRetiradaSnapshot : String [0..1]
+    - codigoRastreio : String [0..1]
+    - declaracaoTermosLegaisAceita : Boolean
+    - criadoEm : Instant
+    - expiraPagamentoEm : Instant
+    - pagoEm : Instant [0..1]
+    - liberadoLogisticaEm : Instant [0..1]
+    - entregueEm : Instant [0..1]
+    - recebedorNomeTitular : String [0..1]
+    - recebedorCpfVerificado : String [0..1]
+    - estornadoEm : Instant [0..1]
+    - motivoCancelamentoEstorno : String [0..1]
+    - versao : Long <<Version>>
+    + getSubtotal() : BigDecimal
+    + getTotal() : BigDecimal
+  }
+
+  class ItemPedido <<Entity>> {
+    - skuSnapshot : String
+    - nomeArmaSnapshot : String
+    - modeloSnapshot : String
+    - marcaSnapshot : String
+    - calibreSnapshot : String
+    - classificacaoLegalSnapshot : ClassificacaoLegalPce
+    - acabamentoSnapshot : String
+    - quantidade : Integer
+    - precoUnitario : BigDecimal
+    + getSubtotal() : BigDecimal
+  }
+
+  class AlocacaoExemplarPedido <<Entity>> {
+    - numeroSerieSnapshot : String
+    - alocadoEm : Instant
+  }
+
+  class EnderecoGuardaSnapshot <<Embeddable>> {
+    - destinatarioTitular : String
+    - cpfTitular : String
+    - cep : String
+    - logradouro : String
+    - numero : String
+    - complemento : String [0..1]
+    - bairro : String
+    - municipio : String
+    - uf : String
+  }
+
+  class Pagamento <<Entity>> {
+    - chaveIdempotencia : UUID
+    - provedor : ProvedorPagamento
+    - forma : FormaPagamento
+    - status : StatusPagamento
+    - valor : BigDecimal
+    - valorCentavos : Long
+    - moeda : String
+    - stripePaymentIntentId : String [0..1]
+    - stripeCheckoutSessionId : String [0..1]
+    - stripeChargeId : String [0..1]
+    - stripeRefundId : String [0..1]
+    - bandeiraCartao : String [0..1]
+    - ultimosQuatroDigitos : String [0..1]
+    - comprovanteUrl : String [0..1]
+    - codigoErroGateway : String [0..1]
+    - processadoEm : Instant [0..1]
+    - estornadoEm : Instant [0..1]
+    - versao : Long <<Version>>
+  }
+
+  class EventoWebhookPagamento <<Entity>> {
+    - provedor : ProvedorPagamento
+    - eventoExternoId : String
+    - tipoEvento : String
+    - assinaturaValida : Boolean
+    - payloadHash : String
+    - statusProcessamento : StatusProcessamentoWebhook
+    - recebidoEm : Instant
+    - processadoEm : Instant [0..1]
+  }
+
+  class EventoPedido <<Entity>> {
+    - status : StatusPedido
+    - ocorridoEm : Instant
+    - etapa : String
+    - descricao : String
+  }
+
+  class AvaliacaoArma <<Entity>> {
+    - nota : Integer
+    - titulo : String [0..1]
+    - comentario : String [0..1]
+    - visivel : Boolean
+    - versao : Long <<Version>>
+  }
+
+  interface PagamentoGateway <<interface>> {
+    + criarIntencaoPagamento(pedido : Pedido, forma : FormaPagamento) : Pagamento
+    + estornarPagamento(pagamento : Pagamento, motivo : String) : void
+  }
+
+  class StripePagamentoGateway <<Service>> {
+    + criarIntencaoPagamento(pedido : Pedido, forma : FormaPagamento) : Pagamento
+    + estornarPagamento(pagamento : Pagamento, motivo : String) : void
+  }
+
+  class SimuladorPagamentoGateway <<Service>> {
+    + criarIntencaoPagamento(pedido : Pedido, forma : FormaPagamento) : Pagamento
+    + estornarPagamento(pagamento : Pagamento, motivo : String) : void
+  }
+
+  enum ModalidadeEntregaPce <<enumeration>> {
+    RETIRADA_PRESENCIAL_UNIDADE (1, "Retirada em loja/clube")
+    RETIRADA_TERMINAL_AEREO_TECA (2, "Retirada em TECA aéreo")
+    ENTREGA_TRANSPORTADORA_CR_PCE (3, "Transportadora CR de PCE")
+  }
+
+  enum StatusPedido <<enumeration>> {
+    AGUARDANDO_PAGAMENTO (1, "Aguardando pagamento")
+    PAGO_AGUARDANDO_DOCUMENTOS (2, "Pago - aguardando docs")
+    EM_ANALISE_COMPLIANCE (3, "Em análise compliance")
+    FATURADO_AGUARDANDO_CRAF_GT (4, "NF emitida - aguardando CRAF/GT")
+    PRONTO_PARA_RETIRADA (5, "Pronto para retirada")
+    EM_TRANSITO_PCE (6, "Em trânsito PCE")
+    ENTREGUE_AO_TITULAR (7, "Entregue ao titular")
+    CANCELADO (8, "Cancelado")
+    EXPIRADO (9, "Expirado")
+    REEMBOLSADO (10, "Reembolsado")
+  }
+
+  enum ProvedorPagamento <<enumeration>> {
+    STRIPE (1, "Stripe Payments")
+    SIMULADOR_DEV_TEST (2, "Simulador dev/test")
+  }
+
+  enum FormaPagamento <<enumeration>> {
+    CARTAO_CREDITO (1, "Cartão via Stripe")
+    PIX (2, "PIX")
+    BOLETO (3, "Boleto")
+  }
+
+  enum StatusPagamento <<enumeration>> {
+    PENDENTE (1, "Pendente")
+    PROCESSANDO (2, "Processando")
+    APROVADO (3, "Aprovado")
+    RECUSADO (4, "Recusado")
+    CANCELADO (5, "Cancelado")
+    ESTORNADO (6, "Estornado")
+  }
+
+  enum StatusProcessamentoWebhook <<enumeration>> {
+    PROCESSADO (1, "Processado")
+    IGNORADO_DUPLICADO (2, "Duplicado")
+    REJEITADO_ASSINATURA (3, "Assinatura inválida")
+  }
+
+  enum TipoDesconto <<enumeration>> {
+    PERCENTUAL (1, "Percentual")
+    VALOR_FIXO (2, "Valor fixo")
+  }
+}
+
+' 1. GENERALIZAÇÃO (Herança técnica e de domínio)
+DefaultEntity <|-- Pessoa
+DefaultEntity <|-- Usuario
+DefaultEntity <|-- TelefonePessoa
+DefaultEntity <|-- CredencialHabilitacao
+DefaultEntity <|-- Endereco
+DefaultEntity <|-- Estado
+DefaultEntity <|-- Municipio
+DefaultEntity <|-- Desejo
+DefaultEntity <|-- Pais
+DefaultEntity <|-- Marca
+DefaultEntity <|-- CategoriaArma
+DefaultEntity <|-- Calibre
+DefaultEntity <|-- MaterialConstrucao
+DefaultEntity <|-- AcabamentoSuperficial
+DefaultEntity <|-- SistemaMira
+DefaultEntity <|-- Arma
+DefaultEntity <|-- ExemplarArma
+DefaultEntity <|-- ImagemArma
+DefaultEntity <|-- TransportadoraPce
+DefaultEntity <|-- UnidadeRetirada
+DefaultEntity <|-- ProcessoConformidade
+DefaultEntity <|-- DocumentoConformidade
+DefaultEntity <|-- NotaFiscalPedido
+DefaultEntity <|-- GuiaTrafegoLogistica
+DefaultEntity <|-- Cupom
+DefaultEntity <|-- Pedido
+DefaultEntity <|-- ItemPedido
+DefaultEntity <|-- AlocacaoExemplarPedido
+DefaultEntity <|-- Pagamento
+DefaultEntity <|-- EventoWebhookPagamento
+DefaultEntity <|-- EventoPedido
+DefaultEntity <|-- AvaliacaoArma
+
+Pessoa <|-- Cliente
+Pessoa <|-- Administrador
+
+' 2. COMPOSIÇÃO (Todo-parte forte: ciclo de vida dependente)
+Pessoa "1" *-- "0..*" TelefonePessoa : possui
+Cliente "1" *-- "0..*" CredencialHabilitacao : habilitaSeCom
+Cliente "1" *-- "1..*" Endereco : mantemGuardaEm
+Arma "1" *-- "0..*" ImagemArma : galeria
+Pedido "1" *-- "1..*" ItemPedido : contemItens
+ItemPedido "1" *-- "0..*" AlocacaoExemplarPedido : vinculaSeries
+Pedido "1" *-- "1" EnderecoGuardaSnapshot : congelaEndereco
+Pedido "1" *-- "1" ProcessoConformidade : abreDossie
+ProcessoConformidade "1" *-- "0..*" DocumentoConformidade : reuneDocumentos
+Pedido "1" *-- "0..1" NotaFiscalPedido : faturaCom
+Pedido "1" *-- "0..*" GuiaTrafegoLogistica : exigeGuias
+Pedido "1" *-- "0..*" Pagamento : registraTentativas
+Pedido "1" *-- "1..*" EventoPedido : registraHistorico
+
+' 3. AGREGAÇÃO (Todo-parte fraca: partes existem independentemente)
+UnidadeRetirada "0..1" o-- "0..*" Administrador : lotaEquipe
+CategoriaArma "1" o-- "0..*" Arma : classifica
+Arma "1" o-- "0..*" ExemplarArma : agrupaNoCofre
+TransportadoraPce "0..*" o-- "1..*" Estado : cobreUfs
+
+' 4. ASSOCIAÇÃO (Relacionamentos estruturais com multiplicidades)
+Pessoa "1" -- "1" Usuario : contaAcesso
+Pessoa "0..*" --> "0..1" Estado : rgUf
+Municipio "1..*" --> "1" Estado : pertenceA
+Endereco "0..*" --> "1" Municipio : localizaSeEm
+UnidadeRetirada "0..*" --> "1" Municipio : sediadaEm
+Pais "1" <-- "0..*" Marca : paisOrigem
+Pais "1" <-- "0..*" Arma : paisFabricacao
+Marca "1" <-- "0..*" Arma : fabricante
+Calibre "1" <-- "0..*" Arma : calibre
+MaterialConstrucao "1" <-- "0..*" Arma : materialArmacao
+MaterialConstrucao "1" <-- "0..*" Arma : materialCanoFerrolho
+AcabamentoSuperficial "1" <-- "0..*" Arma : acabamento
+SistemaMira "0..1" <-- "0..*" Arma : sistemaMira
+Cliente "0..1" <-- "0..*" Desejo : favorita
+Desejo "0..*" --> "1" Arma : armaDesejada
+Cliente "1" <-- "0..*" Pedido : realiza
+TransportadoraPce "0..1" <-- "0..*" Pedido : transportadoPor
+UnidadeRetirada "0..1" <-- "0..*" Pedido : retiradoEm
+Cupom "0..1" <-- "0..*" Pedido : aplicaDesconto
+ItemPedido "0..*" --> "1" Arma : referenciaSku
+AlocacaoExemplarPedido "0..1" --> "1" ExemplarArma : exemplarFisico
+AlocacaoExemplarPedido "0..*" --> "1" Administrador : alocadoPor
+ProcessoConformidade "0..*" --> "0..1" Administrador : analistaResponsavel
+DocumentoConformidade "0..*" --> "0..1" Administrador : avaliadoPor
+NotaFiscalPedido "0..*" --> "1" Administrador : emitidaPor
+GuiaTrafegoLogistica "0..*" --> "0..1" Administrador : conferidaPor
+EventoPedido "0..*" --> "0..1" Administrador : responsavelInterno
+EventoWebhookPagamento "0..*" --> "0..1" Pagamento : reconcilia
+AvaliacaoArma "0..*" --> "1" Cliente : autor
+AvaliacaoArma "0..*" --> "1" Arma : armaAvaliada
+AvaliacaoArma "0..*" --> "1" Pedido : compraVerificada
+
+' 5. REALIZAÇÃO (Implementação de interfaces / contratos de serviço)
+StripePagamentoGateway ..|> PagamentoGateway
+SimuladorPagamentoGateway ..|> PagamentoGateway
+ValidadorFormatoSinarmSigma ..|> ValidadorDocumentoLegal
+
+' 6. DEPENDÊNCIA (Uso de interfaces e de todas as 27 Enumerações)
+Pagamento ..> PagamentoGateway : processadoVia
+ProcessoConformidade ..> ValidadorDocumentoLegal : solicitaValidacao
+Usuario ..> PerfilUsuario : usuario_perfil (1..*)
+Usuario ..> StatusContaUsuario
+Administrador ..> CargoAdministrativo
+Cliente ..> CategoriaAdquirente
+CredencialHabilitacao ..> TipoCredencialHabilitacao
+CredencialHabilitacao ..> OrgaoRegulador
+CredencialHabilitacao ..> StatusValidacaoDocumento
+TelefonePessoa ..> TipoTelefone
+Endereco ..> TipoEnderecoCliente
+Estado ..> Regiao
+CategoriaArma ..> PorteArma
+Calibre ..> TipoIgnicao
+Calibre ..> TipoAlmaCano
+Calibre ..> ClassificacaoLegalPce
+MaterialConstrucao ..> CategoriaMaterial
+SistemaMira ..> TipoMira
+Arma ..> EspecieArma
+Arma ..> ClassificacaoLegalPce
+Arma ..> RegimeFuncionamento
+Arma ..> SistemaAcaoGatilho
+Arma ..> TipoAlimentacao
+Arma ..> TipoAlmaCano
+Arma ..> SentidoRaias
+Arma ..> DestrezaEmpunhadura
+Arma ..> MecanismoSeguranca : arma_seguranca (1..6)
+Arma ..> CategoriaAdquirente : arma_perfil_adquirente (1..8)
+ExemplarArma ..> StatusExemplarArma
+TransportadoraPce ..> ModalTransportePce
+UnidadeRetirada ..> TipoUnidadeRetirada
+ProcessoConformidade ..> OrgaoRegulador
+ProcessoConformidade ..> FaseConformidadeLegal
+DocumentoConformidade ..> TipoDocumentoLegal
+DocumentoConformidade ..> OrgaoRegulador
+DocumentoConformidade ..> StatusValidacaoDocumento
+GuiaTrafegoLogistica ..> TipoGuiaTransito
+GuiaTrafegoLogistica ..> OrgaoRegulador
+Cupom ..> TipoDesconto
+Pedido ..> StatusPedido
+Pedido ..> ModalidadeEntregaPce
+ItemPedido ..> ClassificacaoLegalPce
+EventoPedido ..> StatusPedido
+Pagamento ..> ProvedorPagamento
+Pagamento ..> FormaPagamento
+Pagamento ..> StatusPagamento
+EventoWebhookPagamento ..> ProvedorPagamento
+EventoWebhookPagamento ..> StatusProcessamentoWebhook
+
+legend left
+  Notação completa UML 2.5 (conforme Aula 11 - Engenharia de Requisitos):
+  • Generalização (<|--): Pessoa <|-- Cliente e Pessoa <|-- Administrador (@Inheritance JOINED), além de DefaultEntity.
+  • Composição (*--): Todo-parte forte (ex.: Pedido *-- ItemPedido, Pessoa *-- TelefonePessoa, Cliente *-- Endereco).
+  • Agregação (o--): Todo-parte fraca (ex.: UnidadeRetirada o-- Administrador, Arma o-- ExemplarArma, TransportadoraPce o-- Estado).
+  • Associação (-- / -->): Vínculos estruturais com papéis e multiplicidades nas duas pontas (ex.: Pessoa "1" -- "1" Usuario).
+  • Realização (..|>): Implementação de contratos <<interface>> (StripePagamentoGateway ..|> PagamentoGateway).
+  • Dependência (..>): Uso explícito das 27 <<enumeration>> (com ID Integer + AttributeConverter JPA) e serviços validadores.
+endlegend
+@enduml

@@ -1,0 +1,273 @@
+@startuml classes-04-pedidos-stripe
+title Subsistema 4 — Pedidos, Checkout Transacional, Gateway Stripe (Realização) e Pós-Venda (3NF)
+top to bottom direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam nodesep 32
+skinparam ranksep 45
+skinparam class {
+  BackgroundColor #F5F9FF
+  BorderColor #355473
+  BackgroundColor<<Embeddable>> #EEFDF4
+  BorderColor<<Embeddable>> #15803D
+  BackgroundColor<<MappedSuperclass>> #F3F4F6
+  BorderColor<<MappedSuperclass>> #4B5563
+  BackgroundColor<<interface>> #EEF2FF
+  BorderColor<<interface>> #4338CA
+  BackgroundColor<<Service>> #F8FAFC
+  BorderColor<<Service>> #64748B
+  BackgroundColor<<enumeration>> #FEFCE8
+  BorderColor<<enumeration>> #A16207
+}
+hide empty methods
+
+abstract class DefaultEntity <<MappedSuperclass>> {
+  - id : Long
+  - dataCadastro : LocalDateTime
+  - dataAlteracao : LocalDateTime [0..1]
+}
+
+class Cliente <<Entity>> {
+  - nomeCompleto : String
+  - cpf : String
+  - categoriaAdquirente : CategoriaAdquirente
+}
+
+class Administrador <<Entity>> {
+  - matriculaInterna : String
+  - cargo : CargoAdministrativo
+}
+
+class Arma <<Entity>> {
+  - sku : String
+  - nome : String
+  - preco : BigDecimal
+  - quantidadeEstoque : Integer
+}
+
+class ExemplarArma <<Entity>> {
+  - numeroSerie : String
+  - statusExemplar : StatusExemplarArma
+}
+
+class Desejo <<Entity>> {
+  - identidadeSubject : String
+}
+
+class Cupom <<Entity>> {
+  - codigo : String
+  - descricao : String [0..1]
+  - tipoDesconto : TipoDesconto
+  - valorDesconto : BigDecimal
+  - valorMinimoPedido : BigDecimal
+  - limiteUsos : Integer [0..1]
+  - quantidadeUsada : Integer
+  - validoDe : Instant
+  - validoAte : Instant
+  - ativo : Boolean
+  - versao : Long <<Version>>
+  + estaVigente(agora : Instant) : boolean
+  + calcularDesconto(subtotal : BigDecimal) : BigDecimal
+}
+
+class Pedido <<Entity>> {
+  - codigoPedido : String
+  - chaveCheckout : UUID
+  - requisicaoHash : String
+  - status : StatusPedido
+  - modalidadeEntrega : ModalidadeEntregaPce
+  - valorDesconto : BigDecimal
+  - codigoCupomSnapshot : String [0..1]
+  - frete : BigDecimal
+  - valorSeguroPce : BigDecimal
+  - prazoEstimadoDiasUteis : Integer
+  - codigoRastreio : String [0..1]
+  - declaracaoTermosLegaisAceita : Boolean
+  - criadoEm : Instant
+  - expiraPagamentoEm : Instant
+  - pagoEm : Instant [0..1]
+  - entregueEm : Instant [0..1]
+  - recebedorNomeTitular : String [0..1]
+  - recebedorCpfVerificado : String [0..1]
+  - estornadoEm : Instant [0..1]
+  - versao : Long <<Version>>
+  + getSubtotal() : BigDecimal
+  + getTotal() : BigDecimal
+}
+
+class ItemPedido <<Entity>> {
+  - skuSnapshot : String
+  - nomeArmaSnapshot : String
+  - marcaSnapshot : String
+  - calibreSnapshot : String
+  - classificacaoLegalSnapshot : ClassificacaoLegalPce
+  - quantidade : Integer
+  - precoUnitario : BigDecimal
+  + getSubtotal() : BigDecimal
+}
+
+class AlocacaoExemplarPedido <<Entity>> {
+  - numeroSerieSnapshot : String
+  - alocadoEm : Instant
+}
+
+class EnderecoGuardaSnapshot <<Embeddable>> {
+  - destinatarioTitular : String
+  - cpfTitular : String
+  - cep : String
+  - logradouro : String
+  - numero : String
+  - bairro : String
+  - municipio : String
+  - uf : String
+}
+
+class Pagamento <<Entity>> {
+  - chaveIdempotencia : UUID
+  - provedor : ProvedorPagamento
+  - forma : FormaPagamento
+  - status : StatusPagamento
+  - valor : BigDecimal
+  - valorCentavos : Long
+  - moeda : String
+  - stripePaymentIntentId : String [0..1]
+  - stripeChargeId : String [0..1]
+  - stripeRefundId : String [0..1]
+  - bandeiraCartao : String [0..1]
+  - ultimosQuatroDigitos : String [0..1]
+  - processadoEm : Instant [0..1]
+  - estornadoEm : Instant [0..1]
+  - versao : Long <<Version>>
+}
+
+class EventoWebhookPagamento <<Entity>> {
+  - provedor : ProvedorPagamento
+  - eventoExternoId : String
+  - tipoEvento : String
+  - assinaturaValida : Boolean
+  - payloadHash : String
+  - statusProcessamento : StatusProcessamentoWebhook
+  - recebidoEm : Instant
+}
+
+class EventoPedido <<Entity>> {
+  - status : StatusPedido
+  - ocorridoEm : Instant
+  - etapa : String
+  - descricao : String
+}
+
+class AvaliacaoArma <<Entity>> {
+  - nota : Integer
+  - titulo : String [0..1]
+  - comentario : String [0..1]
+  - visivel : Boolean
+  - versao : Long <<Version>>
+}
+
+interface PagamentoGateway <<interface>> {
+  + criarIntencaoPagamento(pedido : Pedido, forma : FormaPagamento) : Pagamento
+  + estornarPagamento(pagamento : Pagamento, motivo : String) : void
+}
+
+class StripePagamentoGateway <<Service>> {
+  + criarIntencaoPagamento(pedido : Pedido, forma : FormaPagamento) : Pagamento
+  + estornarPagamento(pagamento : Pagamento, motivo : String) : void
+}
+
+class SimuladorPagamentoGateway <<Service>> {
+  + criarIntencaoPagamento(pedido : Pedido, forma : FormaPagamento) : Pagamento
+  + estornarPagamento(pagamento : Pagamento, motivo : String) : void
+}
+
+enum StatusPedido <<enumeration>> {
+  AGUARDANDO_PAGAMENTO (1, "Aguardando pagamento")
+  PAGO_AGUARDANDO_DOCUMENTOS (2, "Pago - aguardando docs")
+  EM_ANALISE_COMPLIANCE (3, "Em análise compliance")
+  FATURADO_AGUARDANDO_CRAF_GT (4, "NF emitida - aguardando CRAF/GT")
+  PRONTO_PARA_RETIRADA (5, "Pronto para retirada")
+  EM_TRANSITO_PCE (6, "Em trânsito PCE")
+  ENTREGUE_AO_TITULAR (7, "Entregue ao titular")
+  CANCELADO (8, "Cancelado")
+  EXPIRADO (9, "Expirado")
+  REEMBOLSADO (10, "Reembolsado")
+}
+
+enum ProvedorPagamento <<enumeration>> {
+  STRIPE (1, "Stripe Payments")
+  SIMULADOR_DEV_TEST (2, "Simulador dev/test")
+}
+
+enum FormaPagamento <<enumeration>> {
+  CARTAO_CREDITO (1, "Cartão via Stripe")
+  PIX (2, "PIX")
+  BOLETO (3, "Boleto")
+}
+
+enum StatusPagamento <<enumeration>> {
+  PENDENTE (1, "Pendente")
+  PROCESSANDO (2, "Processando")
+  APROVADO (3, "Aprovado")
+  RECUSADO (4, "Recusado")
+  CANCELADO (5, "Cancelado")
+  ESTORNADO (6, "Estornado")
+}
+
+enum StatusProcessamentoWebhook <<enumeration>> {
+  PROCESSADO (1, "Processado")
+  IGNORADO_DUPLICADO (2, "Duplicado")
+  REJEITADO_ASSINATURA (3, "Assinatura inválida")
+}
+
+enum TipoDesconto <<enumeration>> {
+  PERCENTUAL (1, "Percentual")
+  VALOR_FIXO (2, "Valor fixo")
+}
+
+' Generalização
+DefaultEntity <|-- Desejo
+DefaultEntity <|-- Cupom
+DefaultEntity <|-- Pedido
+DefaultEntity <|-- ItemPedido
+DefaultEntity <|-- AlocacaoExemplarPedido
+DefaultEntity <|-- Pagamento
+DefaultEntity <|-- EventoWebhookPagamento
+DefaultEntity <|-- EventoPedido
+DefaultEntity <|-- AvaliacaoArma
+
+' Composição
+Pedido "1" *-- "1..*" ItemPedido : contem >
+ItemPedido "1" *-- "0..*" AlocacaoExemplarPedido : vinculaSeries >
+Pedido "1" *-- "1" EnderecoGuardaSnapshot : congelaEndereco >
+Pedido "1" *-- "0..*" Pagamento : registraTentativas >
+Pedido "1" *-- "1..*" EventoPedido : registraHistorico >
+
+' Associações
+Cliente "1" <-- "0..*" Pedido : realiza
+Cliente "0..1" <-- "0..*" Desejo : favorita
+Desejo "0..*" --> "1" Arma : armaDesejada >
+Cupom "0..1" <-- "0..*" Pedido : aplicaDesconto
+ItemPedido "0..*" --> "1" Arma : referenciaSku >
+AlocacaoExemplarPedido "0..1" --> "1" ExemplarArma : exemplarFisico >
+AlocacaoExemplarPedido "0..*" --> "1" Administrador : alocadoPor >
+EventoPedido "0..*" --> "0..1" Administrador : responsavelInterno >
+EventoWebhookPagamento "0..*" --> "0..1" Pagamento : reconcilia >
+AvaliacaoArma "0..*" --> "1" Cliente : autor >
+AvaliacaoArma "0..*" --> "1" Arma : armaAvaliada >
+AvaliacaoArma "0..*" --> "1" Pedido : compraVerificada >
+
+' Realização
+StripePagamentoGateway ..|> PagamentoGateway
+SimuladorPagamentoGateway ..|> PagamentoGateway
+Pagamento ..> PagamentoGateway : processadoVia
+
+' Dependências explícitas para Enums
+Cupom ..> TipoDesconto
+Pedido ..> StatusPedido
+EventoPedido ..> StatusPedido
+Pagamento ..> ProvedorPagamento
+Pagamento ..> FormaPagamento
+Pagamento ..> StatusPagamento
+EventoWebhookPagamento ..> ProvedorPagamento
+EventoWebhookPagamento ..> StatusProcessamentoWebhook
+@enduml

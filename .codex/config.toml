@@ -1,0 +1,33 @@
+#:schema https://developers.openai.com/codex/config-schema.json
+approval_policy = "on-request"
+default_permissions = "ecommerce-armas"
+project_doc_max_bytes = 24576
+
+[permissions.ecommerce-armas]
+description = "Workspace editing with private configuration, secrets, and backups denied."
+extends = ":workspace"
+
+[permissions.ecommerce-armas.filesystem]
+glob_scan_max_depth = 6
+
+[permissions.ecommerce-armas.filesystem.":workspace_roots"]
+".env" = "deny"
+".env.*" = "deny"
+"**/.env" = "deny"
+"**/.env.*" = "deny"
+".env.example" = "read"
+".local" = "deny"
+".secrets" = "deny"
+"backups" = "deny"
+".certs" = "deny"
+".aws" = "deny"
+"**/*.pem" = "deny"
+"**/*.key" = "deny"
+"**/*.p12" = "deny"
+"**/*.pfx" = "deny"
+"**/*.jks" = "deny"
+"api/src/main/resources/application.properties" = "deny"
+"web/package-lock.json" = "read"
+
+[permissions.ecommerce-armas.network]
+enabled = false

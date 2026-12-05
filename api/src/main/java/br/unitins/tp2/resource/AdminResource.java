@@ -1,0 +1,160 @@
+package br.unitins.tp2.resource;
+
+import br.unitins.tp2.dto.CatalogoDTOs.*;
+import br.unitins.tp2.dto.OperacoesDTOs.*;
+import br.unitins.tp2.service.AdminDominioService;
+import br.unitins.tp2.service.PedidoComplianceService;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.inject.Inject;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.*;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+
+@Path("/admin")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+@RolesAllowed({"ADMINISTRADOR", "ARMEIRO_COMPLIANCE"})
+public class AdminResource {
+
+    @Inject AdminDominioService adminService;
+    @Inject PedidoComplianceService pedidoService;
+
+    @GET @Path("/paises") public Response paises() { return Response.ok(adminService.listarPaises()).build(); }
+    @POST @Path("/paises") public Response criarPais(@NotNull @Valid PaisDTO dto) {
+        return Response.status(Response.Status.CREATED).entity(adminService.salvarPais(null, dto)).build();
+    }
+    @PUT @Path("/paises/{id}") public Response editarPais(@PathParam("id") Long id, @NotNull @Valid PaisDTO dto) {
+        return Response.ok(adminService.salvarPais(id, dto)).build();
+    }
+
+    @GET @Path("/marcas") public Response marcas() { return Response.ok(adminService.listarMarcas()).build(); }
+    @POST @Path("/marcas") public Response criarMarca(@NotNull @Valid MarcaDTO dto) {
+        return Response.status(Response.Status.CREATED).entity(adminService.salvarMarca(null, dto)).build();
+    }
+    @PUT @Path("/marcas/{id}") public Response editarMarca(@PathParam("id") Long id, @NotNull @Valid MarcaDTO dto) {
+        return Response.ok(adminService.salvarMarca(id, dto)).build();
+    }
+
+    @GET @Path("/categorias") public Response categorias() { return Response.ok(adminService.listarCategorias()).build(); }
+    @POST @Path("/categorias") public Response criarCategoria(@NotNull @Valid CategoriaArmaDTO dto) {
+        return Response.status(Response.Status.CREATED).entity(adminService.salvarCategoria(null, dto)).build();
+    }
+    @PUT @Path("/categorias/{id}") public Response editarCategoria(@PathParam("id") Long id, @NotNull @Valid CategoriaArmaDTO dto) {
+        return Response.ok(adminService.salvarCategoria(id, dto)).build();
+    }
+
+    @GET @Path("/calibres") public Response calibres() { return Response.ok(adminService.listarCalibres()).build(); }
+    @POST @Path("/calibres") public Response criarCalibre(@NotNull @Valid CalibreDTO dto) {
+        return Response.status(Response.Status.CREATED).entity(adminService.salvarCalibre(null, dto)).build();
+    }
+    @PUT @Path("/calibres/{id}") public Response editarCalibre(@PathParam("id") Long id, @NotNull @Valid CalibreDTO dto) {
+        return Response.ok(adminService.salvarCalibre(id, dto)).build();
+    }
+
+    @GET @Path("/materiais") public Response materiais() { return Response.ok(adminService.listarMateriais()).build(); }
+    @POST @Path("/materiais") public Response criarMaterial(@NotNull @Valid MaterialDTO dto) {
+        return Response.status(Response.Status.CREATED).entity(adminService.salvarMaterial(null, dto)).build();
+    }
+    @PUT @Path("/materiais/{id}") public Response editarMaterial(@PathParam("id") Long id, @NotNull @Valid MaterialDTO dto) {
+        return Response.ok(adminService.salvarMaterial(id, dto)).build();
+    }
+
+    @GET @Path("/acabamentos") public Response acabamentos() { return Response.ok(adminService.listarAcabamentos()).build(); }
+    @POST @Path("/acabamentos") public Response criarAcabamento(@NotNull @Valid AcabamentoDTO dto) {
+        return Response.status(Response.Status.CREATED).entity(adminService.salvarAcabamento(null, dto)).build();
+    }
+    @PUT @Path("/acabamentos/{id}") public Response editarAcabamento(@PathParam("id") Long id, @NotNull @Valid AcabamentoDTO dto) {
+        return Response.ok(adminService.salvarAcabamento(id, dto)).build();
+    }
+
+    @GET @Path("/sistemas-mira") public Response miras() { return Response.ok(adminService.listarMiras()).build(); }
+    @POST @Path("/sistemas-mira") public Response criarMira(@NotNull @Valid SistemaMiraDTO dto) {
+        return Response.status(Response.Status.CREATED).entity(adminService.salvarMira(null, dto)).build();
+    }
+    @PUT @Path("/sistemas-mira/{id}") public Response editarMira(@PathParam("id") Long id, @NotNull @Valid SistemaMiraDTO dto) {
+        return Response.ok(adminService.salvarMira(id, dto)).build();
+    }
+
+    @GET @Path("/armas") public Response armas() { return Response.ok(adminService.listarTodasArmasAdmin()).build(); }
+    @POST @Path("/armas") public Response criarArma(@NotNull @Valid ArmaDTO dto) {
+        return Response.status(Response.Status.CREATED).entity(adminService.salvarArma(null, dto)).build();
+    }
+    @PUT @Path("/armas/{id}") public Response editarArma(@PathParam("id") Long id, @NotNull @Valid ArmaDTO dto) {
+        return Response.ok(adminService.salvarArma(id, dto)).build();
+    }
+
+    @GET @Path("/exemplares") public Response exemplares(@QueryParam("armaId") Long armaId) {
+        return Response.ok(adminService.listarExemplares(armaId)).build();
+    }
+    @POST @Path("/exemplares") public Response criarExemplar(@NotNull @Valid ExemplarArmaDTO dto) {
+        return Response.status(Response.Status.CREATED).entity(adminService.salvarExemplar(null, dto)).build();
+    }
+    @PUT @Path("/exemplares/{id}") public Response editarExemplar(@PathParam("id") Long id, @NotNull @Valid ExemplarArmaDTO dto) {
+        return Response.ok(adminService.salvarExemplar(id, dto)).build();
+    }
+
+    @GET @Path("/transportadoras-pce") public Response transportadoras() {
+        return Response.ok(adminService.listarTransportadoras()).build();
+    }
+    @POST @Path("/transportadoras-pce") public Response criarTransportadora(@NotNull @Valid TransportadoraPceDTO dto) {
+        return Response.status(Response.Status.CREATED).entity(adminService.salvarTransportadora(null, dto)).build();
+    }
+    @PUT @Path("/transportadoras-pce/{id}") public Response editarTransportadora(@PathParam("id") Long id, @NotNull @Valid TransportadoraPceDTO dto) {
+        return Response.ok(adminService.salvarTransportadora(id, dto)).build();
+    }
+
+    @GET @Path("/unidades-retirada") public Response unidades() {
+        return Response.ok(adminService.listarUnidades()).build();
+    }
+    @POST @Path("/unidades-retirada") public Response criarUnidade(@NotNull @Valid UnidadeRetiradaDTO dto) {
+        return Response.status(Response.Status.CREATED).entity(adminService.salvarUnidade(null, dto)).build();
+    }
+    @PUT @Path("/unidades-retirada/{id}") public Response editarUnidade(@PathParam("id") Long id, @NotNull @Valid UnidadeRetiradaDTO dto) {
+        return Response.ok(adminService.salvarUnidade(id, dto)).build();
+    }
+
+    @GET @Path("/clientes") public Response clientes() {
+        return Response.ok(adminService.listarClientesAdmin()).build();
+    }
+
+    @GET @Path("/pedidos") public Response pedidos(@QueryParam("statusId") Integer statusId) {
+        return Response.ok(pedidoService.listarPedidosAdmin(statusId)).build();
+    }
+
+    @GET @Path("/pedidos/{id}") public Response detalhePedido(@PathParam("id") Long id) {
+        return Response.ok(pedidoService.buscarPedidoAdmin(id)).build();
+    }
+
+    @POST @Path("/pedidos/{id}/documentos/{docId}/analise")
+    public Response analisarDocumento(@PathParam("id") Long id, @PathParam("docId") Long docId,
+            @NotNull @Valid AnalisarDocumentoAdminDTO dto) {
+        return Response.ok(pedidoService.analisarDocumentoAdmin(id, docId, dto)).build();
+    }
+
+    @POST @Path("/pedidos/{id}/faturamento-serie")
+    public Response faturarEAlocar(@PathParam("id") Long id, @NotNull @Valid FaturarAlocarSerieAdminDTO dto) {
+        return Response.ok(pedidoService.faturarEAlocarExemplaresAdmin(id, dto)).build();
+    }
+
+    @POST @Path("/pedidos/{id}/guia-trafego")
+    public Response registrarGuiaAdmin(@PathParam("id") Long id, @NotNull @Valid RegistrarGuiaTrafegoDTO dto) {
+        return Response.ok(pedidoService.registrarGuiaTrafego(id, dto, true)).build();
+    }
+
+    @POST @Path("/pedidos/{id}/liberacao-logistica")
+    public Response liberarLogistica(@PathParam("id") Long id, @NotNull @Valid LiberarLogisticaAdminDTO dto) {
+        return Response.ok(pedidoService.liberarExpedicaoOuRetiradaAdmin(id, dto)).build();
+    }
+
+    @POST @Path("/pedidos/{id}/entrega-titular")
+    public Response confirmarEntrega(@PathParam("id") Long id, @NotNull @Valid ConfirmarEntregaTitularAdminDTO dto) {
+        return Response.ok(pedidoService.confirmarEntregaAoTitularAdmin(id, dto)).build();
+    }
+
+    @POST @Path("/pedidos/{id}/estorno")
+    public Response estornar(@PathParam("id") Long id, @NotNull @Valid EstornarPedidoDTO dto) {
+        return Response.ok(pedidoService.estornarPedidoAdmin(id, dto)).build();
+    }
+}

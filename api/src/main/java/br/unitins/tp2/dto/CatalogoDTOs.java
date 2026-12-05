@@ -1,0 +1,164 @@
+package br.unitins.tp2.dto;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+
+public final class CatalogoDTOs {
+    private CatalogoDTOs() {}
+
+    public record PaisDTO(@NotBlank String nome, @NotBlank String siglaIso, String codigoBacen) {}
+    public record PaisResponseDTO(Long id, String nome, String siglaIso, String codigoBacen) {}
+
+    public record MarcaDTO(
+            @NotNull Long paisOrigemId,
+            @NotBlank String nome,
+            @NotBlank String razaoSocial,
+            String cnpj,
+            String numeroCrExercito,
+            String logomarcaUrl,
+            String descricao,
+            String siteOficial,
+            String emailSuporte,
+            String telefoneSuporte,
+            Integer anoFundacao,
+            @NotNull @Positive Integer garantiaPadraoMeses,
+            @NotNull Boolean fabricanteNacional,
+            @NotNull Boolean ativo,
+            Long versao) {}
+
+    public record MarcaResponseDTO(
+            Long id, PaisResponseDTO paisOrigem, String nome, String razaoSocial,
+            String cnpj, String numeroCrExercito, String logomarcaUrl, String descricao,
+            String siteOficial, String emailSuporte, String telefoneSuporte,
+            Integer anoFundacao, Integer garantiaPadraoMeses, Boolean fabricanteNacional,
+            Boolean ativo, Long versao) {}
+
+    public record CategoriaArmaDTO(
+            @NotBlank String nome, @NotBlank String slug, String descricao,
+            @NotNull Integer porteArmaId, @NotNull Integer ordemExibicao,
+            @NotNull Boolean ativo, Long versao) {}
+
+    public record CategoriaArmaResponseDTO(
+            Long id, String nome, String slug, String descricao,
+            EnumItemDTO porteArma, Integer ordemExibicao, Boolean ativo, Long versao) {}
+
+    public record CalibreDTO(
+            @NotBlank String codigoNominal, @NotBlank String nomeComercial,
+            String equivalenciaMetrica, @NotNull @Positive BigDecimal diametroNominalMm,
+            BigDecimal comprimentoEstojoMm, @NotNull @Positive Integer energiaReferenciaJoules,
+            Integer velocidadeReferenciaMs, @NotNull Integer tipoIgnicaoId,
+            @NotNull Integer tipoAlmaCompativelId, @NotNull Integer classificacaoPadraoId,
+            String descricao, @NotNull Boolean ativo, Long versao) {}
+
+    public record CalibreResponseDTO(
+            Long id, String codigoNominal, String nomeComercial, String equivalenciaMetrica,
+            BigDecimal diametroNominalMm, BigDecimal comprimentoEstojoMm,
+            Integer energiaReferenciaJoules, Integer velocidadeReferenciaMs,
+            EnumItemDTO tipoIgnicao, EnumItemDTO tipoAlmaCompativel,
+            EnumItemDTO classificacaoPadrao, String descricao, Boolean ativo, Long versao) {}
+
+    public record MaterialDTO(
+            @NotBlank String nome, @NotNull Integer categoriaMaterialId,
+            @NotNull Boolean resistenciaCorrosaoAlta, String descricao,
+            @NotNull Boolean ativo, Long versao) {}
+
+    public record MaterialResponseDTO(
+            Long id, String nome, EnumItemDTO categoriaMaterial,
+            Boolean resistenciaCorrosaoAlta, String descricao, Boolean ativo, Long versao) {}
+
+    public record AcabamentoDTO(
+            @NotBlank String nome, @NotBlank String corPredominante,
+            @NotBlank String tipoTratamento, @NotNull Boolean resistenteAbrasao,
+            @NotNull Boolean ativo, Long versao) {}
+
+    public record AcabamentoResponseDTO(
+            Long id, String nome, String corPredominante, String tipoTratamento,
+            Boolean resistenteAbrasao, Boolean ativo, Long versao) {}
+
+    public record SistemaMiraDTO(
+            @NotBlank String modelo, @NotBlank String fabricante,
+            @NotNull Integer tipoMiraId, @NotNull Boolean compativelRedDot,
+            String padraoFootprintOptico, @NotNull Boolean ativo, Long versao) {}
+
+    public record SistemaMiraResponseDTO(
+            Long id, String modelo, String fabricante, EnumItemDTO tipoMira,
+            Boolean compativelRedDot, String padraoFootprintOptico, Boolean ativo, Long versao) {}
+
+    public record ImagemArmaDTO(
+            @NotBlank String url, @NotBlank String textoAlternativo,
+            @NotNull @PositiveOrZero Integer ordem, @NotNull Boolean capa) {}
+
+    public record ImagemArmaResponseDTO(
+            Long id, String url, String textoAlternativo, Integer ordem, Boolean capa) {}
+
+    public record ArmaDTO(
+            @NotNull Long marcaId, @NotNull Long categoriaId, @NotNull Long calibreId,
+            @NotNull Long paisFabricacaoId, @NotNull Long materialArmacaoId,
+            @NotNull Long materialCanoFerrolhoId, @NotNull Long acabamentoId,
+            Long sistemaMiraId, @NotBlank String sku, @NotBlank String nome,
+            @NotBlank String modeloComercial, @NotBlank String descricao,
+            @NotNull Integer especieId, @NotNull Integer classificacaoLegalId,
+            @NotNull Integer regimeFuncionamentoId, @NotNull Integer sistemaAcaoId,
+            @NotNull Integer tipoAlimentacaoId, @NotNull Integer tipoAlmaId,
+            Integer quantidadeRaias, @NotNull Integer sentidoRaiasId,
+            @NotNull @Positive Integer capacidadeTiros,
+            @NotNull @PositiveOrZero Integer quantidadeCarregadoresInclusos,
+            @NotNull @Positive BigDecimal comprimentoCanoMm, @NotBlank String comprimentoCanoPol,
+            @NotNull @Positive BigDecimal comprimentoTotalMm, BigDecimal alturaMm, BigDecimal larguraMm,
+            @NotNull @Positive BigDecimal pesoDesmuniciadaGramas, Integer pesoGatilhoGf,
+            @NotNull Boolean possuiTrilhoPicatinny, @NotNull Integer destrezaId,
+            String codigoProdutoPce, @NotBlank String codigoNcm,
+            @NotNull @Positive BigDecimal preco, @NotNull @PositiveOrZero Integer quantidadeEstoque,
+            @Positive Integer garantiaMeses, @NotNull Boolean destaque, Integer ordemDestaque,
+            @NotNull Boolean ativo, List<Integer> mecanismosSegurancaIds,
+            List<Integer> perfisHabilitadosIds, List<ImagemArmaDTO> imagens, Long versao) {}
+
+    public record ArmaResponseDTO(
+            Long id, String sku, String nome, String modeloComercial, String descricao,
+            MarcaResponseDTO marca, CategoriaArmaResponseDTO categoria,
+            CalibreResponseDTO calibre, PaisResponseDTO paisFabricacao,
+            MaterialResponseDTO materialArmacao, MaterialResponseDTO materialCanoFerrolho,
+            AcabamentoResponseDTO acabamento, SistemaMiraResponseDTO sistemaMira,
+            EnumItemDTO especie, EnumItemDTO classificacaoLegal,
+            EnumItemDTO regimeFuncionamento, EnumItemDTO sistemaAcao,
+            EnumItemDTO tipoAlimentacao, EnumItemDTO tipoAlma,
+            Integer quantidadeRaias, EnumItemDTO sentidoRaias,
+            Integer capacidadeTiros, Integer quantidadeCarregadoresInclusos,
+            BigDecimal comprimentoCanoMm, String comprimentoCanoPol,
+            BigDecimal comprimentoTotalMm, BigDecimal alturaMm, BigDecimal larguraMm,
+            BigDecimal pesoDesmuniciadaGramas, Integer pesoGatilhoGf,
+            Boolean possuiTrilhoPicatinny, EnumItemDTO destreza,
+            String codigoProdutoPce, String codigoNcm, BigDecimal preco,
+            Integer quantidadeEstoque, boolean disponivelEmEstoque,
+            Integer garantiaMeses, Boolean destaque, Integer ordemDestaque,
+            Boolean ativo, List<EnumItemDTO> mecanismosSeguranca,
+            List<EnumItemDTO> perfisHabilitados, List<ImagemArmaResponseDTO> imagens,
+            Long versao) {}
+
+    public record ExemplarArmaDTO(
+            @NotNull Long armaId, @NotBlank String numeroSerie, String codigoRastreioSinar,
+            @NotBlank String loteFabricacao, @NotNull Integer anoFabricacao,
+            String notaFiscalEntrada, String localizacaoCofreLoja,
+            @NotNull Integer statusExemplarId, @NotNull LocalDate dataEntradaEstoque, Long versao) {}
+
+    public record ExemplarArmaResponseDTO(
+            Long id, Long armaId, String armaSku, String armaNome, String numeroSerie,
+            String codigoRastreioSinar, String loteFabricacao, Integer anoFabricacao,
+            String notaFiscalEntrada, String localizacaoCofreLoja,
+            EnumItemDTO statusExemplar, LocalDate dataEntradaEstoque, Long versao) {}
+
+    public record CatalogoFacetasResponseDTO(
+            List<MarcaResponseDTO> marcas,
+            List<CategoriaArmaResponseDTO> categorias,
+            List<CalibreResponseDTO> calibres,
+            List<EnumItemDTO> especies,
+            List<EnumItemDTO> classificacoesLegais,
+            List<EnumItemDTO> regimesFuncionamento,
+            BigDecimal precoMinimo,
+            BigDecimal precoMaximo) {}
+}
