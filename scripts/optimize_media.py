@@ -57,7 +57,7 @@ def convert_to_webp(src: Path, dst: Path, width: int, height: int, quality: int)
         '-strip',
         '-resize', f'{width}x{height}^',
         '-gravity', 'center',
-        '-background', '#1d2635',
+        '-background', '#f6f4f0',
         '-extent', f'{width}x{height}',
         '-quality', str(quality),
         '-define', 'webp:method=6',

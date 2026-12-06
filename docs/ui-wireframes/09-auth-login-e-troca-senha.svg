@@ -1,66 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 860" width="1440" height="860" font-family="'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif">
-  <title>09 — Login Unificado &amp; Troca Obrigatória de Senha Inicial (/login)</title>
-  <desc>Autenticação JWT RSA unificada com redirecionamento por perfil e modal de rotação obrigatória da senha inicial do seed</desc>
-  <defs>
-    <linearGradient id="brassLogin" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#e2ba69"/>
-      <stop offset="100%" stop-color="#c39237"/>
-    </linearGradient>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 840" width="1440" height="840" font-family="'Plus Jakarta Sans', 'Sora', 'Inter', system-ui, sans-serif">
+  <title>09 — Entrar e Atualização de Senha Inicial (/login)</title>
+  <desc>Tela clara e minimalista de acesso com estado de redefinição obrigatória no primeiro acesso administrativo</desc>
 
-  <rect width="1440" height="860" fill="#090c10"/>
+  <rect width="1440" height="840" fill="#f6f4f0"/>
 
   <!-- Left Login Card -->
   <g transform="translate(180, 128)">
-    <rect width="500" height="604" rx="22" fill="#171e2a" stroke="#263244"/>
-    <line x1="40" y1="1" x2="280" y2="1" stroke="#d4a853" stroke-opacity="0.7"/>
-    <text x="44" y="56" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.8">ARSENAL LEGAL · ACESSO SEGURO</text>
-    <text x="44" y="92" fill="#f1f5f9" font-size="28" font-weight="800">Entrar na Plataforma</text>
-    <text x="44" y="120" fill="#94a3b8" font-size="13">Adquirentes e armeiros utilizam o mesmo portal seguro.</text>
+    <rect width="496" height="584" rx="24" fill="#ffffff" stroke="#e6e1d8"/>
+    <text x="48" y="56" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="700">Arsenal Legal</text>
+    <text x="48" y="108" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="34" font-weight="700">Entrar na sua conta</text>
+    <text x="48" y="138" fill="#6b665e" font-size="14">Acesse seus pedidos, documentos ou área administrativa.</text>
 
-    <text x="44" y="172" fill="#cbd5e1" font-size="12" font-weight="700">E-mail cadastrado *</text>
-    <rect x="44" y="184" width="412" height="48" rx="10" fill="#090c10" stroke="#334155"/>
-    <text x="60" y="213" fill="#f1f5f9" font-size="14">cliente.cac@ecommerce-armas.local</text>
+    <text x="48" y="192" fill="#1c1b19" font-size="13" font-weight="600">E-mail</text>
+    <rect x="48" y="204" width="400" height="48" rx="12" fill="#ffffff" stroke="#d5cfc4"/>
+    <text x="64" y="234" fill="#1c1b19" font-size="14">cliente.cac@ecommerce-armas.local</text>
 
-    <text x="44" y="264" fill="#cbd5e1" font-size="12" font-weight="700">Senha *</text>
-    <rect x="44" y="276" width="412" height="48" rx="10" fill="#090c10" stroke="#334155"/>
-    <text x="60" y="305" fill="#f1f5f9" font-size="14">••••••••••••••••</text>
+    <text x="48" y="286" fill="#1c1b19" font-size="13" font-weight="600">Senha</text>
+    <rect x="48" y="298" width="400" height="48" rx="12" fill="#ffffff" stroke="#d5cfc4"/>
+    <text x="64" y="328" fill="#1c1b19" font-size="14">••••••••••••••</text>
 
-    <rect x="44" y="356" width="412" height="52" rx="12" fill="url(#brassLogin)"/>
-    <text x="250" y="387" text-anchor="middle" fill="#090c10" font-size="14" font-weight="900">Autenticar Sessão →</text>
+    <rect x="48" y="380" width="400" height="52" rx="14" fill="#1f3a2e"/>
+    <text x="248" y="411" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="600">Continuar</text>
 
-    <!-- Demo Quick-Fill Helper Pills for Classroom Presentation -->
-    <rect x="44" y="436" width="412" height="86" rx="12" fill="#11161f" stroke="#263244"/>
-    <text x="64" y="462" fill="#94a3b8" font-size="11" font-weight="700">REDIRECIONAMENTO AUTOMÁTICO POR PERFIL:</text>
-    <text x="64" y="484" fill="#cbd5e1" font-size="11">• CLIENTE → Vitrine ou `/checkout` (returnUrl)</text>
-    <text x="64" y="504" fill="#cbd5e1" font-size="11">• ADMINISTRADOR / ARMEIRO → `/admin/pedidos`</text>
-
-    <text x="250" y="564" text-anchor="middle" fill="#94a3b8" font-size="13">Ainda não possui cadastro? <tspan fill="#d4a853" font-weight="700">Criar conta de adquirente</tspan></text>
+    <line x1="48" y1="472" x2="448" y2="472" stroke="#e6e1d8"/>
+    <text x="248" y="516" text-anchor="middle" fill="#6b665e" font-size="13">Ainda não tem cadastro? <tspan fill="#1f3a2e" font-weight="700">Criar conta</tspan></text>
   </g>
 
-  <!-- Right State: Mandatory Password Rotation on First Admin Bootstrap Login -->
-  <g transform="translate(740, 168)">
-    <rect width="520" height="524" rx="22" fill="#171e2a" stroke="#d4a853" stroke-width="1.5"/>
-    <rect x="40" y="36" width="256" height="28" rx="8" fill="#78350f" fill-opacity="0.55" stroke="#f59e0b"/>
-    <text x="168" y="54" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="800" letter-spacing="1">TROCA DE SENHA OBRIGATÓRIA</text>
+  <!-- Right Card: First-Login Password Update -->
+  <g transform="translate(744, 156)">
+    <rect width="516" height="528" rx="24" fill="#ffffff" stroke="#e6e1d8"/>
+    <rect x="48" y="42" width="192" height="28" rx="14" fill="#fef3c7"/>
+    <text x="144" y="60" text-anchor="middle" fill="#92400e" font-size="11" font-weight="700">Primeiro acesso</text>
 
-    <text x="40" y="98" fill="#f1f5f9" font-size="23" font-weight="800">Atualize sua Senha Inicial</text>
-    <text x="40" y="126" fill="#94a3b8" font-size="13">Por segurança operacional (bootstrap VPS), altere a senha</text>
-    <text x="40" y="146" fill="#94a3b8" font-size="13">padrão antes de acessar o Painel do Armeiro.</text>
+    <text x="48" y="108" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="28" font-weight="700">Defina uma nova senha</text>
+    <text x="48" y="138" fill="#6b665e" font-size="14">Para sua segurança, substitua a senha provisória antes de continuar.</text>
 
-    <text x="40" y="196" fill="#cbd5e1" font-size="12" font-weight="700">Senha Atual *</text>
-    <rect x="40" y="208" width="440" height="46" rx="10" fill="#090c10" stroke="#334155"/>
-    <text x="56" y="236" fill="#f1f5f9" font-size="14">•••••••••••••••</text>
+    <text x="48" y="188" fill="#1c1b19" font-size="13" font-weight="600">Senha atual</text>
+    <rect x="48" y="200" width="420" height="46" rx="12" fill="#ffffff" stroke="#d5cfc4"/>
 
-    <text x="40" y="282" fill="#cbd5e1" font-size="12" font-weight="700">Nova Senha Forte (mín. 8 caracteres) *</text>
-    <rect x="40" y="294" width="440" height="46" rx="10" fill="#090c10" stroke="#d4a853"/>
-    <text x="56" y="322" fill="#f1f5f9" font-size="14">••••••••••••••••••</text>
+    <text x="48" y="274" fill="#1c1b19" font-size="13" font-weight="600">Nova senha</text>
+    <rect x="48" y="286" width="420" height="46" rx="12" fill="#ffffff" stroke="#1f3a2e" stroke-width="1.5"/>
 
-    <text x="40" y="368" fill="#cbd5e1" font-size="12" font-weight="700">Confirmar Nova Senha *</text>
-    <rect x="40" y="380" width="440" height="46" rx="10" fill="#090c10" stroke="#334155"/>
-    <text x="56" y="408" fill="#f1f5f9" font-size="14">••••••••••••••••••</text>
+    <text x="48" y="360" fill="#1c1b19" font-size="13" font-weight="600">Confirmar nova senha</text>
+    <rect x="48" y="372" width="420" height="46" rx="12" fill="#ffffff" stroke="#d5cfc4"/>
 
-    <rect x="40" y="448" width="440" height="48" rx="11" fill="url(#brassLogin)"/>
-    <text x="260" y="477" text-anchor="middle" fill="#090c10" font-size="13" font-weight="900">Gravar Novo Hash PBKDF2 &amp; Continuar</text>
+    <rect x="48" y="444" width="420" height="50" rx="14" fill="#1f3a2e"/>
+    <text x="258" y="474" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="600">Salvar nova senha</text>
   </g>
 </svg>

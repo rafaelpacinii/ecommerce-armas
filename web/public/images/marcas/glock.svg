@@ -1,9 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" role="img" aria-label="Glock Precision">
-  <rect width="220" height="56" rx="10" fill="none"/>
-  <g transform="translate(16, 10)">
-    <rect x="3" y="5" width="30" height="30" rx="5" fill="none" stroke="#d4a853" stroke-width="2.2"/>
-    <path d="M24 14H12V26H24V20H18" fill="none" stroke="#f1f5f9" stroke-width="2.4" stroke-linecap="square"/>
-    <text x="46" y="22" fill="#f1f5f9" font-family="Inter, system-ui, sans-serif" font-size="19" font-weight="800" letter-spacing="2.8">GLOCK</text>
-    <text x="47" y="34" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="8.5" font-weight="700" letter-spacing="2.6">PERFECTION · AT</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 48" role="img" aria-label="Glock">
+  <g transform="translate(8, 8)" fill="none">
+    <rect x="3" y="3" width="26" height="26" rx="4" stroke="#1c1b19" stroke-width="1.8"/>
+    <path d="M21 11H11V21H21V16H16" stroke="#1f3a2e" stroke-width="2" stroke-linecap="square"/>
+    <text x="40" y="18" fill="#1c1b19" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="16" font-weight="800" letter-spacing="2.4">GLOCK</text>
+    <text x="41" y="29" fill="#6b665e" font-family="Inter, sans-serif" font-size="8" font-weight="600" letter-spacing="2.2">ÁUSTRIA · 1963</text>
   </g>
 </svg>

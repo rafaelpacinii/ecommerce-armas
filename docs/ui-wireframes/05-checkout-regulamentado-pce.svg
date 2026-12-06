@@ -1,99 +1,91 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1020" width="1440" height="1020" font-family="'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif">
-  <title>05 — Checkout Regulamentado PCE (/checkout)</title>
-  <desc>Seleção de endereço de guarda com cofre DSA, escolha entre Loja, TECA ou Transportadora CR, revisão autoritativa e termo legal</desc>
-  <defs>
-    <linearGradient id="brassCk" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#e2ba69"/>
-      <stop offset="100%" stop-color="#c39237"/>
-    </linearGradient>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1040" width="1440" height="1040" font-family="'Plus Jakarta Sans', 'Sora', 'Inter', system-ui, sans-serif">
+  <title>05 — Finalização do Pedido (/checkout)</title>
+  <desc>Checkout claro em seções limpas: endereço de guarda com cofre, escolha de retirada ou transportadora credenciada e resumo final</desc>
 
-  <rect width="1440" height="1020" fill="#090c10"/>
-  <rect width="1440" height="72" fill="#11161f"/>
-  <line x1="0" y1="72" x2="1440" y2="72" stroke="#263244"/>
-  <text x="64" y="43" fill="#f1f5f9" font-size="18" font-weight="900">ARSENAL LEGAL · CHECKOUT REGULAMENTADO</text>
+  <rect width="1440" height="1040" fill="#ffffff"/>
+  <rect width="1440" height="72" fill="#ffffff"/>
+  <line x1="0" y1="72" x2="1440" y2="72" stroke="#e6e1d8"/>
+  <text x="72" y="44" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="700">Arsenal Legal</text>
 
-  <!-- Left Column: Steps 1, 2, 3 -->
-  <g transform="translate(64, 104)">
-    <!-- Step 1: Endereço de Guarda -->
-    <rect width="840" height="198" rx="18" fill="#171e2a" stroke="#263244"/>
-    <text x="28" y="38" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.5">1. ENDEREÇO DE GUARDA DO ACERVO &amp; COFRE HOMOLOGADO (DSA)</text>
-    <text x="812" y="38" text-anchor="end" fill="#d4a853" font-size="12" font-weight="700">+ Novo Endereço</text>
-    <rect x="28" y="58" width="784" height="114" rx="12" fill="#11161f" stroke="#d4a853" stroke-width="1.5"/>
-    <circle cx="52" cy="92" r="8" fill="#d4a853"/>
-    <text x="72" y="96" fill="#f1f5f9" font-size="14" font-weight="800">Residência Principal — Palmas / TO (CEP 77001-090)</text>
-    <text x="72" y="120" fill="#94a3b8" font-size="12">Quadra 104 Sul, Alameda 8, Lote 12 · Titular: Rafael Almeida (CPF ***.982.247-**)</text>
-    <text x="72" y="146" fill="#34d399" font-size="12" font-weight="700">✓ Declaração de Segurança do Acervo (Cofre Homologado) confirmada</text>
+  <g transform="translate(72, 108)">
+    <text x="0" y="50" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="700">Finalizar aquisição</text>
+  </g>
 
-    <!-- Step 2: Modalidade Logística Legal PCE -->
-    <g transform="translate(0, 220)">
-      <rect width="840" height="392" rx="18" fill="#171e2a" stroke="#263244"/>
-      <text x="28" y="38" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.5">2. MODALIDADE DE EXPEDIÇÃO / RETIRADA LEGAL DE PCE (PROIBIDO CORREIOS)</text>
+  <!-- Left Steps -->
+  <g transform="translate(72, 188)">
+    <!-- Section 1: Guard Address -->
+    <rect width="820" height="186" rx="20" fill="#ffffff" stroke="#e6e1d8"/>
+    <text x="32" y="42" fill="#1c1b19" font-size="16" font-weight="700">1. Endereço de guarda do acervo</text>
+    <text x="788" y="42" text-anchor="end" fill="#1f3a2e" font-size="13" font-weight="600">Trocar endereço</text>
 
-      <!-- Option A -->
-      <rect x="28" y="58" width="784" height="92" rx="12" fill="#11161f" stroke="#263244"/>
-      <circle cx="52" cy="104" r="8" fill="none" stroke="#64748b" stroke-width="2"/>
-      <text x="74" y="90" fill="#f1f5f9" font-size="14" font-weight="800">Retirada Presencial na Armaria Matriz / Clube Conveniado</text>
-      <text x="74" y="114" fill="#94a3b8" font-size="12">Unidade Palmas UNI-PMW-01 (CR Exército RM11-094812) · Disponível em 1 dia útil após CRAF + GT</text>
-      <text x="790" y="96" text-anchor="end" fill="#34d399" font-size="14" font-weight="800">Grátis</text>
+    <rect x="32" y="64" width="756" height="96" rx="14" fill="#f6f4f0" stroke="#1f3a2e" stroke-width="1.5"/>
+    <text x="56" y="96" fill="#1c1b19" font-size="14" font-weight="700">Residência Principal — Quadra 104 Sul, Alameda 8, Palmas / TO</text>
+    <text x="56" y="120" fill="#6b665e" font-size="13">CEP 77020-072 · Local seguro / cofre residencial declarado pelo titular</text>
 
-      <!-- Option B (Selected) -->
-      <rect x="28" y="164" width="784" height="98" rx="12" fill="#11161f" stroke="#d4a853" stroke-width="1.6"/>
-      <circle cx="52" cy="212" r="8" fill="#d4a853"/>
-      <text x="74" y="196" fill="#f1f5f9" font-size="14" font-weight="800">Retirada em Terminal Aéreo de Cargas — TECA (ANAC RBAC 175)</text>
-      <text x="74" y="220" fill="#cbd5e1" font-size="12">TECA Aeroporto Brigadeiro Lysias Rodrigues (PMW) via Azul Cargo PCE (CR Vigente)</text>
-      <text x="74" y="242" fill="#d4a853" font-size="11" font-weight="700">Prazo: 3 dias úteis após CRAF/GT · Arma desmuniciada em case lacrado</text>
-      <text x="790" y="204" text-anchor="end" fill="#f1f5f9" font-size="14" font-weight="800">R$ 190,00</text>
-      <text x="790" y="226" text-anchor="end" fill="#94a3b8" font-size="11">+ R$ 70,68 Seguro</text>
+    <!-- Section 2: Legal Logistics Options -->
+    <g transform="translate(0, 210)">
+      <rect width="820" height="378" rx="20" fill="#ffffff" stroke="#e6e1d8"/>
+      <text x="32" y="42" fill="#1c1b19" font-size="16" font-weight="700">2. Modalidade de retirada ou transporte autorizado</text>
 
-      <!-- Option C -->
-      <rect x="28" y="276" width="784" height="92" rx="12" fill="#11161f" stroke="#263244"/>
-      <circle cx="52" cy="322" r="8" fill="none" stroke="#64748b" stroke-width="2"/>
-      <text x="74" y="308" fill="#f1f5f9" font-size="14" font-weight="800">Transportadora Privada com CR de Transporte de PCE &amp; Escolta/Satélite</text>
-      <text x="74" y="332" fill="#94a3b8" font-size="12">TransPCE Blindados S.A. (CR RM2-774010) · Entrega exclusiva em mãos ao CPF titular (5 dias úteis)</text>
-      <text x="790" y="314" text-anchor="end" fill="#f1f5f9" font-size="14" font-weight="800">R$ 280,00</text>
+      <!-- Option 1 -->
+      <rect x="32" y="64" width="756" height="88" rx="14" fill="#ffffff" stroke="#e6e1d8"/>
+      <circle cx="58" cy="108" r="8" fill="none" stroke="#9c9589" stroke-width="1.8"/>
+      <text x="82" y="100" fill="#1c1b19" font-size="14" font-weight="700">Retirada presencial na Unidade Palmas — TO</text>
+      <text x="82" y="124" fill="#6b665e" font-size="13">Disponível em 1 dia útil após apresentação do CRAF e Guia de Tráfego</text>
+      <text x="764" y="112" text-anchor="end" fill="#185c37" font-size="14" font-weight="700">Grátis</text>
+
+      <!-- Option 2 Selected -->
+      <rect x="32" y="166" width="756" height="92" rx="14" fill="#f6f4f0" stroke="#1f3a2e" stroke-width="1.6"/>
+      <circle cx="58" cy="212" r="8" fill="#1f3a2e"/>
+      <text x="82" y="202" fill="#1c1b19" font-size="14" font-weight="700">Retirada em Terminal Aéreo de Cargas (TECA Aeroporto Palmas)</text>
+      <text x="82" y="226" fill="#6b665e" font-size="13">Transporte aéreo homologado ANAC · Prazo estimado de 3 dias úteis após liberação</text>
+      <text x="764" y="206" text-anchor="end" fill="#1c1b19" font-size="14" font-weight="700">R$ 190,00</text>
+      <text x="764" y="228" text-anchor="end" fill="#6b665e" font-size="12">+ R$ 70,68 seguro</text>
+
+      <!-- Option 3 -->
+      <rect x="32" y="272" width="756" height="84" rx="14" fill="#ffffff" stroke="#e6e1d8"/>
+      <circle cx="58" cy="314" r="8" fill="none" stroke="#9c9589" stroke-width="1.8"/>
+      <text x="82" y="306" fill="#1c1b19" font-size="14" font-weight="700">Entrega por transportadora credenciada pelo Exército</text>
+      <text x="82" y="330" fill="#6b665e" font-size="13">Rastreamento dedicado e entrega exclusiva em mãos ao titular do CPF (5 dias úteis)</text>
+      <text x="764" y="318" text-anchor="end" fill="#1c1b19" font-size="14" font-weight="700">R$ 280,00</text>
     </g>
 
-    <!-- Step 3: Legal Declaration -->
-    <g transform="translate(0, 634)">
-      <rect width="840" height="148" rx="18" fill="#171e2a" stroke="#263244"/>
-      <text x="28" y="38" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.5">3. DECLARAÇÃO OBRIGATÓRIA DE CIÊNCIA LEGAL</text>
-      <rect x="28" y="58" width="22" height="22" rx="5" fill="#d4a853"/>
-      <text x="39" y="74" text-anchor="middle" fill="#090c10" font-size="13" font-weight="900">✓</text>
-      <text x="64" y="74" fill="#e2e8f0" font-size="13" font-weight="600">Declaro ciência de que o pagamento reserva o item, mas o faturamento e a entrega física</text>
-      <text x="64" y="96" fill="#94a3b8" font-size="12">dependem da aprovação da Autorização de Aquisição (Etapa 1), emissão do CRAF e Guia de Tráfego</text>
-      <text x="64" y="116" fill="#94a3b8" font-size="12">(Etapa 2), com recebimento pessoal intransferível pelo titular do CPF.</text>
+    <!-- Section 3: Term Acceptance -->
+    <g transform="translate(0, 612)">
+      <rect width="820" height="132" rx="20" fill="#f6f4f0" stroke="#e6e1d8"/>
+      <rect x="32" y="36" width="20" height="20" rx="5" fill="#1f3a2e"/>
+      <path d="M37 46L41 50L48 42" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+      <text x="66" y="51" fill="#1c1b19" font-size="13" font-weight="600">Confirmo ciência das etapas documentais obrigatórias para faturamento e entrega.</text>
+      <text x="66" y="76" fill="#6b665e" font-size="13">A arma somente é expedida desmuniciada após análise da Autorização, emissão do CRAF</text>
+      <text x="66" y="96" fill="#6b665e" font-size="13">e apresentação da Guia de Tráfego, sendo entregue exclusivamente ao titular do CPF.</text>
     </g>
   </g>
 
-  <!-- Right Column: Server-Side Authoritative Preview (POST /pedidos/revisao) -->
-  <g transform="translate(932, 104)">
-    <rect width="444" height="520" rx="18" fill="#171e2a" stroke="#d4a853" stroke-opacity="0.5"/>
-    <text x="28" y="42" fill="#f1f5f9" font-size="18" font-weight="800">Revisão Autoritativa</text>
-    <text x="28" y="64" fill="#34d399" font-size="11" font-weight="700">✓ Cliente elegível (28 anos · Perfil Habilitado)</text>
-    <line x1="28" y1="82" x2="416" y2="82" stroke="#263244"/>
+  <!-- Right Order Review Card -->
+  <g transform="translate(928, 188)">
+    <rect width="440" height="476" rx="20" fill="#f6f4f0" stroke="#e6e1d8"/>
+    <text x="32" y="46" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="24" font-weight="700">Revisão do pedido</text>
+    <line x1="32" y1="68" x2="408" y2="68" stroke="#e6e1d8"/>
 
-    <text x="28" y="118" fill="#cbd5e1" font-size="13" font-weight="700">1× Taurus G3c T.O.R.O. .380 ACP</text>
-    <text x="416" y="118" text-anchor="end" fill="#f1f5f9" font-size="13" font-weight="700">R$ 5.890,00</text>
+    <text x="32" y="106" fill="#1c1b19" font-size="14" font-weight="600">1× Pistola Taurus G3c T.O.R.O.</text>
+    <text x="408" y="106" text-anchor="end" fill="#1c1b19" font-size="14" font-weight="600">R$ 5.890,00</text>
 
-    <text x="28" y="158" fill="#94a3b8" font-size="13">Desconto Cupom (TIROLEGAL5)</text>
-    <text x="416" y="158" text-anchor="end" fill="#34d399" font-size="13" font-weight="700">− R$ 294,50</text>
+    <text x="32" y="144" fill="#6b665e" font-size="14">Desconto (TIROLEGAL5)</text>
+    <text x="408" y="144" text-anchor="end" fill="#185c37" font-size="14" font-weight="600">− R$ 294,50</text>
 
-    <text x="28" y="194" fill="#94a3b8" font-size="13">Taxa Operacional TECA (PMW)</text>
-    <text x="416" y="194" text-anchor="end" fill="#f1f5f9" font-size="13">R$ 190,00</text>
+    <text x="32" y="180" fill="#6b665e" font-size="14">Taxa operacional TECA</text>
+    <text x="408" y="180" text-anchor="end" fill="#1c1b19" font-size="14">R$ 190,00</text>
 
-    <text x="28" y="230" fill="#94a3b8" font-size="13">Seguro Obrigatório Transporte PCE</text>
-    <text x="416" y="230" text-anchor="end" fill="#f1f5f9" font-size="13">R$ 70,68</text>
+    <text x="32" y="216" fill="#6b665e" font-size="14">Seguro obrigatório de carga</text>
+    <text x="408" y="216" text-anchor="end" fill="#1c1b19" font-size="14">R$ 70,68</text>
 
-    <line x1="28" y1="262" x2="416" y2="262" stroke="#263244"/>
-    <text x="28" y="302" fill="#f1f5f9" font-size="16" font-weight="800">Total a Pagar</text>
-    <text x="416" y="304" text-anchor="end" fill="#d4a853" font-size="28" font-weight="900">R$ 5.856,18</text>
+    <line x1="32" y1="252" x2="408" y2="252" stroke="#e6e1d8"/>
+    <text x="32" y="294" fill="#1c1b19" font-size="16" font-weight="700">Total do pedido</text>
+    <text x="408" y="296" text-anchor="end" fill="#1c1b19" font-size="28" font-weight="700">R$ 5.856,18</text>
 
-    <rect x="28" y="344" width="388" height="54" rx="12" fill="url(#brassCk)"/>
-    <text x="222" y="376" text-anchor="middle" fill="#090c10" font-size="14" font-weight="900">Confirmar Pedido &amp; Ir ao Pagamento</text>
+    <rect x="32" y="338" width="376" height="54" rx="14" fill="#1f3a2e"/>
+    <text x="220" y="370" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="600">Confirmar e ir para o pagamento</text>
 
-    <text x="28" y="432" fill="#64748b" font-size="11" font-family="monospace">Idempotência: chaveCheckout UUID v4</text>
-    <text x="28" y="454" fill="#64748b" font-size="11">Ao confirmar, o estoque é reservado e o Processo de</text>
-    <text x="28" y="472" fill="#64748b" font-size="11">Conformidade é aberto automaticamente.</text>
+    <text x="220" y="426" text-anchor="middle" fill="#6b665e" font-size="12">Reserva de estoque garantida por 30 minutos</text>
   </g>
 </svg>

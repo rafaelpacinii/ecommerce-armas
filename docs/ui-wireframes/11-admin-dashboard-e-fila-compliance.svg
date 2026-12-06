@@ -1,111 +1,122 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 960" width="1440" height="960" font-family="'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif">
-  <title>11 — Admin Command Center: Dashboard &amp; Fila de Compliance (/admin/dashboard · /admin/pedidos)</title>
-  <desc>Painel executivo escuro estilo Linear/Vercel com KPIs regulatórios, SLA 48h NF-e e fila cirúrgica de pedidos e compliance</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 960" width="1440" height="960" font-family="'Plus Jakarta Sans', 'Sora', 'Inter', system-ui, sans-serif">
+  <title>11 — Painel Administrativo Claro: Visão Geral e Pedidos (/admin · Padrão DecorFest)</title>
+  <desc>Admin claro exatamente na estrutura do DecorFest: sidebar escura sóbria, topbar branca, 3 cards de métricas grandes, grid 8/4 de prioridades e tabela limpa</desc>
 
-  <rect width="1440" height="960" fill="#090c10"/>
+  <rect width="1440" height="960" fill="#f6f4f0"/>
 
-  <!-- Fixed Left Admin Command Sidebar (256px) -->
-  <rect x="0" y="0" width="256" height="960" fill="#11161f"/>
-  <line x1="256" y1="0" x2="256" y2="960" stroke="#263244"/>
-  <text x="28" y="42" fill="#f1f5f9" font-size="16" font-weight="900" letter-spacing="1">ARSENAL · ADMIN</text>
-  <text x="28" y="62" fill="#d4a853" font-size="10" font-weight="800" font-family="monospace">ARMEIRO CHEFE · ADM-0001</text>
+  <!-- DecorFest PrivateShell Sidebar (256px) -->
+  <rect x="0" y="0" width="256" height="960" fill="#1c2420"/>
+  <text x="24" y="44" fill="#f6f4f0" font-family="Georgia, 'Times New Roman', serif" font-size="20" font-weight="700">Arsenal Legal</text>
+  <text x="24" y="66" fill="#a8a29e" font-size="10" font-weight="700" letter-spacing="1.4">ADMINISTRAÇÃO</text>
 
-  <g transform="translate(16, 96)" font-size="12" font-weight="700">
-    <text x="12" y="16" fill="#64748b" font-size="10" font-weight="800" letter-spacing="1.4">OPERAÇÕES &amp; COMPLIANCE</text>
-    <rect x="0" y="28" width="224" height="40" rx="9" fill="#171e2a" stroke="#d4a853"/>
-    <text x="16" y="53" fill="#d4a853">Fila de Pedidos &amp; CRAF/GT</text>
+  <g transform="translate(16, 100)" font-size="13">
+    <text x="12" y="14" fill="#a8a29e" font-size="10" font-weight="700" letter-spacing="1.4">OPERAÇÕES</text>
+    <rect x="0" y="24" width="224" height="38" rx="10" fill="#1f3a2e"/>
+    <text x="14" y="48" fill="#ffffff" font-weight="600">Visão geral</text>
+    <text x="14" y="84" fill="#d6d3d1">Pedidos e documentação</text>
 
-    <text x="12" y="102" fill="#64748b" font-size="10" font-weight="800" letter-spacing="1.4">CATÁLOGO BÉLICO 3NF</text>
-    <text x="16" y="132" fill="#cbd5e1">Armas de Fogo (SKUs)</text>
-    <text x="16" y="164" fill="#cbd5e1">Cofre de Exemplares (Séries)</text>
-    <text x="16" y="196" fill="#94a3b8">Marcas &amp; Países</text>
-    <text x="16" y="228" fill="#94a3b8">Calibres &amp; Categorias</text>
-    <text x="16" y="260" fill="#94a3b8">Materiais, Acabam. &amp; Miras</text>
+    <text x="12" y="128" fill="#a8a29e" font-size="10" font-weight="700" letter-spacing="1.4">ACERVO E ESTOQUE</text>
+    <text x="14" y="156" fill="#d6d3d1">Armas de fogo</text>
+    <text x="14" y="188" fill="#d6d3d1">Cofre de números de série</text>
+    <text x="14" y="220" fill="#d6d3d1">Marcas e países</text>
+    <text x="14" y="252" fill="#d6d3d1">Calibres e categorias</text>
+    <text x="14" y="284" fill="#d6d3d1">Materiais, acabam. e miras</text>
 
-    <text x="12" y="308" fill="#64748b" font-size="10" font-weight="800" letter-spacing="1.4">LOGÍSTICA &amp; COMERCIAL</text>
-    <text x="16" y="338" fill="#94a3b8">Transportadoras CR de PCE</text>
-    <text x="16" y="370" fill="#94a3b8">Unidades &amp; Terminais TECA</text>
-    <text x="16" y="402" fill="#94a3b8">Cupons Promocionais</text>
-    <text x="16" y="434" fill="#94a3b8">Clientes &amp; Credenciais CR</text>
+    <text x="12" y="328" fill="#a8a29e" font-size="10" font-weight="700" letter-spacing="1.4">LOGÍSTICA E CLIENTES</text>
+    <text x="14" y="356" fill="#d6d3d1">Transportadoras credenciadas</text>
+    <text x="14" y="388" fill="#d6d3d1">Unidades e terminais TECA</text>
+    <text x="14" y="420" fill="#d6d3d1">Cupons</text>
+    <text x="14" y="452" fill="#d6d3d1">Clientes e credenciais</text>
   </g>
 
-  <!-- Main Workspace (1184px) -->
-  <g transform="translate(292, 36)">
-    <text x="0" y="24" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.6">COMMAND CENTER REGULATÓRIO · SINARM / SIGMA / PCE</text>
-    <text x="0" y="58" fill="#f1f5f9" font-size="26" font-weight="800">Visão Executiva &amp; Fila de Compliance</text>
+  <!-- Sticky White AdminHeader (DecorFest exact pattern) -->
+  <rect x="256" y="0" width="1184" height="64" fill="#ffffff"/>
+  <line x1="256" y1="64" x2="1440" y2="64" stroke="#e6e1d8"/>
+  <text x="296" y="38" fill="#1c1b19" font-size="14" font-weight="600">Olá, Administrador Armeiro</text>
+  <rect x="1328" y="16" width="80" height="32" rx="8" fill="#ffffff" stroke="#e6e1d8"/>
+  <text x="1368" y="37" text-anchor="middle" fill="#1c1b19" font-size="12" font-weight="600">Sair</text>
 
-    <!-- 4 KPI Cards -->
-    <g transform="translate(0, 84)">
-      <rect x="0" y="0" width="262" height="114" rx="16" fill="#171e2a" stroke="#263244"/>
-      <text x="22" y="34" fill="#94a3b8" font-size="11" font-weight="700">VOLUME LIQUIDADO</text>
-      <text x="22" y="72" fill="#f1f5f9" font-size="26" font-weight="900">R$ 64.280,00</text>
-      <text x="22" y="96" fill="#34d399" font-size="11" font-weight="700">8 pedidos pagos</text>
+  <!-- Light Admin Workspace (DecorFest OverviewHeading + MetricCards + 8/4 Grid + RecentTable) -->
+  <g transform="translate(296, 94)">
+    <text x="0" y="32" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="32" font-weight="700">Visão geral do dia</text>
+    <text x="0" y="56" fill="#6b665e" font-size="13">Referência operacional · 05 de dezembro de 2026</text>
 
-      <rect x="280" y="0" width="262" height="114" rx="16" fill="#171e2a" stroke="#f59e0b" stroke-opacity="0.6"/>
-      <text x="302" y="34" fill="#fbbf24" font-size="11" font-weight="800">ETAPA 1 · AUTORIZAÇÃO PF/EB</text>
-      <text x="302" y="72" fill="#f1f5f9" font-size="26" font-weight="900">3 pendentes</text>
-      <text x="302" y="96" fill="#94a3b8" font-size="11">Aguardando parecer do armeiro</text>
+    <!-- 3 Clean White Metric Cards (Exact DecorFest OverviewMetricCards) -->
+    <g transform="translate(0, 82)">
+      <rect x="0" y="0" width="356" height="136" rx="18" fill="#ffffff" stroke="#e6e1d8"/>
+      <text x="24" y="34" fill="#6b665e" font-size="11" font-weight="700" letter-spacing="1">DOCUMENTOS PARA ANALISAR</text>
+      <text x="24" y="84" fill="#1c1b19" font-size="38" font-weight="800">3</text>
+      <rect x="64" y="60" width="64" height="24" rx="12" fill="#fef3c7"/>
+      <text x="96" y="76" text-anchor="middle" fill="#92400e" font-size="11" font-weight="700">Novos</text>
+      <text x="24" y="116" fill="#6b665e" font-size="12">Autorizações, CRAFs e Guias enviados</text>
 
-      <rect x="560" y="0" width="262" height="114" rx="16" fill="#171e2a" stroke="#38bdf8" stroke-opacity="0.6"/>
-      <text x="582" y="34" fill="#7dd3fc" font-size="11" font-weight="800">ETAPA 2 · CRAF + GUIA GT</text>
-      <text x="582" y="72" fill="#f1f5f9" font-size="26" font-weight="900">2 pendentes</text>
-      <text x="582" y="96" fill="#94a3b8" font-size="11">Prontos p/ conferência de GT</text>
+      <rect x="374" y="0" width="356" height="136" rx="18" fill="#ffffff" stroke="#e6e1d8"/>
+      <text x="398" y="34" fill="#6b665e" font-size="11" font-weight="700" letter-spacing="1">FATURAMENTO E SÉRIE</text>
+      <text x="398" y="84" fill="#1c1b19" font-size="38" font-weight="800">1</text>
+      <rect x="434" y="60" width="84" height="24" rx="12" fill="#e0f2fe"/>
+      <text x="476" y="76" text-anchor="middle" fill="#075985" font-size="11" font-weight="700">Prazo 48h</text>
+      <text x="398" y="116" fill="#6b665e" font-size="12">Alocar número de série e emitir NF-e</text>
 
-      <rect x="840" y="0" width="268" height="114" rx="16" fill="#171e2a" stroke="#10b981" stroke-opacity="0.5"/>
-      <text x="862" y="34" fill="#34d399" font-size="11" font-weight="800">EXEMPLARES NO COFRE</text>
-      <text x="862" y="72" fill="#f1f5f9" font-size="26" font-weight="900">18 disponíveis</text>
-      <text x="862" y="96" fill="#94a3b8" font-size="11">100% conciliados por chassi</text>
+      <rect x="748" y="0" width="356" height="136" rx="18" fill="#ffffff" stroke="#e6e1d8"/>
+      <text x="772" y="34" fill="#6b665e" font-size="11" font-weight="700" letter-spacing="1">UNIDADES LIVRES NO COFRE</text>
+      <text x="772" y="84" fill="#1c1b19" font-size="38" font-weight="800">18</text>
+      <rect x="832" y="60" width="76" height="24" rx="12" fill="#e6f4ed"/>
+      <text x="870" y="76" text-anchor="middle" fill="#185c37" font-size="11" font-weight="700">Conciliado</text>
+      <text x="772" y="116" fill="#6b665e" font-size="12">Exemplares disponíveis para alocação</text>
     </g>
 
-    <!-- Status Filter Tabs -->
-    <g transform="translate(0, 224)">
-      <rect x="0" y="0" width="96" height="36" rx="8" fill="#d4a853"/><text x="48" y="23" text-anchor="middle" fill="#090c10" font-size="12" font-weight="800">Todos (8)</text>
-      <rect x="108" y="0" width="168" height="36" rx="8" fill="#171e2a" stroke="#263244"/><text x="192" y="23" text-anchor="middle" fill="#cbd5e1" font-size="12">Análise Etapa 1 (3)</text>
-      <rect x="288" y="0" width="184" height="36" rx="8" fill="#171e2a" stroke="#263244"/><text x="380" y="23" text-anchor="middle" fill="#cbd5e1" font-size="12">Faturar NF-e &amp; Série (1)</text>
-      <rect x="484" y="0" width="176" height="36" rx="8" fill="#171e2a" stroke="#263244"/><text x="572" y="23" text-anchor="middle" fill="#cbd5e1" font-size="12">Conferir CRAF/GT (2)</text>
-      <rect x="672" y="0" width="176" height="36" rx="8" fill="#171e2a" stroke="#263244"/><text x="760" y="23" text-anchor="middle" fill="#cbd5e1" font-size="12">Em Trânsito / TECA (2)</text>
+    <!-- 8 / 4 Split Priorities & Attention Row (DecorFest exact layout) -->
+    <g transform="translate(0, 242)">
+      <rect x="0" y="0" width="730" height="180" rx="18" fill="#ffffff" stroke="#e6e1d8"/>
+      <text x="24" y="38" fill="#1c1b19" font-size="16" font-weight="700">Prioridades de hoje</text>
+      <line x1="24" y1="54" x2="706" y2="54" stroke="#f0ece4"/>
+      <text x="24" y="88" fill="#1c1b19" font-size="14" font-weight="600">ARM-2026-0042 · Rafael Almeida</text>
+      <text x="24" y="110" fill="#6b665e" font-size="13">Conferir CRAF e Guia de Tráfego para embarque TECA Palmas</text>
+      <rect x="596" y="76" width="110" height="34" rx="8" fill="#f6f4f0" stroke="#d5cfc4"/>
+      <text x="651" y="98" text-anchor="middle" fill="#1c1b19" font-size="12" font-weight="600">Abrir dossiê</text>
+
+      <rect x="748" y="0" width="356" height="180" rx="18" fill="#ffffff" stroke="#e6e1d8"/>
+      <text x="772" y="38" fill="#1c1b19" font-size="16" font-weight="700">Atenção regulatória</text>
+      <line x1="772" y1="54" x2="1080" y2="54" stroke="#f0ece4"/>
+      <text x="772" y="90" fill="#6b665e" font-size="13">1 pedido aprovado na Etapa 1 aguarda</text>
+      <text x="772" y="112" fill="#6b665e" font-size="13">comunicação de venda em até 48 horas.</text>
     </g>
 
-    <!-- Orders & Compliance Table -->
-    <g transform="translate(0, 280)">
-      <rect width="1108" height="580" rx="18" fill="#171e2a" stroke="#263244"/>
-      <rect width="1108" height="48" rx="18" fill="#11161f"/>
-      <g transform="translate(24, 30)" fill="#64748b" font-size="11" font-weight="800">
-        <text x="0" y="0">PEDIDO</text>
-        <text x="150" y="0">ADQUIRENTE / CPF</text>
-        <text x="400" y="0">ITENS / SÉRIE</text>
-        <text x="640" y="0">MODALIDADE PCE</text>
-        <text x="820" y="0">STATUS COMPLIANCE</text>
-        <text x="1000" y="0">AÇÃO</text>
-      </g>
+    <!-- Clean White Recent Orders Table -->
+    <g transform="translate(0, 446)">
+      <rect width="1104" height="384" rx="18" fill="#ffffff" stroke="#e6e1d8"/>
+      <text x="24" y="40" fill="#1c1b19" font-size="16" font-weight="700">Pedidos recentes</text>
+      <line x1="0" y1="58" x2="1104" y2="58" stroke="#e6e1d8"/>
 
-      <!-- Row 1 -->
-      <g transform="translate(24, 86)">
-        <text x="0" y="0" fill="#f1f5f9" font-size="12" font-weight="800" font-family="monospace">ARM-2026-0042</text>
-        <text x="150" y="0" fill="#f1f5f9" font-size="13" font-weight="700">Rafael Almeida</text>
-        <text x="150" y="18" fill="#64748b" font-size="11" font-family="monospace">CPF 529.982.247-25</text>
-        <text x="400" y="0" fill="#cbd5e1" font-size="12">Taurus G3c .380</text>
-        <text x="400" y="18" fill="#d4a853" font-size="11" font-family="monospace">Série: TBR90411A</text>
-        <text x="640" y="0" fill="#cbd5e1" font-size="12">TECA Aeroporto PMW</text>
-        <rect x="820" y="-16" width="154" height="26" rx="6" fill="#0c4a6e" fill-opacity="0.6" stroke="#38bdf8"/>
-        <text x="897" y="1" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="800">CONFERIR CRAF / GT</text>
-        <rect x="990" y="-18" width="76" height="30" rx="7" fill="#d4a853"/>
-        <text x="1028" y="1" text-anchor="middle" fill="#090c10" font-size="11" font-weight="800">Inspecionar</text>
+      <g transform="translate(24, 86)" fill="#6b665e" font-size="11" font-weight="700">
+        <text x="0" y="0">CÓDIGO</text>
+        <text x="160" y="0">CLIENTE</text>
+        <text x="410" y="0">MODELO / SÉRIE</text>
+        <text x="680" y="0">MODALIDADE</text>
+        <text x="860" y="0">SITUAÇÃO</text>
+        <text x="1010" y="0">AÇÃO</text>
       </g>
-      <line x1="24" y1="124" x2="1084" y2="124" stroke="#263244"/>
+      <line x1="24" y1="102" x2="1080" y2="102" stroke="#f0ece4"/>
 
-      <!-- Row 2 -->
-      <g transform="translate(24, 162)">
-        <text x="0" y="0" fill="#f1f5f9" font-size="12" font-weight="800" font-family="monospace">ARM-2026-0041</text>
-        <text x="150" y="0" fill="#f1f5f9" font-size="13" font-weight="700">Marcos Tavares (PF)</text>
-        <text x="150" y="18" fill="#64748b" font-size="11" font-family="monospace">CPF 318.440.112-09</text>
-        <text x="400" y="0" fill="#cbd5e1" font-size="12">Glock G19 Gen5 9mm</text>
-        <text x="400" y="18" fill="#fbbf24" font-size="11">Aguardando alocação</text>
-        <text x="640" y="0" fill="#cbd5e1" font-size="12">Retirada Matriz PMW</text>
-        <rect x="820" y="-16" width="154" height="26" rx="6" fill="#78350f" fill-opacity="0.6" stroke="#f59e0b"/>
-        <text x="897" y="1" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="800">ANALISAR ETAPA 1</text>
-        <rect x="990" y="-18" width="76" height="30" rx="7" fill="#d4a853"/>
-        <text x="1028" y="1" text-anchor="middle" fill="#090c10" font-size="11" font-weight="800">Inspecionar</text>
+      <g transform="translate(24, 138)" font-size="13">
+        <text x="0" y="0" fill="#1c1b19" font-weight="700">ARM-2026-0042</text>
+        <text x="160" y="0" fill="#1c1b19">Rafael Almeida</text>
+        <text x="410" y="0" fill="#6b665e">Taurus G3c · Série TBR90411A</text>
+        <text x="680" y="0" fill="#6b665e">TECA Palmas</text>
+        <rect x="860" y="-16" width="120" height="24" rx="12" fill="#fef3c7"/>
+        <text x="920" y="0" text-anchor="middle" fill="#92400e" font-size="11" font-weight="700">Conferir CRAF</text>
+        <text x="1010" y="0" fill="#1f3a2e" font-weight="700">Analisar →</text>
+      </g>
+      <line x1="24" y1="162" x2="1080" y2="162" stroke="#f0ece4"/>
+
+      <g transform="translate(24, 198)" font-size="13">
+        <text x="0" y="0" fill="#1c1b19" font-weight="700">ARM-2026-0041</text>
+        <text x="160" y="0" fill="#1c1b19">Marcos Tavares</text>
+        <text x="410" y="0" fill="#6b665e">Glock G19 Gen5 MOS</text>
+        <text x="680" y="0" fill="#6b665e">Retirada loja</text>
+        <rect x="860" y="-16" width="120" height="24" rx="12" fill="#e0f2fe"/>
+        <text x="920" y="0" text-anchor="middle" fill="#075985" font-size="11" font-weight="700">Emitir NF-e</text>
+        <text x="1010" y="0" fill="#1f3a2e" font-weight="700">Analisar →</text>
       </g>
     </g>
   </g>
