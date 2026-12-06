@@ -1,0 +1,142 @@
+{
+  "realm": "ecommerce-armas",
+  "enabled": true,
+  "displayName": "Arsenal Legal IAM",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "verifyEmail": false,
+  "editUsernameAllowed": false,
+  "rememberMe": true,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 3600,
+  "ssoSessionIdleTimeout": 28800,
+  "ssoSessionMaxLifespan": 86400,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["pt-BR", "en"],
+  "defaultLocale": "pt-BR",
+  "defaultRole": {
+    "name": "default-roles-ecommerce-armas",
+    "composite": true,
+    "clientRole": false
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "ADMINISTRADOR",
+        "description": "Administrador geral do e-commerce regulamentado"
+      },
+      {
+        "name": "ARMEIRO_COMPLIANCE",
+        "description": "Armeiro responsável por inspeção SINARM/SIGMA, NF-e, CRAF e GT"
+      },
+      {
+        "name": "CLIENTE",
+        "description": "Adquirente habilitado no e-commerce"
+      },
+      {
+        "name": "default-roles-ecommerce-armas",
+        "composite": true,
+        "composites": {
+          "realm": ["CLIENTE"],
+          "client": {
+            "account": ["view-profile", "manage-account"]
+          }
+        }
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ecommerce-armas-api",
+      "name": "Arsenal Legal Quarkus Resource Server",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "bearerOnly": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "ecommerce-armas-backend",
+      "name": "Arsenal Legal Quarkus Auth Mediator",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "__KEYCLOAK_CLIENT_SECRET__",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": ["basic", "acr", "roles", "profile", "email"],
+      "protocolMappers": [
+        {
+          "name": "ecommerce-armas-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "ecommerce-armas-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ],
+      "fullScopeAllowed": true
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-ecommerce-armas-backend",
+      "enabled": true,
+      "serviceAccountClientId": "ecommerce-armas-backend",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "admin@ecommerce-armas.local",
+      "email": "admin@ecommerce-armas.local",
+      "firstName": "Administrador",
+      "lastName": "Armeiro Chefe",
+      "enabled": true,
+      "emailVerified": true,
+      "requiredActions": [],
+      "realmRoles": ["ADMINISTRADOR", "ARMEIRO_COMPLIANCE"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Admin@Armas2026!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "username": "cliente.cac@ecommerce-armas.local",
+      "email": "cliente.cac@ecommerce-armas.local",
+      "firstName": "Carlos Eduardo",
+      "lastName": "Nogueira",
+      "enabled": true,
+      "emailVerified": true,
+      "requiredActions": [],
+      "realmRoles": ["CLIENTE"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Cliente@Armas2026!",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

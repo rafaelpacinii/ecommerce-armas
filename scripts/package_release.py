@@ -34,7 +34,7 @@ RUNTIME_FILES = {
     'api/.mvn/wrapper/maven-wrapper.properties',
     'api/src/main/resources/application.properties.example',
     'api/src/main/resources/META-INF/microprofile-config.properties',
-    'api/src/main/resources/META-INF/services/org.eclipse.microprofile.config.spi.ConfigSource',
+    'deploy/keycloak/ecommerce-armas-realm.template.json',
     'web/README.md', 'web/package.json', 'web/package-lock.json', 'web/angular.json',
     'web/tsconfig.json', 'web/tsconfig.app.json', 'web/tsconfig.spec.json',
     'web/Dockerfile', 'web/.dockerignore', 'web/nginx.conf',
@@ -50,6 +50,7 @@ RUNTIME_FILES = {
 RUNTIME_TREES = (
     'api/src/main/java/',
     'api/src/main/resources/db/migration/',
+    'deploy/keycloak/',
     'web/src/',
     'web/public/images/',
     '.agents/',

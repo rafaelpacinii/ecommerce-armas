@@ -1,5 +1,6 @@
 package br.unitins.tp2.service;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -9,6 +10,7 @@ import br.unitins.tp2.dto.CatalogoDTOs.*;
 import br.unitins.tp2.dto.OperacoesDTOs.*;
 import br.unitins.tp2.exception.ConflitoNegocioException;
 import br.unitins.tp2.exception.ResourceNotFoundException;
+import br.unitins.tp2.exception.ValidationException;
 import br.unitins.tp2.mapper.ResponseMappers;
 import br.unitins.tp2.model.*;
 import br.unitins.tp2.repository.*;
@@ -34,6 +36,8 @@ public class AdminDominioService {
     @Inject TransportadoraPceRepository transportadoraRepository;
     @Inject UnidadeRetiradaRepository unidadeRepository;
     @Inject ClienteRepository clienteRepository;
+    @Inject CredencialHabilitacaoRepository credencialRepository;
+    @Inject CupomRepository cupomRepository;
     @Inject ValidadorDocumentoLegal validador;
 
     public List<PaisResponseDTO> listarPaises() {
@@ -358,5 +362,130 @@ public class AdminDominioService {
     public List<ClienteResponseDTO> listarClientesAdmin() {
         return clienteRepository.find("ORDER BY id DESC").list().stream()
                 .map(ResponseMappers::toCliente).toList();
+    }
+
+    public ArmaResponseDTO buscarArmaAdmin(Long id) {
+        Arma a = armaRepository.findByIdOptional(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Arma não encontrada."));
+        return ResponseMappers.toArma(a);
+    }
+
+    @Transactional
+    public void inativarMarca(Long id) {
+        Marca m = marcaRepository.findByIdOptional(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Marca não encontrada."));
+        m.setAtivo(false);
+    }
+
+    @Transactional
+    public void inativarCategoria(Long id) {
+        CategoriaArma c = categoriaRepository.findByIdOptional(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada."));
+        c.setAtivo(false);
+    }
+
+    @Transactional
+    public void inativarCalibre(Long id) {
+        Calibre c = calibreRepository.findByIdOptional(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Calibre não encontrado."));
+        c.setAtivo(false);
+    }
+
+    @Transactional
+    public void inativarMaterial(Long id) {
+        MaterialConstrucao m = materialRepository.findByIdOptional(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Material não encontrado."));
+        m.setAtivo(false);
+    }
+
+    @Transactional
+    public void inativarAcabamento(Long id) {
+        AcabamentoSuperficial a = acabamentoRepository.findByIdOptional(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Acabamento não encontrado."));
+        a.setAtivo(false);
+    }
+
+    @Transactional
+    public void inativarMira(Long id) {
+        SistemaMira s = miraRepository.findByIdOptional(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Sistema de mira não encontrado."));
+        s.setAtivo(false);
+    }
+
+    @Transactional
+    public void inativarArma(Long id) {
+        Arma a = armaRepository.findByIdOptional(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Arma não encontrada."));
+        a.setAtivo(false);
+    }
+
+    @Transactional
+    public void inativarTransportadora(Long id) {
+        TransportadoraPce t = transportadoraRepository.findByIdOptional(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Transportadora PCE não encontrada."));
+        t.setAtivo(false);
+    }
+
+    @Transactional
+    public void inativarUnidade(Long id) {
+        UnidadeRetirada u = unidadeRepository.findByIdOptional(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Unidade de retirada não encontrada."));
+        u.setAtivo(false);
+    }
+
+    public List<CupomResponseDTO> listarCupons() {
+        Instant agora = Instant.now();
+        return cupomRepository.find("ORDER BY id DESC").list().stream()
+                .map(c -> toCupomDto(c, agora))
+                .toList();
+    }
+
+    @Transactional
+    public CupomResponseDTO salvarCupom(Long id, CupomDTO dto) {
+        if (dto.validoAte().isBefore(dto.validoDe())) {
+            throw new ValidationException("validoAte", "A data final de validade deve ser posterior à data inicial.");
+        }
+        String codigoNorm = dto.codigo().strip().toUpperCase(Locale.ROOT);
+        Cupom c = id == null ? new Cupom() : cupomRepository.findByIdOptional(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Cupom não encontrado."));
+        c.setCodigo(codigoNorm);
+        c.setDescricao(dto.descricao() == null ? null : dto.descricao().strip());
+        c.setTipoDesconto(TipoDesconto.valueOf(dto.tipoDescontoId()));
+        c.setValorDesconto(dto.valorDesconto());
+        c.setValorMinimoPedido(dto.valorMinimoPedido());
+        c.setLimiteUsos(dto.limiteUsos());
+        c.setValidoDe(dto.validoDe());
+        c.setValidoAte(dto.validoAte());
+        c.setAtivo(dto.ativo());
+        if (id == null) {
+            c.setQuantidadeUsada(0);
+            cupomRepository.persist(c);
+        }
+        return toCupomDto(c, Instant.now());
+    }
+
+    @Transactional
+    public void inativarCupom(Long id) {
+        Cupom c = cupomRepository.findByIdOptional(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Cupom não encontrado."));
+        c.setAtivo(false);
+    }
+
+    @Transactional
+    public CredencialResponseDTO validarCredencialAdmin(Long clienteId, Long credId, ValidarCredencialAdminDTO dto) {
+        CredencialHabilitacao cred = credencialRepository
+                .find("id = ?1 AND cliente.id = ?2", credId, clienteId)
+                .firstResultOptional()
+                .orElseThrow(() -> new ResourceNotFoundException("Credencial não encontrada para este cliente."));
+        cred.setStatusValidacao(StatusValidacaoDocumento.valueOf(dto.statusValidacaoId()));
+        return ResponseMappers.toCredencial(cred);
+    }
+
+    private CupomResponseDTO toCupomDto(Cupom c, Instant agora) {
+        return new CupomResponseDTO(
+                c.getId(), c.getCodigo(), c.getDescricao(),
+                ResponseMappers.enumDto(c.getTipoDesconto().getId(), c.getTipoDesconto().name(), c.getTipoDesconto().getLabel()),
+                c.getValorDesconto(), c.getValorMinimoPedido(), c.getLimiteUsos(), c.getQuantidadeUsada(),
+                c.getValidoDe(), c.getValidoAte(), c.estaVigente(agora), c.getAtivo(), c.getVersao());
     }
 }

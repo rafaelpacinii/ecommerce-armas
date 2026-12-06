@@ -12,7 +12,10 @@ import br.unitins.tp2.exception.ValidationException;
 import br.unitins.tp2.model.*;
 import br.unitins.tp2.model.converterjpa.StatusPedidoConverter;
 import br.unitins.tp2.service.ArmazenamentoArquivoService;
+import br.unitins.tp2.service.CatalogoService;
 import br.unitins.tp2.service.SimuladorPagamentoGateway;
+import br.unitins.tp2.service.ViaCepService;
+import br.unitins.tp2.validation.ValidadorFormatoSinarmSigma;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -71,5 +74,35 @@ class DominioPedidoPagamentoStorageTest {
         byte[] fakeHtml = "<html><script>alert(1)</script></html>".getBytes(StandardCharsets.UTF_8);
         assertThrows(ValidationException.class, () -> storage.salvarArquivoValidado("armas", "fake.png", fakeHtml));
         assertThrows(ValidationException.class, () -> storage.salvarArquivoValidado("armas", "craf.pdf", validPdf));
+
+        var docCarregado = storage.carregarDocumentoPrivadoPorUrlOuChave(salvoPdf.url());
+        assertEquals("application/pdf", docCarregado.mimeType());
+        assertArrayEquals(validPdf, docCarregado.bytes());
+    }
+
+    @Test
+    void viaCepRetornaFallbackManualQuandoIndisponivelEDominiosEstaoCompletos() throws Exception {
+        ViaCepService viaCep = new ViaCepService();
+        Field valField = ViaCepService.class.getDeclaredField("validador");
+        valField.setAccessible(true);
+        valField.set(viaCep, new ValidadorFormatoSinarmSigma());
+
+        Field enabledField = ViaCepService.class.getDeclaredField("viaCepEnabled");
+        enabledField.setAccessible(true);
+        enabledField.set(viaCep, false);
+
+        var res = viaCep.consultarCep("77001-090");
+        assertEquals("77001090", res.cep());
+        assertFalse(res.encontrado());
+        assertFalse(res.servicoDisponivel());
+        assertTrue(res.preenchimentoManualPermitido());
+        assertNotNull(res.mensagem());
+
+        CatalogoService catalogo = new CatalogoService();
+        var dominios = catalogo.obterDominios();
+        assertTrue(dominios.containsKey("especies"));
+        assertTrue(dominios.containsKey("categoriasAdquirente"));
+        assertTrue(dominios.containsKey("modalidadesEntrega"));
+        assertFalse(dominios.get("statusPedido").isEmpty());
     }
 }

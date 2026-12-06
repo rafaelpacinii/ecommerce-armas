@@ -51,6 +51,8 @@ public class PedidoComplianceService {
     @Inject StripePagamentoGateway stripeGateway;
     @Inject SimuladorPagamentoGateway simuladorGateway;
     @Inject ValidadorDocumentoLegal validador;
+    @Inject ArmazenamentoArquivoService armazenamentoArquivoService;
+    @Inject ClienteRepository clienteRepository;
 
     @ConfigProperty(name = "pedidos.prazo-pagamento-minutos", defaultValue = "30")
     long prazoPagamentoMinutos;
@@ -886,6 +888,98 @@ public class PedidoComplianceService {
                 + "|" + (dto.codigoCupom() == null ? "" : dto.codigoCupom().strip().toUpperCase(Locale.ROOT))
                 + "|" + itensStr;
         return sha256Hex(payload);
+    }
+
+    public ArmazenamentoArquivoService.ArquivoCarregado baixarArquivoDocumentoConformidade(Long pedidoId, Long docId) {
+        Usuario usuario = authService.obterUsuarioAutenticado();
+        Pedido pedido = pedidoRepository.findByIdOptional(pedidoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
+        boolean ehAdminOuArmeiro = usuario.getPerfis().contains(PerfilUsuario.ADMINISTRADOR)
+                || usuario.getPerfis().contains(PerfilUsuario.ARMEIRO_COMPLIANCE);
+        boolean ehTitular = pedido.getCliente() != null
+                && pedido.getCliente().getId().equals(usuario.getPessoa().getId());
+        if (!ehAdminOuArmeiro && !ehTitular) {
+            throw new jakarta.ws.rs.ForbiddenException("Acesso negado ao documento de compliance deste pedido.");
+        }
+        DocumentoConformidade doc = documentoRepository.findByIdOptional(docId)
+                .filter(d -> d.getProcessoConformidade() != null
+                        && d.getProcessoConformidade().getPedido() != null
+                        && pedidoId.equals(d.getProcessoConformidade().getPedido().getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Documento de compliance não encontrado para este pedido."));
+
+        return armazenamentoArquivoService.carregarDocumentoPrivadoPorUrlOuChave(doc.getArquivoUrl());
+    }
+
+    public AdminDashboardResumoResponseDTO obterResumoDashboardAdmin() {
+        List<Pedido> todos = pedidoRepository.find("ORDER BY criadoEm DESC").list();
+        Instant agora = Instant.now();
+        Instant limiteAlerta = agora.plus(Duration.ofHours(12));
+
+        long aguardandoPagamento = 0;
+        long emCompliance = 0;
+        long aguardandoCrafGt = 0;
+        long sla48hCritico = 0;
+        long entregues = 0;
+        BigDecimal receita = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+        List<PedidoUrgenteResumoDTO> prioritarios = new ArrayList<>();
+        for (Pedido p : todos) {
+            StatusPedido st = p.getStatus();
+            if (st == StatusPedido.AGUARDANDO_PAGAMENTO) {
+                aguardandoPagamento++;
+            } else if (st == StatusPedido.PAGO_AGUARDANDO_DOCUMENTOS || st == StatusPedido.EM_ANALISE_COMPLIANCE) {
+                emCompliance++;
+            } else if (st == StatusPedido.FATURADO_AGUARDANDO_CRAF_GT
+                    || st == StatusPedido.PRONTO_PARA_RETIRADA
+                    || st == StatusPedido.EM_TRANSITO_PCE) {
+                aguardandoCrafGt++;
+            } else if (st == StatusPedido.ENTREGUE_AO_TITULAR) {
+                entregues++;
+            }
+
+            if (p.getPagoEm() != null && st != StatusPedido.REEMBOLSADO
+                    && st != StatusPedido.CANCELADO && st != StatusPedido.EXPIRADO) {
+                receita = receita.add(p.getTotal());
+            }
+
+            ProcessoConformidade proc = p.getConformidade();
+            Instant prazo48h = proc != null ? proc.getPrazoLimite48h() : null;
+            boolean critico = prazo48h != null && proc.getVendaComunicadaEm() == null
+                    && !prazo48h.isAfter(limiteAlerta)
+                    && st != StatusPedido.CANCELADO
+                    && st != StatusPedido.EXPIRADO
+                    && st != StatusPedido.REEMBOLSADO
+                    && st != StatusPedido.ENTREGUE_AO_TITULAR;
+            if (critico) {
+                sla48hCritico++;
+            }
+
+            if (st == StatusPedido.PAGO_AGUARDANDO_DOCUMENTOS
+                    || st == StatusPedido.EM_ANALISE_COMPLIANCE
+                    || st == StatusPedido.FATURADO_AGUARDANDO_CRAF_GT
+                    || st == StatusPedido.PRONTO_PARA_RETIRADA) {
+                prioritarios.add(new PedidoUrgenteResumoDTO(
+                        p.getId(), p.getCodigoPedido(), p.getCliente().getNomeCompleto(),
+                        ResponseMappers.enumDto(st.getId(), st.name(), st.getLabel()),
+                        p.getTotal(), prazo48h, critico, p.getCriadoEm()));
+            }
+        }
+
+        prioritarios.sort(Comparator
+                .comparing(PedidoUrgenteResumoDTO::sla48hCritico).reversed()
+                .thenComparing(PedidoUrgenteResumoDTO::criadoEm));
+        if (prioritarios.size() > 8) {
+            prioritarios = prioritarios.subList(0, 8);
+        }
+
+        long armasAtivas = armaRepository.count("ativo = true");
+        long exemplaresDisponiveis = exemplarRepository.count("statusExemplar = ?1", StatusExemplarArma.DISPONIVEL);
+        long clientesCadastrados = clienteRepository.count();
+
+        return new AdminDashboardResumoResponseDTO(
+                todos.size(), aguardandoPagamento, emCompliance, aguardandoCrafGt,
+                sla48hCritico, entregues, receita.setScale(2, RoundingMode.HALF_UP),
+                armasAtivas, exemplaresDisponiveis, clientesCadastrados, prioritarios);
     }
 
     private String sha256Hex(String s) {

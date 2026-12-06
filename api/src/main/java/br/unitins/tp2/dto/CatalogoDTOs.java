@@ -161,4 +161,26 @@ public final class CatalogoDTOs {
             List<EnumItemDTO> regimesFuncionamento,
             BigDecimal precoMinimo,
             BigDecimal precoMaximo) {}
+
+    public record CriarAvaliacaoArmaDTO(
+            Long pedidoId,
+            @NotNull @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(5) Integer nota,
+            String titulo,
+            @NotBlank String comentario) {}
+
+    public record AvaliacaoArmaResponseDTO(
+            Long id,
+            Long armaId,
+            Long pedidoId,
+            String autorNome,
+            Integer nota,
+            String titulo,
+            String comentario,
+            java.time.LocalDateTime criadoEm) {}
+
+    public record AvaliacoesArmaResumoResponseDTO(
+            Long armaId,
+            double mediaNotas,
+            long totalAvaliacoes,
+            List<AvaliacaoArmaResponseDTO> avaliacoes) {}
 }

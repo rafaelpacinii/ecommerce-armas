@@ -26,6 +26,11 @@ public class ClientePortalResource {
         return Response.ok(service.atualizarMeuPerfil(dto)).build();
     }
 
+    @GET @Path("/clientes/me/credenciais")
+    public Response listarCredenciais() {
+        return Response.ok(service.listarMinhasCredenciais()).build();
+    }
+
     @POST @Path("/clientes/me/credenciais")
     public Response adicionarCredencial(@NotNull @Valid CredencialDTO dto) {
         return Response.status(Response.Status.CREATED).entity(service.adicionarCredencial(dto)).build();
@@ -35,6 +40,11 @@ public class ClientePortalResource {
     public Response removerCredencial(@PathParam("id") Long id) {
         service.removerCredencial(id);
         return Response.noContent().build();
+    }
+
+    @GET @Path("/clientes/me/enderecos")
+    public Response listarEnderecos() {
+        return Response.ok(service.listarMeusEnderecos()).build();
     }
 
     @POST @Path("/clientes/me/enderecos")

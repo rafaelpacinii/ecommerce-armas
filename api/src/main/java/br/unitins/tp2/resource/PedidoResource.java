@@ -1,13 +1,16 @@
 package br.unitins.tp2.resource;
 
 import br.unitins.tp2.dto.OperacoesDTOs.*;
+import br.unitins.tp2.service.ArmazenamentoArquivoService;
 import br.unitins.tp2.service.PedidoComplianceService;
+import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.*;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
@@ -65,6 +68,18 @@ public class PedidoResource {
     @RolesAllowed({"CLIENTE", "ADMINISTRADOR"})
     public Response enviarDocumento(@PathParam("id") Long id, @NotNull @Valid SubmeterDocumentoConformidadeDTO dto) {
         return Response.status(Response.Status.CREATED).entity(service.submeterDocumentoCliente(id, dto)).build();
+    }
+
+    @GET
+    @Path("/pedidos/{pedidoId}/documentos/{docId}/arquivo")
+    @Authenticated
+    public Response baixarDocumentoConformidade(@PathParam("pedidoId") Long pedidoId, @PathParam("docId") Long docId) {
+        ArmazenamentoArquivoService.ArquivoCarregado arq = service.baixarArquivoDocumentoConformidade(pedidoId, docId);
+        return Response.ok(arq.bytes(), arq.mimeType())
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + arq.nome() + "\"")
+                .build();
     }
 
     @POST

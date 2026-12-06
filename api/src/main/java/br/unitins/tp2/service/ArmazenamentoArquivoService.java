@@ -1,15 +1,36 @@
 package br.unitins.tp2.service;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import br.unitins.tp2.dto.OperacoesDTOs.UploadArquivoResponseDTO;
 import br.unitins.tp2.exception.ResourceNotFoundException;
 import br.unitins.tp2.exception.ValidationException;
+import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.ResponseBytes;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.S3Configuration;
+import software.amazon.awssdk.services.s3.model.BucketAlreadyExistsException;
+import software.amazon.awssdk.services.s3.model.BucketAlreadyOwnedByYouException;
+import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
+import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
+import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @ApplicationScoped
 public class ArmazenamentoArquivoService {
@@ -18,6 +39,96 @@ public class ArmazenamentoArquivoService {
 
     @ConfigProperty(name = "uploads.diretorio", defaultValue = "./target/uploads")
     String uploadsDiretorio;
+
+    @ConfigProperty(name = "storage.r2.enabled", defaultValue = "false")
+    boolean r2Enabled;
+
+    @ConfigProperty(name = "storage.r2.endpoint")
+    Optional<String> r2Endpoint = Optional.empty();
+
+    @ConfigProperty(name = "storage.r2.bucket")
+    Optional<String> r2Bucket = Optional.empty();
+
+    @ConfigProperty(name = "storage.r2.access-key-id")
+    Optional<String> r2AccessKeyId = Optional.empty();
+
+    @ConfigProperty(name = "storage.r2.secret-access-key")
+    Optional<String> r2SecretAccessKey = Optional.empty();
+
+    @ConfigProperty(name = "storage.r2.public-url")
+    Optional<String> r2PublicUrl = Optional.empty();
+
+    private volatile S3Client s3Client;
+    private volatile boolean bucketVerificado;
+
+    public boolean usaArmazenamentoS3() {
+        return r2Enabled
+                && r2Endpoint != null && r2Endpoint.isPresent() && !r2Endpoint.get().isBlank()
+                && r2Bucket != null && r2Bucket.isPresent() && !r2Bucket.get().isBlank()
+                && r2AccessKeyId != null && r2AccessKeyId.isPresent() && !r2AccessKeyId.get().isBlank()
+                && r2SecretAccessKey != null && r2SecretAccessKey.isPresent() && !r2SecretAccessKey.get().isBlank();
+    }
+
+    private S3Client obterS3Client() {
+        if (s3Client == null) {
+            synchronized (this) {
+                if (s3Client == null) {
+                    s3Client = S3Client.builder()
+                            .httpClientBuilder(UrlConnectionHttpClient.builder())
+                            .endpointOverride(URI.create(r2Endpoint.get().strip()))
+                            .region(Region.US_EAST_1)
+                            .credentialsProvider(StaticCredentialsProvider.create(
+                                    AwsBasicCredentials.create(
+                                            r2AccessKeyId.get().strip(),
+                                            r2SecretAccessKey.get().strip())))
+                            .serviceConfiguration(S3Configuration.builder()
+                                    .pathStyleAccessEnabled(true)
+                                    .build())
+                            .build();
+                }
+            }
+        }
+        return s3Client;
+    }
+
+    private void garantirBucketExiste(S3Client client, String bucket) {
+        if (bucketVerificado) {
+            return;
+        }
+        synchronized (this) {
+            if (bucketVerificado) {
+                return;
+            }
+            try {
+                client.headBucket(HeadBucketRequest.builder().bucket(bucket).build());
+            } catch (NoSuchBucketException e) {
+                criarBucketSeguro(client, bucket);
+            } catch (S3Exception e) {
+                if (e.statusCode() == 404) {
+                    criarBucketSeguro(client, bucket);
+                } else {
+                    throw e;
+                }
+            }
+            bucketVerificado = true;
+        }
+    }
+
+    private void criarBucketSeguro(S3Client client, String bucket) {
+        try {
+            client.createBucket(CreateBucketRequest.builder().bucket(bucket).build());
+        } catch (BucketAlreadyOwnedByYouException | BucketAlreadyExistsException ignored) {
+            // Bucket created concurrently
+        }
+    }
+
+    @PreDestroy
+    void encerrar() {
+        if (s3Client != null) {
+            s3Client.close();
+            s3Client = null;
+        }
+    }
 
     public UploadArquivoResponseDTO salvarArquivoValidado(String destino, String nomeOriginal, byte[] bytes) {
         if (destino == null || !DESTINOS_VALIDOS.contains(destino)) {
@@ -32,21 +143,44 @@ public class ArmazenamentoArquivoService {
 
         FormatoDetectado formato = detectarMagicBytes(bytes, destino.equals("documentos"));
         String nomeGerado = UUID.randomUUID() + "." + formato.extensao();
-        Path pasta = Path.of(uploadsDiretorio).resolve(destino).normalize();
-        Path destinoFinal = pasta.resolve(nomeGerado).normalize();
-        if (!destinoFinal.startsWith(pasta)) {
-            throw new ValidationException("arquivo", "Caminho de armazenamento inválido.");
-        }
-
-        try {
-            Files.createDirectories(pasta);
-            Files.write(destinoFinal, bytes);
-        } catch (IOException e) {
-            throw new IllegalStateException("Falha ao gravar arquivo no volume persistente.", e);
-        }
-
         String chave = destino + "/" + nomeGerado;
+
+        if (usaArmazenamentoS3()) {
+            try {
+                String bucket = r2Bucket.get().strip();
+                S3Client client = obterS3Client();
+                garantirBucketExiste(client, bucket);
+                client.putObject(
+                        PutObjectRequest.builder()
+                                .bucket(bucket)
+                                .key(chave)
+                                .contentType(formato.mimeType())
+                                .build(),
+                        RequestBody.fromBytes(bytes));
+            } catch (S3Exception e) {
+                throw new IllegalStateException("Falha ao gravar arquivo no armazenamento S3/MinIO.", e);
+            }
+        } else {
+            Path pasta = Path.of(uploadsDiretorio).resolve(destino).normalize();
+            Path destinoFinal = pasta.resolve(nomeGerado).normalize();
+            if (!destinoFinal.startsWith(pasta)) {
+                throw new ValidationException("arquivo", "Caminho de armazenamento inválido.");
+            }
+            try {
+                Files.createDirectories(pasta);
+                Files.write(destinoFinal, bytes);
+            } catch (IOException e) {
+                throw new IllegalStateException("Falha ao gravar arquivo no volume persistente.", e);
+            }
+        }
+
         String urlRelativa = "/arquivos/" + chave;
+        if (usaArmazenamentoS3() && !"documentos".equals(destino)
+                && r2PublicUrl != null && r2PublicUrl.isPresent() && !r2PublicUrl.get().isBlank()) {
+            String base = r2PublicUrl.get().strip().replaceAll("/+$", "");
+            urlRelativa = base + "/" + chave;
+        }
+
         return new UploadArquivoResponseDTO(chave, urlRelativa,
                 nomeOriginal == null ? nomeGerado : nomeOriginal, formato.mimeType(), bytes.length);
     }
@@ -56,6 +190,28 @@ public class ArmazenamentoArquivoService {
                 || nome == null || !nome.matches("^[a-zA-Z0-9._-]+$")) {
             throw new ResourceNotFoundException("Arquivo não encontrado.");
         }
+
+        if (usaArmazenamentoS3()) {
+            String chave = destino + "/" + nome;
+            try {
+                ResponseBytes<GetObjectResponse> obj = obterS3Client().getObjectAsBytes(
+                        GetObjectRequest.builder()
+                                .bucket(r2Bucket.get().strip())
+                                .key(chave)
+                                .build());
+                byte[] bytes = obj.asByteArray();
+                FormatoDetectado fmt = detectarMagicBytes(bytes, true);
+                return new ArquivoCarregado(bytes, fmt.mimeType(), nome);
+            } catch (NoSuchKeyException e) {
+                throw new ResourceNotFoundException("Arquivo não encontrado no storage S3/MinIO.");
+            } catch (S3Exception e) {
+                if (e.statusCode() == 404) {
+                    throw new ResourceNotFoundException("Arquivo não encontrado no storage S3/MinIO.");
+                }
+                throw new IllegalStateException("Falha ao ler arquivo do armazenamento S3/MinIO.", e);
+            }
+        }
+
         Path pasta = Path.of(uploadsDiretorio).resolve(destino).normalize();
         Path arquivo = pasta.resolve(nome).normalize();
         if (!arquivo.startsWith(pasta) || !Files.isRegularFile(arquivo)) {
@@ -68,6 +224,23 @@ public class ArmazenamentoArquivoService {
         } catch (IOException e) {
             throw new ResourceNotFoundException("Não foi possível ler o arquivo solicitado.");
         }
+    }
+
+    public ArquivoCarregado carregarDocumentoPrivadoPorUrlOuChave(String urlOuChave) {
+        if (urlOuChave == null || urlOuChave.isBlank()) {
+            throw new ResourceNotFoundException("Documento não possui arquivo anexado.");
+        }
+        String limpo = urlOuChave.strip();
+        if (limpo.startsWith("/api/arquivos/")) {
+            limpo = limpo.substring("/api/arquivos/".length());
+        } else if (limpo.startsWith("/arquivos/")) {
+            limpo = limpo.substring("/arquivos/".length());
+        }
+        String[] partes = limpo.split("/", 2);
+        if (partes.length != 2 || !"documentos".equals(partes[0])) {
+            throw new ResourceNotFoundException("Chave de documento de compliance inválida.");
+        }
+        return carregarArquivoLocal(partes[0], partes[1]);
     }
 
     public record ArquivoCarregado(byte[] bytes, String mimeType, String nome) {}

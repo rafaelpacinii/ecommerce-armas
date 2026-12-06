@@ -4,6 +4,7 @@ import br.unitins.tp2.dto.AuthDTOs.*;
 import br.unitins.tp2.service.AuthService;
 import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -11,38 +12,49 @@ import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 @Path("/auth")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 public class AuthResource {
+    public static final String COOKIE_REFRESH = "armas_refresh";
 
-    @Inject AuthService authService;
+    @Inject
+    AuthService authService;
+
+    @ConfigProperty(name = "auth.cookie.secure", defaultValue = "false")
+    boolean cookieSecure;
 
     @POST
     @Path("/login")
     @PermitAll
     public Response login(@NotNull @Valid LoginDTO dto) {
-        return Response.ok(authService.login(dto))
-                .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .build();
+        return responderComSessao(Response.Status.OK, authService.login(dto));
     }
 
     @POST
     @Path("/cadastro")
     @PermitAll
     public Response cadastrar(@NotNull @Valid CadastroClienteDTO dto) {
-        return Response.status(Response.Status.CREATED)
-                .entity(authService.cadastrarCliente(dto))
-                .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .build();
+        return responderComSessao(Response.Status.CREATED, authService.cadastrarCliente(dto));
+    }
+
+    @POST
+    @Path("/refresh")
+    @PermitAll
+    @Consumes(MediaType.WILDCARD)
+    public Response refresh(@CookieParam(COOKIE_REFRESH) String refreshToken) {
+        return responderComSessao(Response.Status.OK, authService.renovarSessao(refreshToken));
     }
 
     @GET
     @Path("/me")
-    @Authenticated
+    @RolesAllowed({"CLIENTE", "ADMINISTRADOR", "ARMEIRO_COMPLIANCE"})
     public Response me() {
-        return Response.ok(authService.dadosUsuarioAtual()).build();
+        return Response.ok(authService.dadosUsuarioAtual())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .build();
     }
 
     @PUT
@@ -51,5 +63,35 @@ public class AuthResource {
     public Response alterarSenha(@NotNull @Valid AlterarSenhaDTO dto) {
         authService.alterarSenha(dto);
         return Response.noContent().build();
+    }
+
+    @POST
+    @Path("/logout")
+    @PermitAll
+    @Consumes(MediaType.WILDCARD)
+    public Response logout(@CookieParam(COOKIE_REFRESH) String refreshToken) {
+        authService.logout(refreshToken);
+        return Response.noContent()
+                .header(HttpHeaders.SET_COOKIE, montarCookie("", 0))
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .build();
+    }
+
+    private Response responderComSessao(Response.Status status, AuthService.ResultadoSessao resultado) {
+        Response.ResponseBuilder builder = Response.status(status)
+                .entity(resultado.resposta())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store");
+        if (resultado.refreshToken() != null && !resultado.refreshToken().isBlank()) {
+            long maxAge = Math.max(60L, resultado.refreshExpiresIn());
+            builder.header(HttpHeaders.SET_COOKIE, montarCookie(resultado.refreshToken(), maxAge));
+        }
+        return builder.build();
+    }
+
+    private String montarCookie(String valor, long maxAge) {
+        return COOKIE_REFRESH + "=" + valor
+                + "; Path=/; Max-Age=" + maxAge
+                + "; HttpOnly; SameSite=Lax"
+                + (cookieSecure ? "; Secure" : "");
     }
 }
