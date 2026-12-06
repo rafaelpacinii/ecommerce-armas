@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 960" width="1440" height="960" font-family="'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif">
+  <title>11 — Admin Command Center: Dashboard &amp; Fila de Compliance (/admin/dashboard · /admin/pedidos)</title>
+  <desc>Painel executivo escuro estilo Linear/Vercel com KPIs regulatórios, SLA 48h NF-e e fila cirúrgica de pedidos e compliance</desc>
+
+  <rect width="1440" height="960" fill="#090c10"/>
+
+  <!-- Fixed Left Admin Command Sidebar (256px) -->
+  <rect x="0" y="0" width="256" height="960" fill="#11161f"/>
+  <line x1="256" y1="0" x2="256" y2="960" stroke="#263244"/>
+  <text x="28" y="42" fill="#f1f5f9" font-size="16" font-weight="900" letter-spacing="1">ARSENAL · ADMIN</text>
+  <text x="28" y="62" fill="#d4a853" font-size="10" font-weight="800" font-family="monospace">ARMEIRO CHEFE · ADM-0001</text>
+
+  <g transform="translate(16, 96)" font-size="12" font-weight="700">
+    <text x="12" y="16" fill="#64748b" font-size="10" font-weight="800" letter-spacing="1.4">OPERAÇÕES &amp; COMPLIANCE</text>
+    <rect x="0" y="28" width="224" height="40" rx="9" fill="#171e2a" stroke="#d4a853"/>
+    <text x="16" y="53" fill="#d4a853">Fila de Pedidos &amp; CRAF/GT</text>
+
+    <text x="12" y="102" fill="#64748b" font-size="10" font-weight="800" letter-spacing="1.4">CATÁLOGO BÉLICO 3NF</text>
+    <text x="16" y="132" fill="#cbd5e1">Armas de Fogo (SKUs)</text>
+    <text x="16" y="164" fill="#cbd5e1">Cofre de Exemplares (Séries)</text>
+    <text x="16" y="196" fill="#94a3b8">Marcas &amp; Países</text>
+    <text x="16" y="228" fill="#94a3b8">Calibres &amp; Categorias</text>
+    <text x="16" y="260" fill="#94a3b8">Materiais, Acabam. &amp; Miras</text>
+
+    <text x="12" y="308" fill="#64748b" font-size="10" font-weight="800" letter-spacing="1.4">LOGÍSTICA &amp; COMERCIAL</text>
+    <text x="16" y="338" fill="#94a3b8">Transportadoras CR de PCE</text>
+    <text x="16" y="370" fill="#94a3b8">Unidades &amp; Terminais TECA</text>
+    <text x="16" y="402" fill="#94a3b8">Cupons Promocionais</text>
+    <text x="16" y="434" fill="#94a3b8">Clientes &amp; Credenciais CR</text>
+  </g>
+
+  <!-- Main Workspace (1184px) -->
+  <g transform="translate(292, 36)">
+    <text x="0" y="24" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.6">COMMAND CENTER REGULATÓRIO · SINARM / SIGMA / PCE</text>
+    <text x="0" y="58" fill="#f1f5f9" font-size="26" font-weight="800">Visão Executiva &amp; Fila de Compliance</text>
+
+    <!-- 4 KPI Cards -->
+    <g transform="translate(0, 84)">
+      <rect x="0" y="0" width="262" height="114" rx="16" fill="#171e2a" stroke="#263244"/>
+      <text x="22" y="34" fill="#94a3b8" font-size="11" font-weight="700">VOLUME LIQUIDADO</text>
+      <text x="22" y="72" fill="#f1f5f9" font-size="26" font-weight="900">R$ 64.280,00</text>
+      <text x="22" y="96" fill="#34d399" font-size="11" font-weight="700">8 pedidos pagos</text>
+
+      <rect x="280" y="0" width="262" height="114" rx="16" fill="#171e2a" stroke="#f59e0b" stroke-opacity="0.6"/>
+      <text x="302" y="34" fill="#fbbf24" font-size="11" font-weight="800">ETAPA 1 · AUTORIZAÇÃO PF/EB</text>
+      <text x="302" y="72" fill="#f1f5f9" font-size="26" font-weight="900">3 pendentes</text>
+      <text x="302" y="96" fill="#94a3b8" font-size="11">Aguardando parecer do armeiro</text>
+
+      <rect x="560" y="0" width="262" height="114" rx="16" fill="#171e2a" stroke="#38bdf8" stroke-opacity="0.6"/>
+      <text x="582" y="34" fill="#7dd3fc" font-size="11" font-weight="800">ETAPA 2 · CRAF + GUIA GT</text>
+      <text x="582" y="72" fill="#f1f5f9" font-size="26" font-weight="900">2 pendentes</text>
+      <text x="582" y="96" fill="#94a3b8" font-size="11">Prontos p/ conferência de GT</text>
+
+      <rect x="840" y="0" width="268" height="114" rx="16" fill="#171e2a" stroke="#10b981" stroke-opacity="0.5"/>
+      <text x="862" y="34" fill="#34d399" font-size="11" font-weight="800">EXEMPLARES NO COFRE</text>
+      <text x="862" y="72" fill="#f1f5f9" font-size="26" font-weight="900">18 disponíveis</text>
+      <text x="862" y="96" fill="#94a3b8" font-size="11">100% conciliados por chassi</text>
+    </g>
+
+    <!-- Status Filter Tabs -->
+    <g transform="translate(0, 224)">
+      <rect x="0" y="0" width="96" height="36" rx="8" fill="#d4a853"/><text x="48" y="23" text-anchor="middle" fill="#090c10" font-size="12" font-weight="800">Todos (8)</text>
+      <rect x="108" y="0" width="168" height="36" rx="8" fill="#171e2a" stroke="#263244"/><text x="192" y="23" text-anchor="middle" fill="#cbd5e1" font-size="12">Análise Etapa 1 (3)</text>
+      <rect x="288" y="0" width="184" height="36" rx="8" fill="#171e2a" stroke="#263244"/><text x="380" y="23" text-anchor="middle" fill="#cbd5e1" font-size="12">Faturar NF-e &amp; Série (1)</text>
+      <rect x="484" y="0" width="176" height="36" rx="8" fill="#171e2a" stroke="#263244"/><text x="572" y="23" text-anchor="middle" fill="#cbd5e1" font-size="12">Conferir CRAF/GT (2)</text>
+      <rect x="672" y="0" width="176" height="36" rx="8" fill="#171e2a" stroke="#263244"/><text x="760" y="23" text-anchor="middle" fill="#cbd5e1" font-size="12">Em Trânsito / TECA (2)</text>
+    </g>
+
+    <!-- Orders & Compliance Table -->
+    <g transform="translate(0, 280)">
+      <rect width="1108" height="580" rx="18" fill="#171e2a" stroke="#263244"/>
+      <rect width="1108" height="48" rx="18" fill="#11161f"/>
+      <g transform="translate(24, 30)" fill="#64748b" font-size="11" font-weight="800">
+        <text x="0" y="0">PEDIDO</text>
+        <text x="150" y="0">ADQUIRENTE / CPF</text>
+        <text x="400" y="0">ITENS / SÉRIE</text>
+        <text x="640" y="0">MODALIDADE PCE</text>
+        <text x="820" y="0">STATUS COMPLIANCE</text>
+        <text x="1000" y="0">AÇÃO</text>
+      </g>
+
+      <!-- Row 1 -->
+      <g transform="translate(24, 86)">
+        <text x="0" y="0" fill="#f1f5f9" font-size="12" font-weight="800" font-family="monospace">ARM-2026-0042</text>
+        <text x="150" y="0" fill="#f1f5f9" font-size="13" font-weight="700">Rafael Almeida</text>
+        <text x="150" y="18" fill="#64748b" font-size="11" font-family="monospace">CPF 529.982.247-25</text>
+        <text x="400" y="0" fill="#cbd5e1" font-size="12">Taurus G3c .380</text>
+        <text x="400" y="18" fill="#d4a853" font-size="11" font-family="monospace">Série: TBR90411A</text>
+        <text x="640" y="0" fill="#cbd5e1" font-size="12">TECA Aeroporto PMW</text>
+        <rect x="820" y="-16" width="154" height="26" rx="6" fill="#0c4a6e" fill-opacity="0.6" stroke="#38bdf8"/>
+        <text x="897" y="1" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="800">CONFERIR CRAF / GT</text>
+        <rect x="990" y="-18" width="76" height="30" rx="7" fill="#d4a853"/>
+        <text x="1028" y="1" text-anchor="middle" fill="#090c10" font-size="11" font-weight="800">Inspecionar</text>
+      </g>
+      <line x1="24" y1="124" x2="1084" y2="124" stroke="#263244"/>
+
+      <!-- Row 2 -->
+      <g transform="translate(24, 162)">
+        <text x="0" y="0" fill="#f1f5f9" font-size="12" font-weight="800" font-family="monospace">ARM-2026-0041</text>
+        <text x="150" y="0" fill="#f1f5f9" font-size="13" font-weight="700">Marcos Tavares (PF)</text>
+        <text x="150" y="18" fill="#64748b" font-size="11" font-family="monospace">CPF 318.440.112-09</text>
+        <text x="400" y="0" fill="#cbd5e1" font-size="12">Glock G19 Gen5 9mm</text>
+        <text x="400" y="18" fill="#fbbf24" font-size="11">Aguardando alocação</text>
+        <text x="640" y="0" fill="#cbd5e1" font-size="12">Retirada Matriz PMW</text>
+        <rect x="820" y="-16" width="154" height="26" rx="6" fill="#78350f" fill-opacity="0.6" stroke="#f59e0b"/>
+        <text x="897" y="1" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="800">ANALISAR ETAPA 1</text>
+        <rect x="990" y="-18" width="76" height="30" rx="7" fill="#d4a853"/>
+        <text x="1028" y="1" text-anchor="middle" fill="#090c10" font-size="11" font-weight="800">Inspecionar</text>
+      </g>
+    </g>
+  </g>
+</svg>

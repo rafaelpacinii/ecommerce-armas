@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" role="img" aria-label="IMBEL Indústria de Material Bélico do Brasil">
+  <rect width="220" height="56" rx="10" fill="none"/>
+  <g transform="translate(16, 10)">
+    <path d="M18 3L22 14L33 14L24 21L27 32L18 25L9 32L12 21L3 14L14 14Z" fill="none" stroke="#d4a853" stroke-width="2" stroke-linejoin="round"/>
+    <text x="46" y="22" fill="#f1f5f9" font-family="Inter, system-ui, sans-serif" font-size="19" font-weight="800" letter-spacing="3">IMBEL</text>
+    <text x="46" y="34" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="8.5" font-weight="700" letter-spacing="2.2">DEFESA · BRASIL</text>
+  </g>
+</svg>

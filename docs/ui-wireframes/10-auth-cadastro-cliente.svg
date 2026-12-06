@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 940" width="1440" height="940" font-family="'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif">
+  <title>10 — Cadastro de Adquirente com Validação Legal de Idade e CPF (/cadastro)</title>
+  <desc>Formulário de cadastro com verificação Módulo 11 de CPF, idade mínima 25+ civil/CAC ou 18+ forças de segurança e perfil</desc>
+  <defs>
+    <linearGradient id="brassReg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e2ba69"/>
+      <stop offset="100%" stop-color="#c39237"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1440" height="940" fill="#090c10"/>
+
+  <g transform="translate(300, 76)">
+    <rect width="840" height="788" rx="22" fill="#171e2a" stroke="#263244"/>
+    <text x="48" y="52" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.8">CADASTRO DE TITULAR ADQUIRENTE · LEI 10.826/2003</text>
+    <text x="48" y="88" fill="#f1f5f9" font-size="28" font-weight="800">Criar Conta Regulamentada</text>
+
+    <!-- Row 1: Nome + CPF -->
+    <text x="48" y="138" fill="#cbd5e1" font-size="12" font-weight="700">Nome Completo Civil (idêntico ao RG/CRAF) *</text>
+    <rect x="48" y="148" width="460" height="46" rx="10" fill="#090c10" stroke="#334155"/>
+    <text x="64" y="176" fill="#f1f5f9" font-size="14">Rafael Almeida Nogueira</text>
+
+    <text x="528" y="138" fill="#cbd5e1" font-size="12" font-weight="700">CPF do Titular (Módulo 11) *</text>
+    <rect x="528" y="148" width="264" height="46" rx="10" fill="#090c10" stroke="#10b981"/>
+    <text x="544" y="176" fill="#f1f5f9" font-size="14" font-family="monospace">529.982.247-25</text>
+    <text x="528" y="210" fill="#34d399" font-size="11">✓ CPF válido</text>
+
+    <!-- Row 2: Nascimento + Categoria Adquirente -->
+    <text x="48" y="244" fill="#cbd5e1" font-size="12" font-weight="700">Data de Nascimento *</text>
+    <rect x="48" y="254" width="240" height="46" rx="10" fill="#090c10" stroke="#334155"/>
+    <text x="64" y="282" fill="#f1f5f9" font-size="14" font-family="monospace">15 / 04 / 1996</text>
+    <text x="48" y="318" fill="#34d399" font-size="11">✓ 30 anos (atende mínimo legal de 25 anos)</text>
+
+    <text x="308" y="244" fill="#cbd5e1" font-size="12" font-weight="700">Categoria Jurídica do Adquirente *</text>
+    <rect x="308" y="254" width="484" height="46" rx="10" fill="#090c10" stroke="#d4a853"/>
+    <text x="324" y="282" fill="#f1f5f9" font-size="14">Atirador Desportivo Registrado — Sinarm-CAC (CR) ▼</text>
+    <text x="308" y="318" fill="#94a3b8" font-size="11">Policiais, Militares e Magistrados habilitam cadastro a partir de 18 anos.</text>
+
+    <!-- Row 3: Ocupação + Telefone -->
+    <text x="48" y="362" fill="#cbd5e1" font-size="12" font-weight="700">Ocupação Lícita Declarada</text>
+    <rect x="48" y="372" width="460" height="46" rx="10" fill="#090c10" stroke="#334155"/>
+    <text x="64" y="400" fill="#f1f5f9" font-size="14">Analista de Sistemas</text>
+
+    <text x="528" y="362" fill="#cbd5e1" font-size="12" font-weight="700">Telefone Celular (DDD + Número)</text>
+    <rect x="528" y="372" width="264" height="46" rx="10" fill="#090c10" stroke="#334155"/>
+    <text x="544" y="400" fill="#f1f5f9" font-size="14" font-family="monospace">(63) 99214-8810</text>
+
+    <!-- Row 4: E-mail + Senha -->
+    <text x="48" y="454" fill="#cbd5e1" font-size="12" font-weight="700">E-mail de Acesso *</text>
+    <rect x="48" y="464" width="360" height="46" rx="10" fill="#090c10" stroke="#334155"/>
+    <text x="64" y="492" fill="#f1f5f9" font-size="14">rafael.cac@email.com.br</text>
+
+    <text x="428" y="454" fill="#cbd5e1" font-size="12" font-weight="700">Senha Forte (mín. 8 caracteres) *</text>
+    <rect x="428" y="464" width="364" height="46" rx="10" fill="#090c10" stroke="#334155"/>
+    <text x="444" y="492" fill="#f1f5f9" font-size="14">••••••••••••••••</text>
+
+    <!-- Legal Notice Box -->
+    <rect x="48" y="540" width="744" height="84" rx="12" fill="#11161f" stroke="#263244"/>
+    <text x="68" y="568" fill="#d4a853" font-size="11" font-weight="800">VERACIDADE CADASTRAL &amp; TITULARIDADE INTRANSFERÍVEL</text>
+    <text x="68" y="592" fill="#94a3b8" font-size="12">O CPF informado será vinculado de forma imutável às Notas Fiscais, CRAF, Guias de Tráfego e</text>
+    <text x="68" y="610" fill="#94a3b8" font-size="12">conferência presencial de documento original na entrega ou retirada.</text>
+
+    <rect x="48" y="652" width="744" height="54" rx="12" fill="url(#brassReg)"/>
+    <text x="420" y="684" text-anchor="middle" fill="#090c10" font-size="14" font-weight="900">Concluir Cadastro &amp; Acessar Portal →</text>
+
+    <text x="420" y="746" text-anchor="middle" fill="#94a3b8" font-size="13">Já possui conta? <tspan fill="#d4a853" font-weight="700">Entrar agora</tspan></text>
+  </g>
+</svg>

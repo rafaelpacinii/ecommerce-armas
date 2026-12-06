@@ -1,0 +1,224 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 2060" width="1440" height="2060" font-family="'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif">
+  <title>01 — Modal Legal Art. 33 &amp; Storefront Home (Serko.ai Scrollytelling + Framer Bento)</title>
+  <desc>Storyboard vertical completo da Home com Gate Legal, Hero Scale-on-Scroll, Marquee de Marcas, Sticky Timeline de 4 Atos e Bento Grid Spotlight</desc>
+  <defs>
+    <linearGradient id="brassCta" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e2ba69"/>
+      <stop offset="100%" stop-color="#c39237"/>
+    </linearGradient>
+    <radialGradient id="heroRim" cx="72%" cy="45%" r="48%">
+      <stop offset="0%" stop-color="#d4a853" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#1d2635" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#090c10" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1440" height="2060" fill="#090c10"/>
+
+  <!-- Translucent Blur Topbar (76px) -->
+  <rect x="0" y="0" width="1440" height="76" fill="#090c10" fill-opacity="0.92"/>
+  <line x1="0" y1="76" x2="1440" y2="76" stroke="#1e293b"/>
+  <g transform="translate(64, 20)">
+    <rect width="36" height="36" rx="9" fill="#171e2a" stroke="#d4a853"/>
+    <circle cx="18" cy="18" r="6" fill="none" stroke="#d4a853" stroke-width="2"/>
+    <text x="48" y="24" fill="#f1f5f9" font-size="18" font-weight="900" letter-spacing="1.4">ARSENAL LEGAL</text>
+  </g>
+  <g transform="translate(360, 43)" font-size="13" font-weight="600" fill="#94a3b8">
+    <text x="0" y="0" fill="#d4a853">Início</text>
+    <text x="68" y="0">Catálogo Técnico</text>
+    <text x="208" y="0">Rito SINARM / SIGMA</text>
+    <text x="378" y="0">Logística PCE &amp; TECA</text>
+  </g>
+  <g transform="translate(970, 18)">
+    <rect x="0" y="0" width="190" height="40" rx="10" fill="#11161f" stroke="#263244"/>
+    <text x="16" y="25" fill="#64748b" font-size="12">Buscar calibre, modelo...</text>
+    <rect x="204" y="0" width="96" height="40" rx="10" fill="#171e2a" stroke="#263244"/>
+    <text x="238" y="25" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="700">Cofre</text>
+    <rect x="268" y="9" width="22" height="22" rx="6" fill="#d4a853"/>
+    <text x="279" y="24" text-anchor="middle" fill="#090c10" font-size="11" font-weight="900">1</text>
+    <rect x="312" y="0" width="96" height="40" rx="10" fill="url(#brassCta)"/>
+    <text x="360" y="25" text-anchor="middle" fill="#090c10" font-size="12" font-weight="800">Entrar</text>
+  </g>
+
+  <!-- SECTION 1: HERO CINEMÁTICO (Scale-on-Scroll Frame + Art. 33 Gate Callout) -->
+  <g transform="translate(64, 108)">
+    <rect width="1312" height="500" rx="24" fill="#11161f" stroke="#263244"/>
+    <rect width="1312" height="500" rx="24" fill="url(#heroRim)"/>
+    <line x1="40" y1="1" x2="540" y2="1" stroke="#d4a853" stroke-opacity="0.65"/>
+
+    <rect x="56" y="54" width="286" height="28" rx="14" fill="#171e2a" stroke="#d4a853" stroke-opacity="0.5"/>
+    <text x="199" y="72" text-anchor="middle" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.2">CONFORMIDADE LEI 10.826 &amp; DEC. 11.615</text>
+
+    <text x="56" y="136" fill="#f1f5f9" font-size="44" font-weight="900" letter-spacing="-1">Engenharia Bélica com</text>
+    <text x="56" y="188" fill="#d4a853" font-size="44" font-weight="900" letter-spacing="-1">Rastreabilidade Total.</text>
+    <text x="56" y="232" fill="#94a3b8" font-size="15">Aquisição documentada para Posse Civil SINARM, Atiradores CAC e Forças</text>
+    <text x="56" y="254" fill="#94a3b8" font-size="15">de Segurança, com alocação individual de série e logística homologada PCE.</text>
+
+    <rect x="56" y="294" width="212" height="50" rx="12" fill="url(#brassCta)"/>
+    <text x="162" y="324" text-anchor="middle" fill="#090c10" font-size="14" font-weight="800">Explorar Catálogo →</text>
+    <rect x="284" y="294" width="204" height="50" rx="12" fill="#171e2a" stroke="#334155"/>
+    <text x="386" y="324" text-anchor="middle" fill="#f1f5f9" font-size="14" font-weight="700">Consultar Rito Legal</text>
+
+    <!-- Slide Dots & Scroll Cue -->
+    <g transform="translate(56, 442)">
+      <rect x="0" y="0" width="36" height="6" rx="3" fill="#d4a853"/>
+      <rect x="44" y="0" width="14" height="6" rx="3" fill="#334155"/>
+      <rect x="66" y="0" width="14" height="6" rx="3" fill="#334155"/>
+      <rect x="88" y="0" width="14" height="6" rx="3" fill="#334155"/>
+      <text x="124" y="7" fill="#64748b" font-size="11" font-family="monospace">01 / 04 · hero-01-engenharia-nacional.webp (GSAP Scale-on-Scroll)</text>
+    </g>
+
+    <!-- Right Stage Visual + Floating Art. 33 Gate Card -->
+    <rect x="688" y="44" width="576" height="412" rx="18" fill="#1d2635" stroke="#334155"/>
+    <path d="M770 250 L980 250 L1010 285 L940 290 L915 355 L855 355 L875 290 L770 290 Z" fill="#090c10" stroke="#d4a853" stroke-width="2"/>
+    <text x="976" y="210" text-anchor="middle" fill="#94a3b8" font-size="12" font-family="monospace">[Banner WebP 16:9 · Taurus G3c T.O.R.O. CNC]</text>
+
+    <!-- Floating Modal Gate Preview Badge -->
+    <g transform="translate(716, 326)">
+      <rect width="520" height="106" rx="14" fill="#090c10" fill-opacity="0.92" stroke="#d4a853"/>
+      <text x="20" y="28" fill="#d4a853" font-size="10" font-weight="800" letter-spacing="1.4">MODAL DE ACESSO INICIAL · ART. 33 LEI 10.826/2003</text>
+      <text x="20" y="50" fill="#f1f5f9" font-size="12" font-weight="700">Acesso exclusivo a maiores de 18 anos em ambiente técnico especializado.</text>
+      <text x="20" y="70" fill="#94a3b8" font-size="11">A aquisição civil exige 25+ anos, Autorização PF/EB, CRAF e Guia de Tráfego.</text>
+      <rect x="382" y="58" width="120" height="32" rx="8" fill="url(#brassCta)"/>
+      <text x="442" y="78" text-anchor="middle" fill="#090c10" font-size="11" font-weight="800">Confirmar 18+</text>
+    </g>
+  </g>
+
+  <!-- SECTION 2: INFINITE BRAND MARQUEE -->
+  <g transform="translate(64, 636)">
+    <rect width="1312" height="72" rx="14" fill="#11161f" stroke="#1e293b"/>
+    <text x="64" y="42" fill="#64748b" font-size="11" font-weight="800" letter-spacing="2">FABRICANTES HOMOLOGADAS</text>
+    <g transform="translate(320, 43)" fill="#cbd5e1" font-size="17" font-weight="900" letter-spacing="4">
+      <text x="0" y="0">TAURUS</text>
+      <text x="190" y="0" fill="#d4a853">CBC</text>
+      <text x="340" y="0">IMBEL</text>
+      <text x="520" y="0">GLOCK</text>
+      <text x="700" y="0">CZUB</text>
+      <text x="860" y="0" fill="#475569" font-size="11" letter-spacing="1">→ Marquee contínuo SVG</text>
+    </g>
+  </g>
+
+  <!-- SECTION 3: SERKO.AI STICKY SCROLLYTELLING TIMELINE (4 ATOS LEGAIS) -->
+  <g transform="translate(64, 742)">
+    <rect width="1312" height="520" rx="22" fill="#11161f" stroke="#263244"/>
+    <text x="48" y="48" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="2">SCROLLYTELLING INTERATIVO (ESTILO SERKO.AI · POSITION: STICKY)</text>
+    <text x="48" y="84" fill="#f1f5f9" font-size="28" font-weight="800">Do Pedido à Entrega Pessoal: 4 Atos Auditados</text>
+
+    <!-- Left Scrubbed Timeline -->
+    <g transform="translate(48, 124)">
+      <rect x="14" y="0" width="4" height="340" rx="2" fill="#1e293b"/>
+      <rect x="14" y="0" width="4" height="225" rx="2" fill="#d4a853"/>
+
+      <g transform="translate(0, 0)">
+        <circle cx="16" cy="14" r="10" fill="#10b981"/>
+        <text x="44" y="19" fill="#94a3b8" font-size="15" font-weight="700">01 · Elegibilidade, Reserva &amp; Checkout Stripe</text>
+        <text x="44" y="40" fill="#64748b" font-size="12">Validação automática de idade, perfil e cálculo de seguro PCE.</text>
+      </g>
+      <g transform="translate(0, 90)">
+        <circle cx="16" cy="14" r="10" fill="#10b981"/>
+        <text x="44" y="19" fill="#94a3b8" font-size="15" font-weight="700">02 · Etapa 1: Upload da Autorização de Aquisição</text>
+        <text x="44" y="40" fill="#64748b" font-size="12">Protocolo SINARM-PF, Sinarm-CAC ou SIGMA conferido pelo armeiro.</text>
+      </g>
+      <g transform="translate(0, 180)">
+        <circle cx="16" cy="14" r="12" fill="#d4a853"/>
+        <text x="44" y="19" fill="#f1f5f9" font-size="16" font-weight="800">03 · Alocação do Nº de Série no Cofre &amp; NF-e 48h</text>
+        <text x="44" y="42" fill="#cbd5e1" font-size="12">A loja vincula o chassi físico à NF-e de 44 dígitos para emissão do CRAF.</text>
+      </g>
+      <g transform="translate(0, 276)">
+        <circle cx="16" cy="14" r="10" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+        <text x="44" y="19" fill="#64748b" font-size="15" font-weight="700">04 · Etapa 2: CRAF + Guia de Tráfego &amp; Entrega Titular</text>
+        <text x="44" y="40" fill="#475569" font-size="12">Expedição desmuniciada via TECA/Transportadora CR ou retirada na armaria.</text>
+      </g>
+    </g>
+
+    <!-- Right Dynamic Mockup Window Switching on Scroll -->
+    <g transform="translate(656, 112)">
+      <rect width="608" height="364" rx="18" fill="#171e2a" stroke="#d4a853" stroke-opacity="0.55"/>
+      <rect x="0" y="0" width="608" height="44" rx="18" fill="#090c10"/>
+      <circle cx="24" cy="22" r="5" fill="#ef4444"/><circle cx="42" cy="22" r="5" fill="#f59e0b"/><circle cx="60" cy="22" r="5" fill="#10b981"/>
+      <text x="304" y="26" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace">ATO ATIVO NO SCROLL: 03 · ALOCAÇÃO SERIAL &amp; NF-e</text>
+
+      <rect x="28" y="68" width="552" height="96" rx="12" fill="#1d2635" stroke="#334155"/>
+      <text x="48" y="96" fill="#d4a853" font-size="11" font-weight="800">UNIDADE FÍSICA VINCULADA AO PEDIDO #ARM-2026-0042</text>
+      <text x="48" y="122" fill="#f1f5f9" font-size="17" font-weight="800" font-family="monospace">Pistola Taurus G3c .380 · SÉRIE: TBR90411A</text>
+      <text x="48" y="146" fill="#34d399" font-size="12" font-weight="700">✓ Reservado no Cofre A-Gaveta-01 · Comunicação 48h: PF-48H-99201</text>
+
+      <rect x="28" y="182" width="552" height="84" rx="12" fill="#11161f" stroke="#263244"/>
+      <text x="48" y="208" fill="#94a3b8" font-size="11" font-weight="700">CHAVE DE ACESSO NF-e (44 DÍGITOS · MÓDULO 11 VALIDADO)</text>
+      <text x="48" y="236" fill="#e2e8f0" font-size="13" font-family="monospace">1726 0592 7813 3500 0102 5500 1000 0048 2119 0482 1903</text>
+
+      <rect x="28" y="286" width="552" height="54" rx="12" fill="#064e3b" fill-opacity="0.4" stroke="#10b981"/>
+      <text x="304" y="318" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">Próximo passo liberado ao cliente: Anexar CRAF + Guia de Tráfego (GT)</text>
+    </g>
+  </g>
+
+  <!-- SECTION 4: FRAMER BENTO GRID WITH CURSOR SPOTLIGHT -->
+  <g transform="translate(64, 1296)">
+    <text x="0" y="24" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="2">BENTO GRID MODULAR COM SPOTLIGHT DE CURSOR (ESTILO FRAMER)</text>
+    <text x="0" y="58" fill="#f1f5f9" font-size="28" font-weight="800">Engenharia, Balística Legal &amp; Cobertura Logística Nacional</text>
+
+    <!-- Bento Card 1 (Span 2 cols: 840px) -->
+    <g transform="translate(0, 84)">
+      <rect width="840" height="260" rx="20" fill="#171e2a" stroke="#d4a853" stroke-opacity="0.5"/>
+      <text x="32" y="42" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.4">CLASSIFICAÇÃO BALÍSTICA · DECRETOS 11.615/2023 E 12.345/2024</text>
+      <text x="32" y="74" fill="#f1f5f9" font-size="22" font-weight="800">Uso Permitido vs. Uso Restrito Validados no Checkout</text>
+      <rect x="32" y="100" width="376" height="128" rx="14" fill="#11161f" stroke="#10b981" stroke-opacity="0.5"/>
+      <text x="52" y="130" fill="#34d399" font-size="13" font-weight="800">● USO PERMITIDO (Posse Civil &amp; CAC)</text>
+      <text x="52" y="156" fill="#cbd5e1" font-size="12">• Curtas até 407 J (.22 LR, .38 SPL, .380 ACP)</text>
+      <text x="52" y="178" fill="#cbd5e1" font-size="12">• Longas raiadas repetição até 1.620 J (.357 Mag)</text>
+      <text x="52" y="200" fill="#cbd5e1" font-size="12">• Carabina semiauto .22 LR e Espingarda Pump 12 GA</text>
+
+      <rect x="432" y="100" width="376" height="128" rx="14" fill="#11161f" stroke="#ef4444" stroke-opacity="0.5"/>
+      <text x="452" y="130" fill="#f87171" font-size="13" font-weight="800">● USO RESTRITO (Forças &amp; CAC Nível 3)</text>
+      <text x="452" y="156" fill="#cbd5e1" font-size="12">• Curtas acima de 407 J (9x19mm Luger — 515 J)</text>
+      <text x="452" y="178" fill="#cbd5e1" font-size="12">• Glock G19 Gen5 MOS e CZ Shadow 2 Competition</text>
+      <text x="452" y="200" fill="#cbd5e1" font-size="12">• Bloqueio automático para perfis sem habilitação</text>
+    </g>
+
+    <!-- Bento Card 2 (1 col: 448px) -->
+    <g transform="translate(864, 84)">
+      <rect width="448" height="260" rx="20" fill="#171e2a" stroke="#263244"/>
+      <text x="28" y="42" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.4">CONSULTOR LOGÍSTICO PCE AO VIVO</text>
+      <text x="28" y="72" fill="#f1f5f9" font-size="19" font-weight="800">Simule Retirada ou Entrega por UF</text>
+      <rect x="28" y="94" width="392" height="42" rx="10" fill="#090c10" stroke="#334155"/>
+      <text x="44" y="120" fill="#f1f5f9" font-size="13" font-weight="700">Estado selecionado: Tocantins (TO) ▼</text>
+      <text x="28" y="166" fill="#34d399" font-size="12" font-weight="700">✓ Matriz Armaria Palmas (CR Exército ativo)</text>
+      <text x="28" y="192" fill="#34d399" font-size="12" font-weight="700">✓ Aeroporto TECA PMW (ANAC RBAC 175)</text>
+      <text x="28" y="218" fill="#34d399" font-size="12" font-weight="700">✓ 2 Transportadoras com CR de PCE habilitadas</text>
+    </g>
+
+    <!-- Featured Shelf Preview + Footer -->
+    <g transform="translate(0, 372)">
+      <rect width="1312" height="248" rx="20" fill="#11161f" stroke="#263244"/>
+      <text x="32" y="44" fill="#f1f5f9" font-size="20" font-weight="800">Destaques do Cofre (Stagger Reveal Cards · 8 Modelos Semeados)</text>
+      <text x="1156" y="44" fill="#d4a853" font-size="13" font-weight="700">Ver catálogo completo →</text>
+      <g transform="translate(32, 68)">
+        <rect x="0" y="0" width="296" height="154" rx="14" fill="#171e2a" stroke="#263244"/>
+        <text x="20" y="34" fill="#34d399" font-size="10" font-weight="800">USO PERMITIDO · .380 ACP</text>
+        <text x="20" y="62" fill="#f1f5f9" font-size="15" font-weight="800">Taurus G3c T.O.R.O.</text>
+        <text x="20" y="128" fill="#d4a853" font-size="17" font-weight="800">R$ 5.890,00</text>
+
+        <rect x="316" y="0" width="296" height="154" rx="14" fill="#171e2a" stroke="#263244"/>
+        <text x="336" y="34" fill="#34d399" font-size="10" font-weight="800">USO PERMITIDO · .357 MAG</text>
+        <text x="336" y="62" fill="#f1f5f9" font-size="15" font-weight="800">Carabina Puma 20&quot; Inox</text>
+        <text x="336" y="128" fill="#d4a853" font-size="17" font-weight="800">R$ 8.490,00</text>
+
+        <rect x="632" y="0" width="296" height="154" rx="14" fill="#171e2a" stroke="#263244"/>
+        <text x="652" y="34" fill="#f87171" font-size="10" font-weight="800">USO RESTRITO · 9x19mm</text>
+        <text x="652" y="62" fill="#f1f5f9" font-size="15" font-weight="800">Glock G19 Gen5 MOS</text>
+        <text x="652" y="128" fill="#d4a853" font-size="17" font-weight="800">R$ 12.490,00</text>
+
+        <rect x="948" y="0" width="332" height="154" rx="14" fill="#171e2a" stroke="#263244"/>
+        <text x="968" y="34" fill="#f87171" font-size="10" font-weight="800">USO RESTRITO · 9x19mm IPSC</text>
+        <text x="968" y="62" fill="#f1f5f9" font-size="15" font-weight="800">CZ Shadow 2 Blue Optic</text>
+        <text x="968" y="128" fill="#d4a853" font-size="17" font-weight="800">R$ 16.900,00</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Regulatory Footer -->
+  <rect x="0" y="1960" width="1440" height="100" fill="#11161f"/>
+  <line x1="0" y1="1960" x2="1440" y2="1960" stroke="#263244"/>
+  <text x="64" y="2004" fill="#94a3b8" font-size="12">Arsenal Legal Comércio de PCE Ltda. · CR Exército RM11-094812 · Entrega exclusiva mediante CRAF + Guia de Tráfego (Proibido envio postal).</text>
+  <text x="64" y="2028" fill="#64748b" font-size="11">Projeto Acadêmico Tópicos em Programação 2 — Sistemas de Informação (Unitins)</text>
+</svg>

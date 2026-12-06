@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 960" width="1440" height="960" font-family="'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif">
+  <title>08 — Portal do Cliente: Perfil, Credenciais CR/Funcional &amp; Endereços de Guarda (/meus-dados · /credenciais · /enderecos)</title>
+  <desc>Gestão da conta do adquirente com credenciais regulatórias e endereços de guarda com cofre homologado DSA</desc>
+  <defs>
+    <linearGradient id="brassPortal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e2ba69"/>
+      <stop offset="100%" stop-color="#c39237"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1440" height="960" fill="#090c10"/>
+  <rect width="1440" height="72" fill="#11161f"/>
+  <line x1="0" y1="72" x2="1440" y2="72" stroke="#263244"/>
+  <text x="64" y="43" fill="#f1f5f9" font-size="18" font-weight="900">ARSENAL LEGAL · PORTAL DO ADQUIRENTE</text>
+
+  <!-- Left Account Navigation Rail -->
+  <g transform="translate(64, 108)">
+    <rect width="276" height="460" rx="18" fill="#171e2a" stroke="#263244"/>
+    <text x="24" y="40" fill="#f1f5f9" font-size="15" font-weight="800">Rafael Almeida</text>
+    <text x="24" y="62" fill="#d4a853" font-size="11" font-weight="700">Atirador Desportivo CAC · 28 anos</text>
+    <line x1="24" y1="80" x2="252" y2="80" stroke="#263244"/>
+
+    <g transform="translate(16, 98)" font-size="13" font-weight="700">
+      <rect x="0" y="0" width="244" height="42" rx="10" fill="none"/><text x="16" y="26" fill="#94a3b8">Meus Dados Civis &amp; Senha</text>
+      <rect x="0" y="50" width="244" height="42" rx="10" fill="#1d2635" stroke="#d4a853"/><text x="16" y="76" fill="#d4a853">Credenciais CR / Funcional</text>
+      <rect x="0" y="100" width="244" height="42" rx="10" fill="none"/><text x="16" y="126" fill="#94a3b8">Endereços &amp; Cofre DSA</text>
+      <rect x="0" y="150" width="244" height="42" rx="10" fill="none"/><text x="16" y="176" fill="#94a3b8">Meus Pedidos &amp; Dossiês</text>
+      <rect x="0" y="200" width="244" height="42" rx="10" fill="none"/><text x="16" y="226" fill="#94a3b8">Lista de Desejos (2)</text>
+    </g>
+  </g>
+
+  <!-- Right Main Content: Credenciais + Endereços Preview -->
+  <g transform="translate(368, 108)">
+    <rect width="1008" height="366" rx="18" fill="#171e2a" stroke="#263244"/>
+    <text x="32" y="42" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.5">CREDENCIAIS DE HABILITAÇÃO CADASTRADAS (CR / SINARM / FUNCIONAL)</text>
+    <rect x="796" y="18" width="180" height="38" rx="9" fill="url(#brassPortal)"/>
+    <text x="886" y="42" text-anchor="middle" fill="#090c10" font-size="12" font-weight="800">+ Nova Credencial</text>
+
+    <rect x="32" y="72" width="944" height="120" rx="14" fill="#11161f" stroke="#10b981" stroke-opacity="0.5"/>
+    <text x="56" y="104" fill="#34d399" font-size="11" font-weight="800">● VALIDADA PELO COMPLIANCE · PRINCIPAL</text>
+    <text x="56" y="132" fill="#f1f5f9" font-size="17" font-weight="800" font-family="monospace">CR Nº RM11-482910 · Sinarm-CAC Polícia Federal / 11ª RM</text>
+    <text x="56" y="158" fill="#94a3b8" font-size="12">Emissão: 10/01/2025 · Validade: 10/01/2035 · Declaração de Segurança do Acervo (DSA): Sim</text>
+
+    <!-- Add Credential Inline Form Preview -->
+    <rect x="32" y="210" width="944" height="130" rx="14" fill="#11161f" stroke="#263244"/>
+    <text x="56" y="240" fill="#cbd5e1" font-size="12" font-weight="700">Cadastrar Nova Credencial (Validação de Formato Automática):</text>
+    <rect x="56" y="256" width="240" height="42" rx="8" fill="#090c10" stroke="#334155"/><text x="72" y="282" fill="#94a3b8" font-size="12">Tipo: CR Atirador CAC ▼</text>
+    <rect x="312" y="256" width="240" height="42" rx="8" fill="#090c10" stroke="#334155"/><text x="328" y="282" fill="#f1f5f9" font-size="12" font-family="monospace">RM11-901234</text>
+    <rect x="568" y="256" width="210" height="42" rx="8" fill="#090c10" stroke="#334155"/><text x="584" y="282" fill="#94a3b8" font-size="12">Validade: 2034-06-01</text>
+    <rect x="794" y="256" width="158" height="42" rx="8" fill="#1d2635" stroke="#d4a853"/><text x="873" y="282" text-anchor="middle" fill="#d4a853" font-size="12" font-weight="800">Salvar CR</text>
+
+    <!-- Guard Addresses & Safe DSA Section -->
+    <g transform="translate(0, 396)">
+      <rect width="1008" height="398" rx="18" fill="#171e2a" stroke="#263244"/>
+      <text x="32" y="42" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.5">ENDEREÇOS DE GUARDA DO ACERVO &amp; COFRE HOMOLOGADO (DSA)</text>
+
+      <rect x="32" y="68" width="600" height="296" rx="14" fill="#11161f" stroke="#263244"/>
+      <text x="56" y="102" fill="#f1f5f9" font-size="16" font-weight="800">Acervo Residencial Principal — Palmas / TO</text>
+      <text x="56" y="130" fill="#94a3b8" font-size="13">Quadra 104 Sul, Alameda 8, Lote 12 · Plano Diretor Sul</text>
+      <text x="56" y="154" fill="#94a3b8" font-size="12" font-family="monospace">CEP: 77020-072 · Código IBGE: 1721000</text>
+      <rect x="56" y="182" width="320" height="32" rx="8" fill="#064e3b" fill-opacity="0.55" stroke="#10b981"/>
+      <text x="216" y="202" text-anchor="middle" fill="#34d399" font-size="11" font-weight="800">✓ Possui Cofre / Local Seguro Homologado</text>
+
+      <rect x="656" y="68" width="320" height="296" rx="14" fill="#1d2635" stroke="#334155"/>
+      <text x="816" y="212" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace">[cofre-guarda-dsa.webp]</text>
+      <text x="816" y="238" text-anchor="middle" fill="#64748b" font-size="11">Orientação Dec. 11.615/2023</text>
+    </g>
+  </g>
+</svg>

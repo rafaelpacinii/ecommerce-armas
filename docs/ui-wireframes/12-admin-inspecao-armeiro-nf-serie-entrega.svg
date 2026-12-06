@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1060" width="1440" height="1060" font-family="'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif">
+  <title>12 — Mesa Split-Pane de Inspeção do Armeiro: Documentos, NF-e, Série &amp; Entrega (/admin/pedidos/:id)</title>
+  <desc>Visualizador autenticado de documentos PDF/imagem à esquerda e ações regulatórias sequenciais à direita</desc>
+  <defs>
+    <linearGradient id="brassArm" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e2ba69"/>
+      <stop offset="100%" stop-color="#c39237"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1440" height="1060" fill="#090c10"/>
+  <rect width="1440" height="68" fill="#11161f"/>
+  <line x1="0" y1="68" x2="1440" y2="68" stroke="#263244"/>
+  <text x="40" y="40" fill="#f1f5f9" font-size="16" font-weight="900">← FILA DE COMPLIANCE / MESA DO ARMEIRO · PEDIDO #ARM-2026-0042</text>
+  <rect x="1220" y="16" width="180" height="36" rx="8" fill="#7f1d1d" fill-opacity="0.45" stroke="#ef4444"/>
+  <text x="1310" y="39" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="700">Estornar via Stripe</text>
+
+  <!-- Left Pane: Authenticated Document Viewer & Per-Document Verdict (660px) -->
+  <g transform="translate(40, 96)">
+    <rect width="660" height="924" rx="18" fill="#171e2a" stroke="#263244"/>
+    <text x="28" y="40" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.5">DOSSIÊ DOCUMENTAL ENVIADO PELO TITULAR (DOWNLOAD AUTENTICADO)</text>
+
+    <!-- Document Selector Pills -->
+    <g transform="translate(28, 58)">
+      <rect x="0" y="0" width="192" height="36" rx="8" fill="#064e3b" fill-opacity="0.5" stroke="#10b981"/>
+      <text x="96" y="23" text-anchor="middle" fill="#34d399" font-size="11" font-weight="800">✓ Autorização Aquisição</text>
+
+      <rect x="204" y="0" width="184" height="36" rx="8" fill="#1d2635" stroke="#d4a853" stroke-width="1.5"/>
+      <text x="296" y="23" text-anchor="middle" fill="#d4a853" font-size="11" font-weight="800">● CRAF (Em Análise)</text>
+
+      <rect x="400" y="0" width="204" height="36" rx="8" fill="#11161f" stroke="#263244"/>
+      <text x="502" y="23" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700">● Guia Tráfego GT</text>
+    </g>
+
+    <!-- Embedded PDF/Image Preview Frame -->
+    <rect x="28" y="112" width="604" height="580" rx="14" fill="#090c10" stroke="#334155"/>
+    <text x="330" y="152" text-anchor="middle" fill="#94a3b8" font-size="12" font-family="monospace">GET /api/pedidos/42/documentos/7/arquivo [Bearer JWT Verified]</text>
+    <rect x="84" y="180" width="492" height="480" rx="8" fill="#11161f" stroke="#263244"/>
+    <text x="330" y="232" text-anchor="middle" fill="#f1f5f9" font-size="15" font-weight="800">MINISTÉRIO DA JUSTIÇA · POLÍCIA FEDERAL</text>
+    <text x="330" y="256" text-anchor="middle" fill="#d4a853" font-size="12" font-weight="700">CERTIFICADO DE REGISTRO DE ARMA DE FOGO — CRAF</text>
+    <text x="120" y="310" fill="#cbd5e1" font-size="12" font-family="monospace">REGISTRO Nº: CRAF-20260098412</text>
+    <text x="120" y="340" fill="#cbd5e1" font-size="12" font-family="monospace">TITULAR: RAFAEL ALMEIDA · CPF 529.982.247-25</text>
+    <text x="120" y="370" fill="#34d399" font-size="12" font-family="monospace">ARMA: PISTOLA TAURUS G3C .380 · SÉRIE TBR90411A</text>
+    <text x="120" y="400" fill="#cbd5e1" font-size="12" font-family="monospace">VALIDADE: 05/12/2031</text>
+
+    <!-- Armorer Decision Box -->
+    <g transform="translate(28, 714)">
+      <text x="0" y="16" fill="#cbd5e1" font-size="12" font-weight="700">Parecer Técnico / Motivo (obrigatório em caso de recusa):</text>
+      <rect x="0" y="28" width="604" height="72" rx="10" fill="#090c10" stroke="#334155"/>
+      <text x="16" y="58" fill="#f1f5f9" font-size="12">Número de série TBR90411A e CPF do titular conferem integralmente com a NF-e 000482.</text>
+
+      <rect x="0" y="118" width="292" height="48" rx="10" fill="#064e3b" stroke="#10b981"/>
+      <text x="146" y="147" text-anchor="middle" fill="#34d399" font-size="13" font-weight="800">✓ Aprovar Documento</text>
+
+      <rect x="312" y="118" width="292" height="48" rx="10" fill="#7f1d1d" fill-opacity="0.45" stroke="#ef4444"/>
+      <text x="458" y="147" text-anchor="middle" fill="#fca5a5" font-size="13" font-weight="800">✕ Recusar &amp; Solicitar Reenvio</text>
+    </g>
+  </g>
+
+  <!-- Right Pane: Sequential Operational Actions (672px) -->
+  <g transform="translate(728, 96)">
+    <!-- Operational Action 1: NF-e + Vault Serial Allocation -->
+    <rect width="672" height="292" rx="18" fill="#171e2a" stroke="#263244"/>
+    <text x="28" y="38" fill="#34d399" font-size="11" font-weight="800" letter-spacing="1.4">PASSO A · FATURAMENTO NF-e (44 DÍGITOS) &amp; ALOCAÇÃO SERIAL DO COFRE</text>
+    <text x="28" y="68" fill="#cbd5e1" font-size="12">Selecionar Exemplar Disponível no Cofre (`ExemplarArma`):</text>
+    <rect x="28" y="78" width="616" height="42" rx="9" fill="#090c10" stroke="#334155"/>
+    <text x="44" y="104" fill="#34d399" font-size="12" font-family="monospace">✓ TBR90411A · Lote LT-TAU-26A · COFRE-A-GAV-01 (Alocado)</text>
+
+    <rect x="28" y="134" width="400" height="42" rx="9" fill="#090c10" stroke="#334155"/>
+    <text x="44" y="160" fill="#f1f5f9" font-size="11" font-family="monospace">Chave NF-e: 17260592781335000102550010000004821904821903</text>
+    <rect x="440" y="134" width="204" height="42" rx="9" fill="#090c10" stroke="#334155"/>
+    <text x="456" y="160" fill="#f1f5f9" font-size="11" font-family="monospace">Prot. 48h: PF-48H-99201</text>
+
+    <rect x="28" y="194" width="616" height="44" rx="10" fill="#1d2635" stroke="#334155"/>
+    <text x="336" y="221" text-anchor="middle" fill="#64748b" font-size="12" font-weight="700">✓ Faturamento e Alocação Serial Registrados</text>
+
+    <!-- Operational Action 2: Logistics Release -->
+    <g transform="translate(0, 314)">
+      <rect width="672" height="278" rx="18" fill="#171e2a" stroke="#d4a853" stroke-width="1.5"/>
+      <text x="28" y="38" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.4">PASSO B · CONFERÊNCIA DE GT &amp; LIBERAÇÃO PARA TECA / TRANSPORTADORA PCE</text>
+      <text x="28" y="68" fill="#cbd5e1" font-size="12">Exige CRAF aprovado + Guia de Tráfego vigente cobrindo a série TBR90411A:</text>
+
+      <rect x="28" y="84" width="616" height="44" rx="9" fill="#090c10" stroke="#334155"/>
+      <text x="44" y="111" fill="#f1f5f9" font-size="13" font-family="monospace">Código Rastreio AWB / Escolta: AZUL-PCE-8849201-PMW</text>
+
+      <rect x="28" y="142" width="616" height="44" rx="9" fill="#090c10" stroke="#334155"/>
+      <text x="44" y="169" fill="#cbd5e1" font-size="12">Armamento desmuniciado acondicionado em case lacrado #LC-902</text>
+
+      <rect x="28" y="204" width="616" height="48" rx="10" fill="url(#brassArm)"/>
+      <text x="336" y="233" text-anchor="middle" fill="#090c10" font-size="13" font-weight="900">Liberar Expedição TECA / Pronta Retirada →</text>
+    </g>
+
+    <!-- Operational Action 3: Personal Handover to CPF Holder -->
+    <g transform="translate(0, 614)">
+      <rect width="672" height="310" rx="18" fill="#171e2a" stroke="#263244"/>
+      <text x="28" y="38" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.4">PASSO C · TERMO DE ENTREGA PESSOAL INTRANSFERÍVEL AO TITULAR DO CPF</text>
+      <text x="28" y="66" fill="#94a3b8" font-size="12">O backend bloqueia baixa se o CPF conferido divergir do CPF do comprador.</text>
+
+      <rect x="28" y="86" width="340" height="44" rx="9" fill="#090c10" stroke="#334155"/>
+      <text x="44" y="113" fill="#f1f5f9" font-size="13">Recebedor: Rafael Almeida Nogueira</text>
+
+      <rect x="384" y="86" width="260" height="44" rx="9" fill="#090c10" stroke="#334155"/>
+      <text x="400" y="113" fill="#f1f5f9" font-size="13" font-family="monospace">CPF: 529.982.247-25</text>
+
+      <rect x="28" y="146" width="616" height="64" rx="9" fill="#090c10" stroke="#334155"/>
+      <text x="44" y="176" fill="#94a3b8" font-size="12">Observação de conferência presencial de RG original, CRAF e Guia de Tráfego...</text>
+
+      <rect x="28" y="232" width="616" height="48" rx="10" fill="#064e3b" stroke="#10b981"/>
+      <text x="336" y="261" text-anchor="middle" fill="#34d399" font-size="13" font-weight="800">✓ Confirmar Entrega Definitiva ao Titular (ENTREGUE_AO_TITULAR)</text>
+    </g>
+  </g>
+</svg>

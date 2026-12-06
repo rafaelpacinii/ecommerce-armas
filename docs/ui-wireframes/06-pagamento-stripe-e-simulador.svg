@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 920" width="1440" height="920" font-family="'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif">
+  <title>06 — Pagamento Seguro Stripe Elements &amp; Simulador Demonstrativo (/pedidos/:id/pagamento)</title>
+  <desc>Tela de pagamento com countdown de reserva de 30 minutos, abas Cartão/PIX QR Code/Boleto e modo simulador para apresentação</desc>
+  <defs>
+    <linearGradient id="brassPay" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e2ba69"/>
+      <stop offset="100%" stop-color="#c39237"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1440" height="920" fill="#090c10"/>
+  <rect width="1440" height="72" fill="#11161f"/>
+  <line x1="0" y1="72" x2="1440" y2="72" stroke="#263244"/>
+  <text x="64" y="43" fill="#f1f5f9" font-size="18" font-weight="900">ARSENAL LEGAL · PAGAMENTO CRIPTOGRAFADO</text>
+  <rect x="1096" y="18" width="280" height="36" rx="18" fill="#78350f" fill-opacity="0.5" stroke="#f59e0b"/>
+  <text x="1236" y="41" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="800" font-family="monospace">⏱ Reserva expira em 29:42</text>
+
+  <!-- Main Payment Container -->
+  <g transform="translate(180, 114)">
+    <rect width="680" height="740" rx="22" fill="#171e2a" stroke="#263244"/>
+    <text x="36" y="46" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.5">PEDIDO #ARM-2026-0042 · AGUARDANDO LIQUIDAÇÃO</text>
+    <text x="36" y="80" fill="#f1f5f9" font-size="24" font-weight="800">Escolha a Forma de Pagamento</text>
+
+    <!-- Method Tabs -->
+    <g transform="translate(36, 108)">
+      <rect x="0" y="0" width="196" height="48" rx="12" fill="#1d2635" stroke="#d4a853" stroke-width="1.6"/>
+      <text x="98" y="29" text-anchor="middle" fill="#d4a853" font-size="13" font-weight="800">💳 Cartão (Stripe)</text>
+
+      <rect x="208" y="0" width="196" height="48" rx="12" fill="#11161f" stroke="#263244"/>
+      <text x="306" y="29" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="700">❖ PIX QR Code</text>
+
+      <rect x="416" y="0" width="192" height="48" rx="12" fill="#11161f" stroke="#263244"/>
+      <text x="512" y="29" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="700">▮ Boleto Bancário</text>
+    </g>
+
+    <!-- Stripe Payment Element Dark Container -->
+    <g transform="translate(36, 182)">
+      <rect width="608" height="264" rx="16" fill="#11161f" stroke="#334155"/>
+      <text x="24" y="34" fill="#94a3b8" font-size="11" font-weight="700">STRIPE PAYMENT ELEMENT (NENHUM DADO DE CARTÃO TRAFEGA PELA API)</text>
+
+      <text x="24" y="70" fill="#cbd5e1" font-size="12" font-weight="600">Número do Cartão</text>
+      <rect x="24" y="80" width="560" height="44" rx="10" fill="#090c10" stroke="#334155"/>
+      <text x="40" y="107" fill="#f1f5f9" font-size="14" font-family="monospace">4242 •••• •••• 4242</text>
+
+      <text x="24" y="152" fill="#cbd5e1" font-size="12" font-weight="600">Validade</text>
+      <rect x="24" y="162" width="268" height="44" rx="10" fill="#090c10" stroke="#334155"/>
+      <text x="40" y="189" fill="#f1f5f9" font-size="14" font-family="monospace">12 / 30</text>
+
+      <text x="316" y="152" fill="#cbd5e1" font-size="12" font-weight="600">CVC</text>
+      <rect x="316" y="162" width="268" height="44" rx="10" fill="#090c10" stroke="#334155"/>
+      <text x="332" y="189" fill="#f1f5f9" font-size="14" font-family="monospace">•••</text>
+
+      <text x="24" y="236" fill="#34d399" font-size="11">🔒 Criptografia TLS + Assinatura HMAC Stripe Webhook verificada no servidor</text>
+    </g>
+
+    <rect x="36" y="470" width="608" height="54" rx="12" fill="url(#brassPay)"/>
+    <text x="340" y="502" text-anchor="middle" fill="#090c10" font-size="15" font-weight="900">Pagar R$ 5.856,18 Agora</text>
+
+    <!-- Classroom Demo Simulator Box (Active when simuladorHabilitado = true) -->
+    <g transform="translate(36, 554)">
+      <rect width="608" height="150" rx="16" fill="#090c10" stroke="#d4a853" stroke-dasharray="5 4"/>
+      <text x="24" y="32" fill="#d4a853" font-size="11" font-weight="800" letter-spacing="1.2">MODO DEMONSTRAÇÃO ACADÊMICA (PAYMENT_SIMULATOR_ENABLED=true)</text>
+      <text x="24" y="56" fill="#94a3b8" font-size="12">Permite demonstrar em sala tanto a aprovação imediata (avançando para a Etapa 1</text>
+      <text x="24" y="74" fill="#94a3b8" font-size="12">Documental SINARM/SIGMA) quanto o tratamento de falha/nova tentativa:</text>
+
+      <rect x="24" y="94" width="272" height="40" rx="9" fill="#064e3b" stroke="#10b981"/>
+      <text x="160" y="119" text-anchor="middle" fill="#34d399" font-size="12" font-weight="800">✓ Simular Aprovação Imediata</text>
+
+      <rect x="312" y="94" width="272" height="40" rx="9" fill="#7f1d1d" fill-opacity="0.45" stroke="#ef4444"/>
+      <text x="448" y="119" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="700">✕ Simular Recusa do Emissor</text>
+    </g>
+  </g>
+
+  <!-- Right PIX Preview & Summary Card -->
+  <g transform="translate(888, 114)">
+    <rect width="372" height="430" rx="22" fill="#171e2a" stroke="#263244"/>
+    <text x="28" y="44" fill="#f1f5f9" font-size="17" font-weight="800">Resumo &amp; Aba PIX</text>
+    <text x="28" y="70" fill="#94a3b8" font-size="12">Na aba PIX, o QR Code dinâmico é renderizado</text>
+    <text x="28" y="88" fill="#94a3b8" font-size="12">localmente via biblioteca `qrcode`:</text>
+
+    <rect x="96" y="114" width="180" height="180" rx="14" fill="#f1f5f9"/>
+    <rect x="116" y="134" width="42" height="42" fill="#090c10"/>
+    <rect x="214" y="134" width="42" height="42" fill="#090c10"/>
+    <rect x="116" y="232" width="42" height="42" fill="#090c10"/>
+    <rect x="168" y="182" width="36" height="36" fill="#090c10"/>
+
+    <text x="186" y="330" text-anchor="middle" fill="#d4a853" font-size="24" font-weight="900">R$ 5.856,18</text>
+    <text x="186" y="356" text-anchor="middle" fill="#94a3b8" font-size="12">Destino: TECA Aeroporto Palmas (PMW)</text>
+    <text x="186" y="392" text-anchor="middle" fill="#34d399" font-size="11" font-weight="700">Após aprovar → Redireciona ao Dossiê CRAF/GT</text>
+  </g>
+</svg>

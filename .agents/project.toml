@@ -10,7 +10,7 @@ exclude_patterns = [
   ".env*", "**/.env*", "*.env", "**/*.env", "**/application.properties",
   "*.pem", "**/*.pem", "*.key", "**/*.key", "*.p12", "**/*.p12",
   "*.pfx", "**/*.pfx", "*.jks", "**/*.jks", ".local/**", ".secrets/**",
-  "backups/**", "**/*.sql.gz", ".certs/**", ".aws/**", "**/.aws/**",
+  "backups/**", "**/*.sql.gz", "tmp-raw-images/**", ".certs/**", ".aws/**", "**/.aws/**",
   ".git/**", "**/.git/**", "**/node_modules/**", "dist/**", "**/dist/**",
   "target/**", "**/target/**", "**/.angular/**", "**/coverage/**",
   "**/test-results/**", "**/playwright-report/**", "**/__pycache__/**",

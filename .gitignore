@@ -5,6 +5,8 @@
 # --- Packaging, Backups & Release Artifacts ---
 /dist/
 /backups/
+/tmp-raw-images/*
+!/tmp-raw-images/README.md
 *.sql.gz
 *.zip
 *.tar
