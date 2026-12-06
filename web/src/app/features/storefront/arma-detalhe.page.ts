@@ -1,0 +1,444 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+} from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
+import { ActivatedRoute, RouterLink } from "@angular/router";
+import { CatalogoApiService } from "../../core/api/catalogo-api.service";
+import { AuthService } from "../../core/auth/auth.service";
+import {
+  extrairMensagemErro,
+  formatarDataBr,
+} from "../../core/utils/formatters";
+import {
+  ArmaResponseDTO,
+  AvaliacoesArmaResumoResponseDTO,
+} from "../../models/api.models";
+
+@Component({
+  selector: "app-arma-detalhe-page",
+  imports: [ReactiveFormsModule, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="store-container pagina">
+      <nav aria-label="Você está em">
+        <a routerLink="/">Início</a> / <a routerLink="/catalogo">Acervo</a> /
+        Detalhes
+      </nav>
+      @if (carregando()) {
+        <p role="status">Carregando a ficha do modelo…</p>
+      }
+      @if (erro()) {
+        <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+        <button
+          class="ed-btn ed-btn-outline"
+          type="button"
+          (click)="recarregar()"
+        >
+          Tentar novamente
+        </button>
+      }
+      @if (arma(); as ficha) {
+        <div class="introducao">
+          <section aria-label="Galeria do modelo">
+            <div class="foto">
+              @if (imagemAtual(); as foto) {
+                <img
+                  [src]="foto.url"
+                  [alt]="foto.textoAlternativo || ficha.nome"
+                  width="1000"
+                  height="750"
+                />
+              } @else {
+                <p>Imagem indisponível.</p>
+              }
+            </div>
+            @if (galeria().length > 1) {
+              <div class="miniaturas">
+                @for (foto of galeria(); track foto.id; let posicao = $index) {
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="foto.id === imagemAtual()?.id"
+                    [attr.aria-label]="'Mostrar imagem ' + (posicao + 1)"
+                    (click)="fotoId.set(foto.id)"
+                  >
+                    <img [src]="foto.url" alt="" width="96" height="72" />
+                  </button>
+                }
+              </div>
+            }
+          </section>
+          <div>
+            <p class="ed-eyebrow">
+              {{ ficha.marca.nome }} · {{ ficha.paisFabricacao.nome }}
+            </p>
+            <h1>{{ ficha.nome }}</h1>
+            <span
+              class="ed-badge"
+              [class.ed-badge-terracotta]="ficha.classificacaoLegal.id === 2"
+              [class.ed-badge-forest]="ficha.classificacaoLegal.id !== 2"
+              >{{ ficha.classificacaoLegal.label }}</span
+            >
+            <p>{{ ficha.calibre.codigoNominal }} · {{ ficha.especie.label }}</p>
+            <p>{{ ficha.descricao }}</p>
+            @if (ficha.perfisHabilitados.length) {
+              <section class="ed-card-stone" aria-labelledby="perfis">
+                <h2 id="perfis">Perfis previstos na classificação</h2>
+                <ul>
+                  @for (perfil of ficha.perfisHabilitados; track perfil.id) {
+                    <li>{{ perfil.label }}</li>
+                  }
+                </ul>
+              </section>
+            }
+          </div>
+        </div>
+        <section aria-labelledby="especificacoes">
+          <h2 id="especificacoes">Especificações técnicas</h2>
+          <div class="ed-table-wrap">
+            <table class="ed-table" aria-labelledby="especificacoes">
+              <tbody>
+                @for (entrada of especificacoes(); track entrada[0]) {
+                  <tr>
+                    <th scope="row">{{ entrada[0] }}</th>
+                    <td>{{ entrada[1] }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section aria-labelledby="avaliacoes">
+          <h2 id="avaliacoes">Avaliações verificadas</h2>
+          @if (carregandoAvaliacoes()) {
+            <p role="status">Carregando avaliações…</p>
+          }
+          @if (erroAvaliacoes()) {
+            <p class="ed-alert ed-alert-danger" role="alert">
+              {{ erroAvaliacoes() }}
+            </p>
+            <button
+              type="button"
+              class="ed-btn ed-btn-outline"
+              (click)="carregarAvaliacoes(ficha.id)"
+            >
+              Tentar novamente
+            </button>
+          }
+          @if (avaliacoes(); as resumo) {
+            @if (resumo.totalAvaliacoes) {
+              <p>
+                {{ resumo.mediaNotas }} de 5 ·
+                {{ resumo.totalAvaliacoes }} avaliações
+              </p>
+            }
+            @for (avaliacao of resumo.avaliacoes; track avaliacao.id) {
+              <article class="ed-card">
+                <h3>
+                  {{
+                    avaliacao.titulo || "Avaliação de " + avaliacao.autorNome
+                  }}
+                </h3>
+                <p>{{ avaliacao.comentario }}</p>
+                <small
+                  >{{ avaliacao.autorNome }} ·
+                  {{ formatarDataBr(avaliacao.criadoEm) }} ·
+                  {{ avaliacao.nota }} de 5</small
+                >
+              </article>
+            } @empty {
+              <p>Ainda não há avaliações deste modelo.</p>
+            }
+          }
+          @if (auth.isAuthenticated() && !auth.isAdmin()) {
+            <form
+              class="ed-card-stone"
+              [formGroup]="form"
+              (ngSubmit)="publicar(ficha.id)"
+            >
+              <h3>Escrever avaliação</h3>
+              <label class="ed-field"
+                >Nota
+                <select class="ed-select" formControlName="nota">
+                  @for (nota of [5, 4, 3, 2, 1]; track nota) {
+                    <option [ngValue]="nota">{{ nota }} de 5</option>
+                  }
+                </select>
+              </label>
+              <label class="ed-field"
+                >Título (opcional)
+                <input
+                  class="ed-input"
+                  formControlName="titulo"
+                  maxlength="120"
+                />
+              </label>
+              <label class="ed-field"
+                >Comentário
+                <textarea
+                  class="ed-textarea"
+                  formControlName="comentario"
+                  rows="4"
+                  maxlength="2000"
+                  required
+                ></textarea>
+              </label>
+              @if (erroPublicacao()) {
+                <p class="ed-alert ed-alert-danger" role="alert">
+                  {{ erroPublicacao() }}
+                </p>
+              }
+              @if (publicada()) {
+                <p class="ed-alert ed-alert-success" role="status">
+                  Avaliação publicada.
+                </p>
+              }
+              <button
+                type="submit"
+                class="ed-btn ed-btn-primary"
+                [disabled]="enviando()"
+              >
+                Publicar avaliação
+              </button>
+            </form>
+          }
+        </section>
+      }
+    </div>
+  `,
+  styles: `
+    .pagina {
+      padding-block: 2.5rem 5rem;
+    }
+    h1 {
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      margin: 0.4rem 0 1rem;
+    }
+    h2 {
+      font-size: 1.65rem;
+    }
+    .introducao {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: 2rem;
+      margin-top: 2rem;
+    }
+    .foto {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 4/3;
+      background: var(--bg-stone);
+    }
+    .foto img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .miniaturas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+    .miniaturas button {
+      padding: 0;
+      background: var(--bg-stone);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+    }
+    .miniaturas button[aria-pressed="true"] {
+      border-color: var(--brand-forest);
+    }
+    .miniaturas img {
+      display: block;
+      object-fit: contain;
+    }
+    .pagina > section {
+      margin-top: 3rem;
+    }
+    form {
+      display: grid;
+      gap: 0.8rem;
+      margin-top: 1rem;
+    }
+    article + article {
+      margin-top: 0.65rem;
+    }
+    @media (max-width: 760px) {
+      .introducao {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  `,
+})
+export class ArmaDetalhePageComponent {
+  readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly api = inject(CatalogoApiService);
+  private consulta = 0;
+  private consultaAvaliacoes = 0;
+  readonly arma = signal<ArmaResponseDTO | null>(null);
+  readonly avaliacoes = signal<AvaliacoesArmaResumoResponseDTO | null>(null);
+  readonly carregando = signal(true);
+  readonly carregandoAvaliacoes = signal(false);
+  readonly enviando = signal(false);
+  readonly publicada = signal(false);
+  readonly erro = signal("");
+  readonly erroAvaliacoes = signal("");
+  readonly erroPublicacao = signal("");
+  readonly fotoId = signal<number | null>(null);
+  readonly formatarDataBr = formatarDataBr;
+  readonly form = inject(FormBuilder).nonNullable.group({
+    nota: [5, [Validators.min(1), Validators.max(5)]],
+    titulo: ["", Validators.maxLength(120)],
+    comentario: ["", [Validators.required, Validators.maxLength(2000)]],
+  });
+  readonly galeria = computed(() =>
+    [...(this.arma()?.imagens ?? [])].sort((a, b) => a.ordem - b.ordem),
+  );
+  readonly imagemAtual = computed(() => {
+    const fotos = this.galeria();
+    return (
+      fotos.find(({ id }) => id === this.fotoId()) ??
+      fotos.find(({ capa }) => capa) ??
+      fotos[0]
+    );
+  });
+  readonly especificacoes = computed(() => {
+    const ficha = this.arma();
+    if (!ficha) return [];
+    const dimensao = (valor: number | null) =>
+      valor === null ? "—" : `${valor} mm`;
+    return [
+      ["Calibre", ficha.calibre.nomeComercial],
+      ["Energia de referência", `${ficha.calibre.energiaReferenciaJoules} J`],
+      [
+        "Funcionamento e ação",
+        `${ficha.regimeFuncionamento.label} · ${ficha.sistemaAcao.label}`,
+      ],
+      [
+        "Alimentação e capacidade",
+        `${ficha.tipoAlimentacao.label} · ${ficha.capacidadeTiros}`,
+      ],
+      ["Alma do cano", ficha.tipoAlma.label],
+      [
+        "Raias",
+        ficha.quantidadeRaias
+          ? `${ficha.quantidadeRaias} · ${ficha.sentidoRaias.label}`
+          : "—",
+      ],
+      ["Material da armação", ficha.materialArmacao.nome],
+      ["Material do cano e ferrolho", ficha.materialCanoFerrolho.nome],
+      ["Acabamento", ficha.acabamento.nome],
+      ["Sistema de mira", ficha.sistemaMira?.modelo ?? "—"],
+      [
+        "Comprimento do cano",
+        `${ficha.comprimentoCanoMm} mm · ${ficha.comprimentoCanoPol} pol.`,
+      ],
+      ["Comprimento total", dimensao(ficha.comprimentoTotalMm)],
+      ["Altura", dimensao(ficha.alturaMm)],
+      ["Largura", dimensao(ficha.larguraMm)],
+      ["Peso desmuniciada", `${ficha.pesoDesmuniciadaGramas} g`],
+      [
+        "Mecanismos de segurança",
+        ficha.mecanismosSeguranca.map(({ label }) => label).join(", ") || "—",
+      ],
+    ];
+  });
+
+  constructor() {
+    this.route.paramMap
+      .pipe(takeUntilDestroyed())
+      .subscribe((params) => void this.carregar(Number(params.get("id"))));
+  }
+
+  recarregar(): void {
+    void this.carregar(Number(this.route.snapshot.paramMap.get("id")));
+  }
+
+  async carregarAvaliacoes(id: number): Promise<void> {
+    const consulta = ++this.consultaAvaliacoes;
+    this.erroAvaliacoes.set("");
+    this.carregandoAvaliacoes.set(true);
+    try {
+      const avaliacoes = await this.api.listarAvaliacoes(id);
+      if (consulta === this.consultaAvaliacoes) this.avaliacoes.set(avaliacoes);
+    } catch (erro) {
+      if (consulta === this.consultaAvaliacoes)
+        this.erroAvaliacoes.set(
+          extrairMensagemErro(erro, "Não foi possível carregar as avaliações."),
+        );
+    } finally {
+      if (consulta === this.consultaAvaliacoes)
+        this.carregandoAvaliacoes.set(false);
+    }
+  }
+
+  async publicar(id: number): Promise<void> {
+    if (this.enviando() || !this.auth.isAuthenticated() || this.auth.isAdmin())
+      return;
+    const dados = this.form.getRawValue();
+    if (this.form.invalid || !dados.comentario.trim()) {
+      this.erroPublicacao.set("Selecione a nota e escreva um comentário.");
+      return;
+    }
+    const consulta = this.consulta;
+    this.enviando.set(true);
+    this.publicada.set(false);
+    this.erroPublicacao.set("");
+    try {
+      await this.api.criarAvaliacao(id, {
+        nota: dados.nota,
+        titulo: dados.titulo.trim() || null,
+        comentario: dados.comentario.trim(),
+      });
+      if (consulta !== this.consulta) return;
+      this.form.reset();
+      this.publicada.set(true);
+      await this.carregarAvaliacoes(id);
+    } catch (erro) {
+      if (consulta === this.consulta)
+        this.erroPublicacao.set(
+          extrairMensagemErro(erro, "Não foi possível publicar a avaliação."),
+        );
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
+  private async carregar(id: number): Promise<void> {
+    const consulta = ++this.consulta;
+    ++this.consultaAvaliacoes;
+    this.arma.set(null);
+    this.avaliacoes.set(null);
+    this.erro.set("");
+    this.erroAvaliacoes.set("");
+    this.erroPublicacao.set("");
+    this.publicada.set(false);
+    this.fotoId.set(null);
+    this.form.reset();
+    this.carregando.set(true);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      this.erro.set("Modelo inválido.");
+      this.carregando.set(false);
+      return;
+    }
+    try {
+      const modelo = await this.api.buscarDetalhe(id);
+      if (consulta !== this.consulta) return;
+      this.arma.set(modelo);
+      void this.carregarAvaliacoes(id);
+    } catch (erro) {
+      if (consulta === this.consulta)
+        this.erro.set(
+          extrairMensagemErro(erro, "Não foi possível consultar o modelo."),
+        );
+    } finally {
+      if (consulta === this.consulta) this.carregando.set(false);
+    }
+  }
+}

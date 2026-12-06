@@ -1,0 +1,111 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import {
+  AlterarSenhaDTO,
+  CadastroClienteDTO,
+  LoginDTO,
+  SessaoResponseDTO,
+  UsuarioLogadoResponseDTO,
+} from '../../models/api.models';
+import { RuntimeConfigService } from '../config/runtime-config.service';
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(RuntimeConfigService);
+
+  // Access token stays strictly in runtime memory; refresh token lives in HttpOnly cookie managed by Quarkus/Keycloak
+  private readonly accessTokenState = signal<string | null>(null);
+  private readonly usuarioState = signal<UsuarioLogadoResponseDTO | null>(null);
+  private readonly hidratadoState = signal(false);
+
+  readonly usuario = this.usuarioState.asReadonly();
+  readonly hidratado = this.hidratadoState.asReadonly();
+  readonly isAuthenticated = computed(
+    () => this.accessTokenState() !== null && this.usuarioState() !== null,
+  );
+  readonly isAdmin = computed(() => {
+    const perfis = this.usuarioState()?.perfis ?? [];
+    return perfis.includes('ADMINISTRADOR') || perfis.includes('ARMEIRO_COMPLIANCE');
+  });
+  readonly trocaSenhaObrigatoria = computed(() => Boolean(this.usuarioState()?.trocaSenhaObrigatoria));
+
+  obterAccessToken(): string | null {
+    return this.accessTokenState();
+  }
+
+  async hidratarSessaoInicial(): Promise<void> {
+    try {
+      await this.renovarSessao();
+    } catch {
+      this.limparEstadoLocal();
+    } finally {
+      this.hidratadoState.set(true);
+    }
+  }
+
+  async login(dto: LoginDTO): Promise<SessaoResponseDTO> {
+    const sessao = await firstValueFrom(
+      this.http.post<SessaoResponseDTO>(this.config.buildApiUrl('/auth/login'), dto, {
+        withCredentials: true,
+      }),
+    );
+    this.salvarSessaoEmMemoria(sessao);
+    return sessao;
+  }
+
+  async cadastrarCliente(dto: CadastroClienteDTO): Promise<SessaoResponseDTO> {
+    const sessao = await firstValueFrom(
+      this.http.post<SessaoResponseDTO>(this.config.buildApiUrl('/auth/cadastro'), dto, {
+        withCredentials: true,
+      }),
+    );
+    this.salvarSessaoEmMemoria(sessao);
+    return sessao;
+  }
+
+  async renovarSessao(): Promise<SessaoResponseDTO> {
+    const sessao = await firstValueFrom(
+      this.http.post<SessaoResponseDTO>(this.config.buildApiUrl('/auth/refresh'), null, {
+        withCredentials: true,
+      }),
+    );
+    this.salvarSessaoEmMemoria(sessao);
+    return sessao;
+  }
+
+  async alterarSenha(dto: AlterarSenhaDTO): Promise<void> {
+    await firstValueFrom(
+      this.http.put<void>(this.config.buildApiUrl('/auth/alterar-senha'), dto),
+    );
+    const atual = this.usuarioState();
+    if (atual) {
+      this.usuarioState.set({ ...atual, trocaSenhaObrigatoria: false });
+    }
+  }
+
+  async logout(): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.http.post<void>(this.config.buildApiUrl('/auth/logout'), null, {
+          withCredentials: true,
+        }),
+      );
+    } catch {
+      // Proceed with local session cleanup even if network call fails
+    } finally {
+      this.limparEstadoLocal();
+    }
+  }
+
+  limparEstadoLocal(): void {
+    this.accessTokenState.set(null);
+    this.usuarioState.set(null);
+  }
+
+  private salvarSessaoEmMemoria(sessao: SessaoResponseDTO): void {
+    this.accessTokenState.set(sessao.accessToken);
+    this.usuarioState.set(sessao.usuario);
+  }
+}

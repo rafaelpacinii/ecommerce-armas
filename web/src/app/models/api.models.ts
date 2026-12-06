@@ -524,11 +524,119 @@ export interface EnderecoDTO {
   numero: string;
   complemento?: string | null;
   bairro: string;
-  codigoIbge: string;
+  codigoIbge?: string | null;
+  uf?: string | null;
+  municipioNome?: string | null;
   tipoEnderecoId: number;
   possuiCofreHomologado: boolean;
   principal: boolean;
 }
+
+export interface CepConsultaResponseDTO {
+  cep: string;
+  encontrado: boolean;
+  servicoDisponivel: boolean;
+  preenchimentoManualPermitido: boolean;
+  logradouro: string | null;
+  complemento: string | null;
+  bairro: string | null;
+  municipioNome: string | null;
+  uf: string | null;
+  codigoIbge: string | null;
+  municipioId: number | null;
+  mensagem: string;
+}
+
+export interface PagamentoConfigResponseDTO {
+  stripeConfigurado: boolean;
+  simuladorHabilitado: boolean;
+  stripePublishableKey: string;
+}
+
+export interface CriarAvaliacaoArmaDTO {
+  pedidoId?: number | null;
+  nota: number;
+  titulo?: string | null;
+  comentario: string;
+}
+
+export interface AvaliacaoArmaResponseDTO {
+  id: number;
+  armaId: number;
+  pedidoId: number;
+  autorNome: string;
+  nota: number;
+  titulo: string | null;
+  comentario: string;
+  criadoEm: string;
+}
+
+export interface AvaliacoesArmaResumoResponseDTO {
+  armaId: number;
+  mediaNotas: number;
+  totalAvaliacoes: number;
+  avaliacoes: AvaliacaoArmaResponseDTO[];
+}
+
+export interface CupomDTO {
+  codigo: string;
+  descricao?: string | null;
+  tipoDescontoId: number;
+  valorDesconto: number;
+  valorMinimoPedido: number;
+  limiteUsos?: number | null;
+  validoDe: string;
+  validoAte: string;
+  ativo: boolean;
+  versao?: number | null;
+}
+
+export interface CupomResponseDTO {
+  id: number;
+  codigo: string;
+  descricao: string | null;
+  tipoDesconto: EnumItemDTO;
+  valorDesconto: number;
+  valorMinimoPedido: number;
+  limiteUsos: number | null;
+  quantidadeUsada: number;
+  validoDe: string;
+  validoAte: string;
+  vigenteAgora: boolean;
+  ativo: boolean;
+  versao: number;
+}
+
+export interface ValidarCredencialAdminDTO {
+  statusValidacaoId: number;
+}
+
+export interface PedidoUrgenteResumoDTO {
+  id: number;
+  codigoPedido: string;
+  clienteNome: string;
+  status: EnumItemDTO;
+  total: number;
+  prazoLimite48h: string | null;
+  sla48hCritico: boolean;
+  criadoEm: string;
+}
+
+export interface AdminDashboardResumoResponseDTO {
+  totalPedidos: number;
+  pedidosAguardandoPagamento: number;
+  pedidosEmCompliance: number;
+  pedidosAguardandoCrafGt: number;
+  pedidosSla48hCritico: number;
+  pedidosEntregues: number;
+  receitaConfirmada: number;
+  armasAtivas: number;
+  exemplaresDisponiveisCofre: number;
+  clientesCadastrados: number;
+  filaPrioritaria: PedidoUrgenteResumoDTO[];
+}
+
+export type DominiosCatalogoResponse = Record<string, EnumItemDTO[]>;
 
 export interface EnderecoResponseDTO {
   id: number;
