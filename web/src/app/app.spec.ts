@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { App } from './app';
+import { PublicShellComponent } from './shared/layout/public-shell.component';
 import { RuntimeConfigService } from './core/config/runtime-config.service';
 
 describe('Arsenal Legal SPA Shell', () => {
@@ -15,15 +16,16 @@ describe('Arsenal Legal SPA Shell', () => {
     expect(service.stripePublishableKey()).toBe('pk_test_demo');
   });
 
-  it('renderiza o shell inicial com identificacao de conformidade legal', async () => {
+  it('renderiza o shell publico editorial com faixa de conformidade legal', async () => {
     await TestBed.configureTestingModule({
-      imports: [App],
-      providers: [provideRouter([])],
+      imports: [PublicShellComponent],
+      providers: [provideRouter([]), provideHttpClient()],
     }).compileComponents();
 
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(PublicShellComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Arsenal Legal');
+    expect(compiled.textContent).toContain('SINARM/PF');
+    expect(compiled.querySelector('img[alt="Arsenal Legal"]')).toBeTruthy();
   });
 });

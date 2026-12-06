@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 880" width="1440" height="880" font-family="'Plus Jakarta Sans', 'Sora', 'Inter', system-ui, sans-serif">
+  <title>04 — Seleção / Carrinho (/carrinho)</title>
+  <desc>Carrinho claro arejado com prévia de modalidades de retirada/transporte por estado e resumo limpo</desc>
+
+  <rect width="1440" height="880" fill="#ffffff"/>
+  <rect width="1440" height="72" fill="#ffffff"/>
+  <line x1="0" y1="72" x2="1440" y2="72" stroke="#e6e1d8"/>
+  <text x="72" y="44" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="700">Arsenal Legal</text>
+
+  <g transform="translate(72, 112)">
+    <text x="0" y="14" fill="#6b665e" font-size="12">Início  /  Minha seleção</text>
+    <text x="0" y="66" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="42" font-weight="700">Sua seleção</text>
+  </g>
+
+  <!-- Left Items & UF Estimator -->
+  <g transform="translate(72, 214)">
+    <rect width="820" height="176" rx="20" fill="#ffffff" stroke="#e6e1d8"/>
+    <rect x="24" y="24" width="156" height="128" rx="14" fill="#f6f4f0"/>
+    <path d="M56 76H140L148 90L120 94L110 122H88L96 94H56Z" fill="#252422"/>
+
+    <text x="204" y="52" fill="#6b665e" font-size="12" font-weight="600">Pistolas · .380 ACP · Uso Permitido</text>
+    <text x="204" y="80" fill="#1c1b19" font-size="18" font-weight="700">Pistola Taurus G3c T.O.R.O. Preta</text>
+
+    <rect x="204" y="104" width="116" height="38" rx="10" fill="#f6f4f0" stroke="#e6e1d8"/>
+    <text x="262" y="128" text-anchor="middle" fill="#1c1b19" font-size="14" font-weight="600">−    1    +</text>
+    <text x="338" y="128" fill="#6b665e" font-size="12">Remover item</text>
+
+    <text x="792" y="82" text-anchor="end" fill="#1c1b19" font-size="20" font-weight="700">R$ 5.890,00</text>
+
+    <!-- UF Logistics Estimator -->
+    <g transform="translate(0, 204)">
+      <rect width="820" height="204" rx="20" fill="#f6f4f0" stroke="#e6e1d8"/>
+      <text x="28" y="42" fill="#1c1b19" font-size="16" font-weight="700">Consultar opções de retirada ou transporte autorizado</text>
+      <rect x="28" y="64" width="220" height="44" rx="12" fill="#ffffff" stroke="#d5cfc4"/>
+      <text x="44" y="91" fill="#1c1b19" font-size="13" font-weight="600">Estado: Tocantins (TO) ▾</text>
+
+      <g transform="translate(272, 64)" font-size="13">
+        <text x="0" y="18" fill="#1c1b19" font-weight="600">• Retirada na unidade Palmas — TO: <tspan fill="#185c37">Sem custo operacional</tspan></text>
+        <text x="0" y="50" fill="#6b665e">• Retirada em Terminal Aéreo de Cargas (TECA PMW): R$ 190,00 + seguro</text>
+        <text x="0" y="82" fill="#6b665e">• Transportadora credenciada pelo Exército: R$ 280,00 + seguro</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Right Order Summary -->
+  <g transform="translate(928, 214)">
+    <rect width="440" height="408" rx="20" fill="#f6f4f0" stroke="#e6e1d8"/>
+    <text x="32" y="46" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="24" font-weight="700">Resumo</text>
+    <line x1="32" y1="68" x2="408" y2="68" stroke="#e6e1d8"/>
+
+    <text x="32" y="106" fill="#6b665e" font-size="14">Subtotal</text>
+    <text x="408" y="106" text-anchor="end" fill="#1c1b19" font-size="14" font-weight="600">R$ 5.890,00</text>
+
+    <text x="32" y="142" fill="#6b665e" font-size="14">Cupom promocional</text>
+    <text x="408" y="142" text-anchor="end" fill="#185c37" font-size="14" font-weight="600">− R$ 294,50</text>
+
+    <rect x="32" y="168" width="260" height="42" rx="10" fill="#ffffff" stroke="#d5cfc4"/>
+    <text x="48" y="194" fill="#1c1b19" font-size="13">TIROLEGAL5</text>
+    <rect x="302" y="168" width="106" height="42" rx="10" fill="#ffffff" stroke="#d5cfc4"/>
+    <text x="355" y="194" text-anchor="middle" fill="#1c1b19" font-size="13" font-weight="600">Aplicado</text>
+
+    <line x1="32" y1="238" x2="408" y2="238" stroke="#e6e1d8"/>
+    <text x="32" y="276" fill="#1c1b19" font-size="16" font-weight="700">Subtotal com desconto</text>
+    <text x="408" y="278" text-anchor="end" fill="#1c1b19" font-size="24" font-weight="700">R$ 5.595,50</text>
+
+    <rect x="32" y="314" width="376" height="52" rx="14" fill="#1f3a2e"/>
+    <text x="220" y="345" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="600">Continuar para finalização</text>
+  </g>
+</svg>

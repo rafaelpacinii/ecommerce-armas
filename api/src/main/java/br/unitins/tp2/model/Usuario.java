@@ -28,9 +28,6 @@ public class Usuario extends DefaultEntity {
     @Column(name = "identidade_subject", unique = true, length = 255)
     private String identidadeSubject;
 
-    @Column(name = "senha_hash", nullable = false, length = 255)
-    private String senhaHash;
-
     @Column(name = "email_verificado", nullable = false)
     private Boolean emailVerificado = true;
 
@@ -63,8 +60,6 @@ public class Usuario extends DefaultEntity {
     public void setEmailLogin(String emailLogin) { this.emailLogin = emailLogin; }
     public String getIdentidadeSubject() { return identidadeSubject; }
     public void setIdentidadeSubject(String identidadeSubject) { this.identidadeSubject = identidadeSubject; }
-    public String getSenhaHash() { return senhaHash; }
-    public void setSenhaHash(String senhaHash) { this.senhaHash = senhaHash; }
     public Boolean getEmailVerificado() { return emailVerificado; }
     public void setEmailVerificado(Boolean emailVerificado) { this.emailVerificado = emailVerificado; }
     public Boolean getTrocaSenhaObrigatoria() { return trocaSenhaObrigatoria; }

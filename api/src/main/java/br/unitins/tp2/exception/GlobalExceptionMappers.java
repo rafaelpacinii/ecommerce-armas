@@ -1,6 +1,8 @@
 package br.unitins.tp2.exception;
 
 import java.util.List;
+import io.quarkus.security.ForbiddenException;
+import io.quarkus.security.UnauthorizedException;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.ws.rs.WebApplicationException;
@@ -23,6 +25,18 @@ public class GlobalExceptionMappers {
                 .toList();
         return Problem.response(400, "Dados de entrada inválidos",
                 "Verifique os campos obrigatórios e formatos exigidos.", path(uri), fields);
+    }
+
+    @ServerExceptionMapper
+    public Response handleUnauthorized(UnauthorizedException ex, @Context UriInfo uri) {
+        return Problem.response(401, "Não autenticado",
+                "Autenticação OAuth2/OIDC obrigatória ou token expirado.", path(uri), List.of());
+    }
+
+    @ServerExceptionMapper
+    public Response handleQuarkusForbidden(ForbiddenException ex, @Context UriInfo uri) {
+        return Problem.response(403, "Acesso negado",
+                "Seu perfil de acesso não possui permissão para este recurso.", path(uri), List.of());
     }
 
     @ServerExceptionMapper

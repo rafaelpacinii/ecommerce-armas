@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1120" width="1440" height="1120" font-family="'Plus Jakarta Sans', 'Sora', 'Inter', system-ui, sans-serif">
+  <title>03 — Detalhe da Arma (/catalogo/:id)</title>
+  <desc>Página editorial clara com galeria em pedra suave, resumo comercial limpo, especificações de engenharia e avaliações</desc>
+
+  <rect width="1440" height="1120" fill="#ffffff"/>
+  <rect width="1440" height="72" fill="#ffffff"/>
+  <line x1="0" y1="72" x2="1440" y2="72" stroke="#e6e1d8"/>
+  <text x="72" y="44" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="700">Arsenal Legal</text>
+  <text x="1368" y="44" text-anchor="end" fill="#6b665e" font-size="13">Início  /  Pistolas  /  Taurus G3c T.O.R.O.</text>
+
+  <!-- Left Gallery in Clean Warm Stone (#F6F4F0) -->
+  <g transform="translate(72, 112)">
+    <rect width="636" height="440" rx="24" fill="#f6f4f0"/>
+    <path d="M180 180H436L462 224L374 234L344 316H268L292 234H180Z" fill="#252422"/>
+    <ellipse cx="320" cy="348" rx="130" ry="9" fill="#1c1b19" fill-opacity="0.07"/>
+
+    <rect x="0" y="458" width="136" height="92" rx="14" fill="#f6f4f0" stroke="#1f3a2e" stroke-width="2"/>
+    <rect x="152" y="458" width="136" height="92" rx="14" fill="#f6f4f0" stroke="#e6e1d8"/>
+  </g>
+
+  <!-- Right Editorial Product Details -->
+  <g transform="translate(756, 112)">
+    <rect x="0" y="0" width="122" height="28" rx="14" fill="#e6f4ed"/>
+    <text x="61" y="18" text-anchor="middle" fill="#185c37" font-size="12" font-weight="700">Uso Permitido</text>
+    <text x="138" y="19" fill="#6b665e" font-size="13">Taurus Armas · Fabricação Nacional</text>
+
+    <text x="0" y="72" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="36" font-weight="700">Pistola Taurus G3c T.O.R.O.</text>
+    <text x="0" y="102" fill="#6b665e" font-size="14">Calibre .380 ACP · Capacidade 12+1 tiros · 3 carregadores inclusos</text>
+
+    <text x="0" y="158" fill="#1c1b19" font-size="32" font-weight="700">R$ 5.890,00</text>
+    <text x="0" y="186" fill="#185c37" font-size="13" font-weight="600">3 unidades disponíveis em cofre para reserva imediata</text>
+
+    <text x="0" y="230" fill="#6b665e" font-size="14">Pistola subcompacta com ferrolho preparado para mira óptica Red Dot,</text>
+    <text x="0" y="252" fill="#6b665e" font-size="14">armação em polímero de alta resistência e acabamento oxidado fosco.</text>
+
+    <g transform="translate(0, 286)">
+      <rect x="0" y="0" width="436" height="52" rx="14" fill="#1f3a2e"/>
+      <text x="218" y="32" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="600">Adicionar à seleção</text>
+
+      <rect x="452" y="0" width="160" height="52" rx="14" fill="#ffffff" stroke="#d5cfc4"/>
+      <text x="532" y="32" text-anchor="middle" fill="#1c1b19" font-size="14" font-weight="600">Salvar desejo</text>
+    </g>
+
+    <!-- Calm Legal Requirements Card -->
+    <g transform="translate(0, 366)">
+      <rect width="612" height="162" rx="18" fill="#f6f4f0" stroke="#e6e1d8"/>
+      <text x="24" y="36" fill="#1c1b19" font-size="14" font-weight="700">Quem pode adquirir este modelo</text>
+      <text x="24" y="64" fill="#6b665e" font-size="13">• Cidadão civil (posse SINARM) e Atiradores/Caçadores CAC (mínimo 25 anos)</text>
+      <text x="24" y="88" fill="#6b665e" font-size="13">• Agentes de segurança pública, militares e magistrados (mínimo 18 anos)</text>
+      <line x1="24" y1="108" x2="588" y2="108" stroke="#e6e1d8"/>
+      <text x="24" y="136" fill="#6b665e" font-size="12">A retirada ou transporte ocorre mediante apresentação de Autorização, CRAF e Guia de Tráfego.</text>
+    </g>
+  </g>
+
+  <!-- Bottom Clean Two-Column Technical Sheet & Customer Reviews -->
+  <g transform="translate(72, 712)">
+    <line x1="0" y1="0" x2="1296" y2="0" stroke="#e6e1d8"/>
+    <text x="0" y="48" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="26" font-weight="700">Especificações técnicas</text>
+
+    <g transform="translate(0, 78)" font-size="14">
+      <text x="0" y="0" fill="#6b665e">Calibre e energia de referência</text><text x="300" y="0" fill="#1c1b19" font-weight="600">.380 ACP (270 Joules)</text>
+      <line x1="0" y1="16" x2="760" y2="16" stroke="#f0ece4"/>
+      <text x="0" y="44" fill="#6b665e">Regime e sistema de ação</text><text x="300" y="44" fill="#1c1b19" font-weight="600">Semiautomática · Striker-Fired</text>
+      <line x1="0" y1="60" x2="760" y2="60" stroke="#f0ece4"/>
+      <text x="0" y="88" fill="#6b665e">Material da armação e cano</text><text x="300" y="88" fill="#1c1b19" font-weight="600">Polímero de engenharia · Aço SAE 4140</text>
+      <line x1="0" y1="104" x2="760" y2="104" stroke="#f0ece4"/>
+      <text x="0" y="132" fill="#6b665e">Acabamento e sistema de mira</text><text x="300" y="132" fill="#1c1b19" font-weight="600">Oxidado fosco Tenifer · Taurus T.O.R.O.</text>
+      <line x1="0" y1="148" x2="760" y2="148" stroke="#f0ece4"/>
+      <text x="0" y="176" fill="#6b665e">Comprimento do cano e peso</text><text x="300" y="176" fill="#1c1b19" font-weight="600">83 mm (3,26 pol) · 620 g desmuniciada</text>
+      <line x1="0" y1="192" x2="760" y2="192" stroke="#f0ece4"/>
+      <text x="0" y="220" fill="#6b665e">Segurança integrada</text><text x="300" y="220" fill="#1c1b19" font-weight="600">Trava manual, trava de gatilho e indicador de câmara</text>
+    </g>
+
+    <!-- Reviews Column -->
+    <g transform="translate(836, 16)">
+      <rect width="460" height="296" rx="20" fill="#f6f4f0" stroke="#e6e1d8"/>
+      <text x="28" y="42" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="700">Avaliações de clientes</text>
+      <rect x="28" y="64" width="404" height="136" rx="14" fill="#ffffff" stroke="#e6e1d8"/>
+      <text x="48" y="94" fill="#1c1b19" font-size="14" font-weight="700">Excelente acabamento e acompanhamento</text>
+      <text x="48" y="120" fill="#6b665e" font-size="13">&quot;Nota fiscal emitida rapidamente após aprovação</text>
+      <text x="48" y="140" fill="#6b665e" font-size="13">da autorização e retirada tranquila na unidade.&quot;</text>
+      <text x="48" y="174" fill="#6b665e" font-size="12">Carlos M. · Compra verificada</text>
+
+      <rect x="28" y="222" width="404" height="44" rx="12" fill="#ffffff" stroke="#d5cfc4"/>
+      <text x="230" y="249" text-anchor="middle" fill="#1c1b19" font-size="13" font-weight="600">Escrever avaliação</text>
+    </g>
+  </g>
+</svg>

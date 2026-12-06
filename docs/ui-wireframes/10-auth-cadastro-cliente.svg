@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 920" width="1440" height="920" font-family="'Plus Jakarta Sans', 'Sora', 'Inter', system-ui, sans-serif">
+  <title>10 — Cadastro de Cliente (/cadastro)</title>
+  <desc>Cadastro limpo no tema claro com CPF, data de nascimento e categoria jurídica do adquirente</desc>
+
+  <rect width="1440" height="920" fill="#f6f4f0"/>
+
+  <g transform="translate(300, 68)">
+    <rect width="840" height="784" rx="24" fill="#ffffff" stroke="#e6e1d8"/>
+    <text x="56" y="56" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="20" font-weight="700">Arsenal Legal</text>
+    <text x="56" y="104" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="34" font-weight="700">Criar conta</text>
+    <text x="56" y="134" fill="#6b665e" font-size="14">Preencha seus dados civis conforme constam em seu documento oficial.</text>
+
+    <!-- Row 1 -->
+    <text x="56" y="184" fill="#1c1b19" font-size="13" font-weight="600">Nome completo</text>
+    <rect x="56" y="196" width="452" height="46" rx="12" fill="#ffffff" stroke="#d5cfc4"/>
+    <text x="72" y="225" fill="#1c1b19" font-size="14">Rafael Almeida Nogueira</text>
+
+    <text x="528" y="184" fill="#1c1b19" font-size="13" font-weight="600">CPF</text>
+    <rect x="528" y="196" width="256" height="46" rx="12" fill="#ffffff" stroke="#d5cfc4"/>
+    <text x="544" y="225" fill="#1c1b19" font-size="14">529.982.247-25</text>
+
+    <!-- Row 2 -->
+    <text x="56" y="276" fill="#1c1b19" font-size="13" font-weight="600">Data de nascimento</text>
+    <rect x="56" y="288" width="228" height="46" rx="12" fill="#ffffff" stroke="#d5cfc4"/>
+    <text x="72" y="317" fill="#1c1b19" font-size="14">15/04/1996</text>
+
+    <text x="304" y="276" fill="#1c1b19" font-size="13" font-weight="600">Perfil de adquirente</text>
+    <rect x="304" y="288" width="480" height="46" rx="12" fill="#ffffff" stroke="#1f3a2e" stroke-width="1.5"/>
+    <text x="320" y="317" fill="#1c1b19" font-size="14">Atirador Desportivo Registrado (CAC) ▾</text>
+    <text x="304" y="352" fill="#6b665e" font-size="12">Idade mínima de 25 anos para civis e CACs, ou 18 anos para forças de segurança.</text>
+
+    <!-- Row 3 -->
+    <text x="56" y="396" fill="#1c1b19" font-size="13" font-weight="600">Ocupação principal</text>
+    <rect x="56" y="408" width="452" height="46" rx="12" fill="#ffffff" stroke="#d5cfc4"/>
+    <text x="72" y="437" fill="#1c1b19" font-size="14">Analista de Sistemas</text>
+
+    <text x="528" y="396" fill="#1c1b19" font-size="13" font-weight="600">Telefone celular</text>
+    <rect x="528" y="408" width="256" height="46" rx="12" fill="#ffffff" stroke="#d5cfc4"/>
+    <text x="544" y="437" fill="#1c1b19" font-size="14">(63) 99214-8810</text>
+
+    <!-- Row 4 -->
+    <text x="56" y="488" fill="#1c1b19" font-size="13" font-weight="600">E-mail</text>
+    <rect x="56" y="500" width="356" height="46" rx="12" fill="#ffffff" stroke="#d5cfc4"/>
+    <text x="72" y="529" fill="#1c1b19" font-size="14">rafael@email.com.br</text>
+
+    <text x="432" y="488" fill="#1c1b19" font-size="13" font-weight="600">Senha</text>
+    <rect x="432" y="500" width="352" height="46" rx="12" fill="#ffffff" stroke="#d5cfc4"/>
+    <text x="448" y="529" fill="#1c1b19" font-size="14">••••••••••••••</text>
+
+    <rect x="56" y="582" width="728" height="68" rx="14" fill="#f6f4f0"/>
+    <text x="76" y="612" fill="#6b665e" font-size="12">O CPF cadastrado é utilizado para emissão da Nota Fiscal e conferência presencial</text>
+    <text x="76" y="630" fill="#6b665e" font-size="12">obrigatória no ato da retirada ou entrega.</text>
+
+    <rect x="56" y="672" width="728" height="52" rx="14" fill="#1f3a2e"/>
+    <text x="420" y="703" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="600">Criar minha conta</text>
+
+    <text x="420" y="754" text-anchor="middle" fill="#6b665e" font-size="13">Já possui conta? <tspan fill="#1f3a2e" font-weight="700">Entrar</tspan></text>
+  </g>
+</svg>

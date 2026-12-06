@@ -28,12 +28,21 @@ quarkus.http.cors.headers=accept,authorization,content-type,x-requested-with,str
 quarkus.http.cors.exposed-headers=Authorization,Content-Disposition,X-Page,X-Page-Size,X-Total-Count
 quarkus.http.cors.access-control-allow-credentials=true
 
-# SmallRye JWT RSA 2048 PKCS#8 (production mounts /run/secrets/; dev/test auto-generates if unset)
-mp.jwt.verify.issuer=${JWT_ISSUER:ecommerce-armas-jwt}
-jwt.private-key-path=${JWT_PRIVATE_KEY_PATH:}
-jwt.public-key-path=${JWT_PUBLIC_KEY_PATH:}
-jwt.access-token-ttl-seconds=${JWT_TTL_SECONDS:3600}
+# Keycloak OAuth 2.0 / OIDC (Backend-Mediated — zero passwords stored in PostgreSQL)
+quarkus.oidc.auth-server-url=${OIDC_AUTH_SERVER_URL:http://localhost:8180/realms/ecommerce-armas}
+quarkus.oidc.discovery-enabled=${QUARKUS_OIDC_DISCOVERY_ENABLED:false}
+quarkus.oidc.jwks-path=/protocol/openid-connect/certs
+quarkus.oidc.client-id=ecommerce-armas-api
+quarkus.oidc.application-type=service
+quarkus.oidc.token.audience=ecommerce-armas-api
+quarkus.oidc.roles.role-claim-path=realm_access/roles
 quarkus.security.jaxrs.deny-unannotated-endpoints=true
+keycloak.server-url=${KEYCLOAK_SERVER_URL:http://localhost:8180}
+keycloak.realm=${KEYCLOAK_REALM:ecommerce-armas}
+keycloak.client-id=${KEYCLOAK_CLIENT_ID:ecommerce-armas-backend}
+keycloak.client-secret=${KEYCLOAK_CLIENT_SECRET:}
+keycloak.admin-username=${KEYCLOAK_ADMIN:admin}
+keycloak.admin-password=${KEYCLOAK_ADMIN_PASSWORD:}
 
 # File uploads (persistent Docker volume in VPS; local target/uploads in dev/test)
 uploads.diretorio=${UPLOADS_DIR:./target/uploads}

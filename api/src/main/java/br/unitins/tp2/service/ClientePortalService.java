@@ -42,6 +42,18 @@ public class ClientePortalService {
         return ResponseMappers.toCliente(authService.obterClienteAutenticado());
     }
 
+    public List<CredencialResponseDTO> listarMinhasCredenciais() {
+        Cliente cliente = authService.obterClienteAutenticado();
+        return credencialRepository.find("cliente.id = ?1 ORDER BY principal DESC, id DESC", cliente.getId())
+                .list().stream().map(ResponseMappers::toCredencial).toList();
+    }
+
+    public List<EnderecoResponseDTO> listarMeusEnderecos() {
+        Cliente cliente = authService.obterClienteAutenticado();
+        return enderecoRepository.find("cliente.id = ?1 ORDER BY principal DESC, id DESC", cliente.getId())
+                .list().stream().map(ResponseMappers::toEndereco).toList();
+    }
+
     @Transactional
     public ClienteResponseDTO atualizarMeuPerfil(ClientePerfilDTO dto) {
         Cliente cliente = authService.obterClienteAutenticado();
@@ -123,9 +135,7 @@ public class ClientePortalService {
     public EnderecoResponseDTO criarEndereco(EnderecoDTO dto) {
         Cliente cliente = authService.obterClienteAutenticado();
         String cepNorm = validador.normalizarEValidarCep(dto.cep());
-        Municipio mun = municipioRepository.find("codigoIbge = ?1", dto.codigoIbge().strip())
-                .firstResultOptional()
-                .orElseThrow(() -> new ValidationException("codigoIbge", "Código IBGE de município não encontrado."));
+        Municipio mun = resolverOuCriarMunicipio(dto);
 
         boolean seraPrincipal = Boolean.TRUE.equals(dto.principal()) || cliente.getEnderecos().isEmpty();
         if (seraPrincipal) {
@@ -157,9 +167,7 @@ public class ClientePortalService {
         Endereco e = enderecoRepository.find("id = ?1 AND cliente.id = ?2", id, cliente.getId())
                 .firstResultOptional()
                 .orElseThrow(() -> new ResourceNotFoundException("Endereço não encontrado."));
-        Municipio mun = municipioRepository.find("codigoIbge = ?1", dto.codigoIbge().strip())
-                .firstResultOptional()
-                .orElseThrow(() -> new ValidationException("codigoIbge", "Município IBGE inválido."));
+        Municipio mun = resolverOuCriarMunicipio(dto);
 
         if (Boolean.TRUE.equals(dto.principal()) && !Boolean.TRUE.equals(e.getPrincipal())) {
             cliente.getEnderecos().forEach(outro -> outro.setPrincipal(false));
@@ -177,6 +185,62 @@ public class ClientePortalService {
         e.setTipoEndereco(TipoEnderecoCliente.valueOf(dto.tipoEnderecoId()));
         e.setPossuiCofreHomologado(dto.possuiCofreHomologado());
         return ResponseMappers.toEndereco(e);
+    }
+
+    private Municipio resolverOuCriarMunicipio(EnderecoDTO dto) {
+        String ibge = dto.codigoIbge() == null ? null : dto.codigoIbge().strip();
+        String uf = dto.uf() == null ? null : dto.uf().strip().toUpperCase(Locale.ROOT);
+        String nomeCidade = dto.municipioNome() == null ? null : dto.municipioNome().strip();
+
+        if (ibge != null && !ibge.isBlank()) {
+            var existente = municipioRepository.find("codigoIbge = ?1", ibge).firstResultOptional();
+            if (existente.isPresent()) {
+                return existente.get();
+            }
+            if (uf != null && !uf.isBlank() && nomeCidade != null && !nomeCidade.isBlank() && ibge.length() <= 7) {
+                Estado estado = estadoRepository.find("UPPER(sigla) = UPPER(?1)", uf)
+                        .firstResultOptional()
+                        .orElseThrow(() -> new ValidationException("uf", "UF informada não encontrada."));
+                Municipio novo = new Municipio();
+                novo.setEstado(estado);
+                novo.setNome(nomeCidade);
+                novo.setCodigoIbge(ibge);
+                municipioRepository.persist(novo);
+                return novo;
+            }
+            throw new ValidationException("codigoIbge", "Código IBGE de município não encontrado.");
+        }
+
+        // Manual fallback when ViaCEP is unavailable: resolve or register by UF + municipioNome
+        if (uf == null || uf.isBlank() || nomeCidade == null || nomeCidade.isBlank()) {
+            throw new ValidationException("municipioNome",
+                    "Informe o código IBGE ou preencha UF e Município manualmente.");
+        }
+        Estado estado = estadoRepository.find("UPPER(sigla) = UPPER(?1)", uf)
+                .firstResultOptional()
+                .orElseThrow(() -> new ValidationException("uf", "UF informada é inválida."));
+
+        var porNome = municipioRepository
+                .find("estado.id = ?1 AND LOWER(nome) = LOWER(?2)", estado.getId(), nomeCidade)
+                .firstResultOptional();
+        if (porNome.isPresent()) {
+            return porNome.get();
+        }
+
+        int baseHash = Math.abs((estado.getSigla() + ":" + nomeCidade.toLowerCase(Locale.ROOT)).hashCode()) % 1_000_000;
+        String codigoManual = String.format("M%06d", baseHash);
+        int tentativa = 0;
+        while (municipioRepository.find("codigoIbge = ?1", codigoManual).firstResultOptional().isPresent()) {
+            tentativa++;
+            codigoManual = String.format("M%06d", (baseHash + tentativa) % 1_000_000);
+        }
+
+        Municipio novo = new Municipio();
+        novo.setEstado(estado);
+        novo.setNome(nomeCidade);
+        novo.setCodigoIbge(codigoManual);
+        municipioRepository.persist(novo);
+        return novo;
     }
 
     @Transactional

@@ -17,7 +17,7 @@ ROOT_DIRS = {'api', 'web', 'deploy', 'docs', 'scripts', '.agents', '.codex', '.g
 ALLOWED_DOT_DIRS = {'.mvn', '.agents', '.codex', '.github'}
 EXCLUDED_DIRS = {
     '.git', '.gemini', '.vscode', '.idea', '.angular', '.local', '.secrets',
-    '.certs', 'backups', 'node_modules', 'target', 'dist', 'build', 'tmp',
+    '.certs', 'backups', 'tmp-raw-images', 'node_modules', 'target', 'dist', 'build', 'tmp',
     'out-tsc', 'coverage', '__pycache__', 'test-results', 'playwright-report',
     '__screenshots__',
 }
@@ -34,7 +34,7 @@ RUNTIME_FILES = {
     'api/.mvn/wrapper/maven-wrapper.properties',
     'api/src/main/resources/application.properties.example',
     'api/src/main/resources/META-INF/microprofile-config.properties',
-    'api/src/main/resources/META-INF/services/org.eclipse.microprofile.config.spi.ConfigSource',
+    'deploy/keycloak/ecommerce-armas-realm.template.json',
     'web/README.md', 'web/package.json', 'web/package-lock.json', 'web/angular.json',
     'web/tsconfig.json', 'web/tsconfig.app.json', 'web/tsconfig.spec.json',
     'web/Dockerfile', 'web/.dockerignore', 'web/nginx.conf',
@@ -50,12 +50,15 @@ RUNTIME_FILES = {
 RUNTIME_TREES = (
     'api/src/main/java/',
     'api/src/main/resources/db/migration/',
+    'deploy/keycloak/',
     'web/src/',
+    'web/public/images/',
     '.agents/',
     '.github/agents/',
     'docs/ai/',
     'docs/adr/',
     'docs/modelagem/',
+    'docs/ui-wireframes/',
 )
 REQUIRED = RUNTIME_FILES | {
     'api/src/main/resources/db/migration/V1__estrutura_usuarios_pessoas_localizacao.sql',

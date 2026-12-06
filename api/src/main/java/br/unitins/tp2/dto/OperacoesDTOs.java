@@ -17,6 +17,77 @@ public final class OperacoesDTOs {
     public record EstadoResponseDTO(Long id, String nome, String sigla, EnumItemDTO regiao) {}
     public record MunicipioResponseDTO(Long id, String nome, String codigoIbge, String uf) {}
 
+    public record CepConsultaResponseDTO(
+            String cep,
+            boolean encontrado,
+            boolean servicoDisponivel,
+            boolean preenchimentoManualPermitido,
+            String logradouro,
+            String complemento,
+            String bairro,
+            String municipioNome,
+            String uf,
+            String codigoIbge,
+            Long municipioId,
+            String mensagem) {}
+
+    public record PagamentoConfigResponseDTO(
+            boolean stripeConfigurado,
+            boolean simuladorHabilitado,
+            String stripePublishableKey) {}
+
+    public record CupomDTO(
+            @NotBlank String codigo,
+            String descricao,
+            @NotNull Integer tipoDescontoId,
+            @NotNull @Positive BigDecimal valorDesconto,
+            @NotNull BigDecimal valorMinimoPedido,
+            Integer limiteUsos,
+            @NotNull Instant validoDe,
+            @NotNull Instant validoAte,
+            @NotNull Boolean ativo,
+            Long versao) {}
+
+    public record CupomResponseDTO(
+            Long id,
+            String codigo,
+            String descricao,
+            EnumItemDTO tipoDesconto,
+            BigDecimal valorDesconto,
+            BigDecimal valorMinimoPedido,
+            Integer limiteUsos,
+            Integer quantidadeUsada,
+            Instant validoDe,
+            Instant validoAte,
+            boolean vigenteAgora,
+            Boolean ativo,
+            Long versao) {}
+
+    public record ValidarCredencialAdminDTO(@NotNull Integer statusValidacaoId) {}
+
+    public record PedidoUrgenteResumoDTO(
+            Long id,
+            String codigoPedido,
+            String clienteNome,
+            EnumItemDTO status,
+            BigDecimal total,
+            Instant prazoLimite48h,
+            boolean sla48hCritico,
+            Instant criadoEm) {}
+
+    public record AdminDashboardResumoResponseDTO(
+            long totalPedidos,
+            long pedidosAguardandoPagamento,
+            long pedidosEmCompliance,
+            long pedidosAguardandoCrafGt,
+            long pedidosSla48hCritico,
+            long pedidosEntregues,
+            BigDecimal receitaConfirmada,
+            long armasAtivas,
+            long exemplaresDisponiveisCofre,
+            long clientesCadastrados,
+            List<PedidoUrgenteResumoDTO> filaPrioritaria) {}
+
     public record TelefoneDTO(@NotBlank String ddd, @NotBlank String numero,
             @NotNull Integer tipoTelefoneId, @NotNull Boolean principal) {}
     public record TelefoneResponseDTO(Long id, String ddd, String numero,
@@ -43,7 +114,7 @@ public final class OperacoesDTOs {
     public record EnderecoDTO(
             @NotBlank String apelido, @NotBlank String destinatario, @NotBlank String cep,
             @NotBlank String logradouro, @NotBlank String numero, String complemento,
-            @NotBlank String bairro, @NotBlank String codigoIbge,
+            @NotBlank String bairro, String codigoIbge, String uf, String municipioNome,
             @NotNull Integer tipoEnderecoId, @NotNull Boolean possuiCofreHomologado,
             @NotNull Boolean principal) {}
 

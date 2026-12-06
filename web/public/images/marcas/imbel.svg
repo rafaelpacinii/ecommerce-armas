@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 48" role="img" aria-label="IMBEL">
+  <g transform="translate(8, 8)" fill="none">
+    <path d="M16 3L19.5 12H29L21.5 17.5L24.5 27L16 21L7.5 27L10.5 17.5L3 12H12.5Z" stroke="#1f3a2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <text x="40" y="18" fill="#1c1b19" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="16" font-weight="800" letter-spacing="2.5">IMBEL</text>
+    <text x="41" y="29" fill="#6b665e" font-family="Inter, sans-serif" font-size="8" font-weight="600" letter-spacing="2.2">ITAJUBÁ · 1975</text>
+  </g>
+</svg>

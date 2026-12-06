@@ -19,7 +19,15 @@ A stack opera integralmente sobre uma rede privada isolada (`internal_vps_net`),
    - Healthcheck ativo em `/q/health/ready` validando a conectividade real com o PostgreSQL.
 3. **`postgres` (PostgreSQL 16 Alpine):**
    - Sem exposição da porta `5432` no host; dados persistidos no volume nomeado `postgres_data`.
-   - Inicializado do zero pelas migrações Flyway (`V1` a `V4`), com healthcheck `pg_isready`.
+   - Inicializado do zero pelas migrações Flyway (`V1` a `V5`), com healthcheck `pg_isready`.
+4. **`minio` + `minio-init` (Object Storage S3/R2-compatível):**
+   - Simula localmente Cloudflare R2 / DigitalOcean Spaces / AWS S3 via AWS SDK `S3Client` (`pathStyleAccessEnabled=true`).
+   - Isolado na rede interna `db_private_net` (sem expor portas `9000` nem `9001` no host), persistindo objetos no volume nomeado `minio_data`.
+   - O container one-shot `minio-init` garante a criação idempotente do bucket privado `${R2_BUCKET:-ecommerce-armas-media}` na inicialização.
+5. **`keycloak` + `identity-db` (Keycloak 26 OAuth 2.0 / OIDC IAM):**
+   - Provedor de identidade isolado na rede interna `db_private_net` (zero chamadas diretas do Angular para o Keycloak).
+   - Realm `ecommerce-armas` importado automaticamente com os papéis `ADMINISTRADOR`, `ARMEIRO_COMPLIANCE` e `CLIENTE`, client confidencial `ecommerce-armas-backend` e resource server `ecommerce-armas-api`.
+   - Zero senhas ou hashes armazenados no PostgreSQL do e-commerce (`V6` remove `senha_hash`); sessão renovada e encerrada via cookie `HttpOnly` (`POST /api/auth/refresh` e `POST /api/auth/logout`).
 
 ---
 

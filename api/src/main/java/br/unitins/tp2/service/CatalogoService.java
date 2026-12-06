@@ -5,12 +5,15 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import br.unitins.tp2.dto.CatalogoDTOs.*;
+import br.unitins.tp2.dto.EnumItemDTO;
 import br.unitins.tp2.dto.OperacoesDTOs.*;
 import br.unitins.tp2.dto.PageResponse;
+import br.unitins.tp2.exception.ConflitoNegocioException;
 import br.unitins.tp2.exception.ResourceNotFoundException;
 import br.unitins.tp2.mapper.ResponseMappers;
 import br.unitins.tp2.model.*;
@@ -18,6 +21,7 @@ import br.unitins.tp2.repository.*;
 import io.quarkus.panache.common.Page;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 
 @ApplicationScoped
 public class CatalogoService {
@@ -28,6 +32,9 @@ public class CatalogoService {
     @Inject CalibreRepository calibreRepository;
     @Inject UnidadeRetiradaRepository unidadeRetiradaRepository;
     @Inject TransportadoraPceRepository transportadoraPceRepository;
+    @Inject AvaliacaoArmaRepository avaliacaoRepository;
+    @Inject PedidoRepository pedidoRepository;
+    @Inject AuthService authService;
 
     public PageResponse<ArmaResponseDTO> pesquisarCatalogo(
             String busca, Long marcaId, Long categoriaId, Long calibreId,
@@ -151,5 +158,115 @@ public class CatalogoService {
                 .toList();
 
         return new OpcoesLogisticaPceResponseDTO(sigla, lojasClubes, tecas, transportadoras);
+    }
+
+    public Map<String, List<EnumItemDTO>> obterDominios() {
+        Map<String, List<EnumItemDTO>> dominios = new LinkedHashMap<>();
+        dominios.put("especies", Arrays.stream(EspecieArma.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("classificacoesLegais", Arrays.stream(ClassificacaoLegalPce.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("regimesFuncionamento", Arrays.stream(RegimeFuncionamento.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("sistemasAcao", Arrays.stream(SistemaAcaoGatilho.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("tiposAlimentacao", Arrays.stream(TipoAlimentacao.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("tiposAlma", Arrays.stream(TipoAlmaCano.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("sentidosRaias", Arrays.stream(SentidoRaias.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("destrezas", Arrays.stream(DestrezaEmpunhadura.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("mecanismosSeguranca", Arrays.stream(MecanismoSeguranca.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("categoriasAdquirente", Arrays.stream(CategoriaAdquirente.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("portesArma", Arrays.stream(PorteArma.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("tiposIgnicao", Arrays.stream(TipoIgnicao.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("categoriasMaterial", Arrays.stream(CategoriaMaterial.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("tiposMira", Arrays.stream(TipoMira.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("statusExemplares", Arrays.stream(StatusExemplarArma.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("modalidadesEntrega", Arrays.stream(ModalidadeEntregaPce.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("modaisTransporte", Arrays.stream(ModalTransportePce.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("tiposUnidadeRetirada", Arrays.stream(TipoUnidadeRetirada.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("tiposEndereco", Arrays.stream(TipoEnderecoCliente.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("tiposTelefone", Arrays.stream(TipoTelefone.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("tiposCredencial", Arrays.stream(TipoCredencialHabilitacao.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("orgaosReguladores", Arrays.stream(OrgaoRegulador.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("tiposDocumentoLegal", Arrays.stream(TipoDocumentoLegal.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("statusValidacaoDocumento", Arrays.stream(StatusValidacaoDocumento.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("formasPagamento", Arrays.stream(FormaPagamento.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("statusPagamento", Arrays.stream(StatusPagamento.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("statusPedido", Arrays.stream(StatusPedido.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("fasesConformidade", Arrays.stream(FaseConformidadeLegal.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("tiposGuiaTransito", Arrays.stream(TipoGuiaTransito.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        dominios.put("tiposDesconto", Arrays.stream(TipoDesconto.values()).map(e -> ResponseMappers.enumDto(e.getId(), e.name(), e.getLabel())).toList());
+        return dominios;
+    }
+
+    public AvaliacoesArmaResumoResponseDTO listarAvaliacoesArma(Long armaId) {
+        armaRepository.findByIdOptional(armaId)
+                .filter(a -> Boolean.TRUE.equals(a.getAtivo()))
+                .orElseThrow(() -> new ResourceNotFoundException("Arma não encontrada no catálogo público."));
+        List<AvaliacaoArma> lista = avaliacaoRepository
+                .find("arma.id = ?1 AND visivel = true ORDER BY id DESC", armaId)
+                .list();
+        double media = lista.isEmpty() ? 0.0
+                : Math.round(lista.stream().mapToInt(AvaliacaoArma::getNota).average().orElse(0.0) * 10.0) / 10.0;
+        List<AvaliacaoArmaResponseDTO> dtos = lista.stream()
+                .map(av -> new AvaliacaoArmaResponseDTO(
+                        av.getId(), av.getArma().getId(), av.getPedido().getId(),
+                        av.getCliente().getNomeCompleto(), av.getNota(), av.getTitulo(),
+                        av.getComentario(), av.getDataCadastro()))
+                .toList();
+        return new AvaliacoesArmaResumoResponseDTO(armaId, media, lista.size(), dtos);
+    }
+
+    @Transactional
+    public AvaliacaoArmaResponseDTO criarAvaliacaoArma(Long armaId, CriarAvaliacaoArmaDTO dto) {
+        Cliente cliente = authService.obterClienteAutenticado();
+        Arma arma = armaRepository.findByIdOptional(armaId)
+                .filter(a -> Boolean.TRUE.equals(a.getAtivo()))
+                .orElseThrow(() -> new ResourceNotFoundException("Arma não encontrada."));
+
+        Pedido pedido = null;
+        if (dto.pedidoId() != null) {
+            pedido = pedidoRepository.find("id = ?1 AND cliente.id = ?2", dto.pedidoId(), cliente.getId())
+                    .firstResultOptional()
+                    .orElseThrow(() -> new ResourceNotFoundException("Pedido informado não encontrado para o cliente."));
+            boolean contemArma = pedido.getItens().stream().anyMatch(i -> i.getArma().getId().equals(armaId));
+            if (!contemArma) {
+                throw new ConflitoNegocioException("O pedido informado não contém a arma selecionada.");
+            }
+        } else {
+            List<Pedido> pedidosCliente = pedidoRepository.find("cliente.id = ?1 ORDER BY id DESC", cliente.getId()).list();
+            for (Pedido p : pedidosCliente) {
+                if (p.getStatus() == StatusPedido.CANCELADO
+                        || p.getStatus() == StatusPedido.EXPIRADO
+                        || p.getStatus() == StatusPedido.REEMBOLSADO
+                        || p.getStatus() == StatusPedido.AGUARDANDO_PAGAMENTO) {
+                    continue;
+                }
+                if (p.getItens().stream().anyMatch(i -> i.getArma().getId().equals(armaId))) {
+                    pedido = p;
+                    break;
+                }
+            }
+            if (pedido == null) {
+                throw new ConflitoNegocioException(
+                        "Apenas adquirentes com compra verificada desta arma podem publicar uma avaliação.");
+            }
+        }
+
+        if (avaliacaoRepository.find("arma.id = ?1 AND cliente.id = ?2 AND pedido.id = ?3",
+                armaId, cliente.getId(), pedido.getId()).firstResultOptional().isPresent()) {
+            throw new ConflitoNegocioException("Você já publicou uma avaliação para esta arma neste pedido.");
+        }
+
+        AvaliacaoArma av = new AvaliacaoArma();
+        av.setArma(arma);
+        av.setCliente(cliente);
+        av.setPedido(pedido);
+        av.setNota(dto.nota());
+        av.setTitulo(dto.titulo() == null ? null : dto.titulo().strip());
+        av.setComentario(dto.comentario().strip());
+        av.setVisivel(true);
+        avaliacaoRepository.persist(av);
+
+        return new AvaliacaoArmaResponseDTO(
+                av.getId(), arma.getId(), pedido.getId(),
+                cliente.getNomeCompleto(), av.getNota(), av.getTitulo(),
+                av.getComentario(), av.getDataCadastro());
     }
 }

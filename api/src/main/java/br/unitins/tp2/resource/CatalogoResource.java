@@ -1,15 +1,24 @@
 package br.unitins.tp2.resource;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 import br.unitins.tp2.dto.CatalogoDTOs.ArmaResponseDTO;
+import br.unitins.tp2.dto.CatalogoDTOs.CriarAvaliacaoArmaDTO;
+import br.unitins.tp2.dto.OperacoesDTOs.PagamentoConfigResponseDTO;
 import br.unitins.tp2.dto.PageResponse;
 import br.unitins.tp2.service.CatalogoService;
 import br.unitins.tp2.service.ClientePortalService;
+import br.unitins.tp2.service.StripePagamentoGateway;
+import br.unitins.tp2.service.ViaCepService;
 import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 @Path("/")
 @Produces(MediaType.APPLICATION_JSON)
@@ -18,6 +27,14 @@ public class CatalogoResource {
 
     @Inject CatalogoService catalogoService;
     @Inject ClientePortalService localidadeService;
+    @Inject ViaCepService viaCepService;
+    @Inject StripePagamentoGateway stripeGateway;
+
+    @ConfigProperty(name = "pagamentos.simulacao.habilitada", defaultValue = "false")
+    boolean simuladorHabilitado;
+
+    @ConfigProperty(name = "stripe.publishable-key")
+    Optional<String> stripePublishableKey;
 
     @GET
     @Path("/catalogo/armas")
@@ -62,6 +79,42 @@ public class CatalogoResource {
     @Path("/catalogo/filtros")
     public Response facetas() {
         return Response.ok(catalogoService.obterFacetas()).build();
+    }
+
+    @GET
+    @Path("/catalogo/dominios")
+    public Response dominios() {
+        return Response.ok(catalogoService.obterDominios()).build();
+    }
+
+    @GET
+    @Path("/catalogo/armas/{id}/avaliacoes")
+    public Response listarAvaliacoes(@PathParam("id") Long id) {
+        return Response.ok(catalogoService.listarAvaliacoesArma(id)).build();
+    }
+
+    @POST
+    @Path("/catalogo/armas/{id}/avaliacoes")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @RolesAllowed({"CLIENTE", "ADMINISTRADOR"})
+    public Response criarAvaliacao(@PathParam("id") Long id, @NotNull @Valid CriarAvaliacaoArmaDTO dto) {
+        return Response.status(Response.Status.CREATED)
+                .entity(catalogoService.criarAvaliacaoArma(id, dto))
+                .build();
+    }
+
+    @GET
+    @Path("/pagamentos/config")
+    public Response configuracaoPagamento() {
+        String pk = stripePublishableKey.map(String::strip).filter(s -> !s.isBlank()).orElse("");
+        return Response.ok(new PagamentoConfigResponseDTO(
+                stripeGateway.estaConfigurado(), simuladorHabilitado, pk)).build();
+    }
+
+    @GET
+    @Path("/localidades/cep/{cep}")
+    public Response consultarCep(@PathParam("cep") String cep) {
+        return Response.ok(viaCepService.consultarCep(cep)).build();
     }
 
     @GET

@@ -60,3 +60,14 @@ Authoritative integration guide enabling the **Frontend (Angular 22)** agent/dev
 ## 3. Canonical TypeScript Interfaces
 
 Ready-to-import TypeScript models matching all DTOs and enum IDs are pre-generated in `web/src/app/models/api.models.ts`. Errors always follow RFC 7807 `application/problem+json` (`{ title, status, detail, errors: [{ field, message }] }`).
+
+## Phase 3 & IAM Additions (Keycloak OIDC, ViaCEP, MinIO S3, Reviews & Admin KPIs)
+
+- **Backend-Mediated Keycloak OAuth 2.0 / OIDC:** Angular never calls Keycloak directly and never stores tokens in `localStorage`. `AuthService` keeps `accessToken` strictly in memory while Quarkus manages the `HttpOnly` refresh cookie (`armas_refresh`) across `POST /auth/login`, `POST /auth/cadastro`, `POST /auth/refresh`, `GET /auth/me`, `PUT /auth/alterar-senha`, and `POST /auth/logout` (revoking the Keycloak session). Migration `V6` drops `usuario.senha_hash` so zero passwords exist in PostgreSQL.
+- **ViaCEP with Manual Fallback (`@PermitAll`):** `GET /localidades/cep/{cep}` returns `CepConsultaResponseDTO`. If ViaCEP is unreachable or the CEP is not found, the API returns `200 OK` with `encontrado: false`, `servicoDisponivel: false|true`, `preenchimentoManualPermitido: true`, and `POST/PUT /clientes/me/enderecos` accepts either `codigoIbge` OR manual `{ uf, municipioNome }`.
+- **Domains & Payment Config (`@PermitAll`):** `GET /catalogo/dominios` (all domain Enums as `{id, nome, label}` maps) and `GET /pagamentos/config` (`{ stripeConfigurado, simuladorHabilitado, stripePublishableKey }`).
+- **Verified Reviews:** `GET /catalogo/armas/{id}/avaliacoes` (`@PermitAll`) and `POST /catalogo/armas/{id}/avaliacoes` (`CLIENTE`/`ADMINISTRADOR`).
+- **Customer Lists:** `GET /clientes/me/credenciais` and `GET /clientes/me/enderecos`.
+- **Private Compliance File Download (MinIO S3/R2):** `GET /pedidos/{pedidoId}/documentos/{docId}/arquivo` (`@Authenticated`, owner or `ADMINISTRADOR`/`ARMEIRO_COMPLIANCE` only).
+- **Admin Additions:** `GET /admin/dashboard/resumo`, `GET /admin/armas/{id}`, logical `DELETE` on 3NF admin resources, full CRUD `/admin/cupons`, and `PATCH /admin/clientes/{clienteId}/credenciais/{credId}/validacao`.
+- **Demo CAC Account (Migration `V5`):** `cliente.cac@ecommerce-armas.local` / `Cliente@Armas2026!` (approved CR + DSA safe-storage address in Palmas/TO).
