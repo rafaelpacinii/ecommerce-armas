@@ -45,6 +45,18 @@ export class AuthService {
     }
   }
 
+  etapa(email: string) {
+    return firstValueFrom(this.http.post<{convite: boolean}>(this.config.buildApiUrl('/auth/etapa'), {email}));
+  }
+
+  emitirConvite(email: string) {
+    return firstValueFrom(this.http.post<{codigo: string}>(this.config.buildApiUrl('/auth/convites'), {email}));
+  }
+
+  ativarConvite(dados: {email: string; codigo: string; senha: string; nomeCompleto: string; cpf: string; dataNascimento: string}) {
+    return firstValueFrom(this.http.post<void>(this.config.buildApiUrl('/auth/convites/ativar'), dados));
+  }
+
   async login(dto: LoginDTO): Promise<SessaoResponseDTO> {
     const sessao = await firstValueFrom(
       this.http.post<SessaoResponseDTO>(this.config.buildApiUrl('/auth/login'), dto, {

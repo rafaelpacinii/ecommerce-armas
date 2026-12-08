@@ -66,8 +66,26 @@ class DominioPedidoPagamentoStorageTest {
         byte[] validPng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00};
         var salvoPng = storage.salvarArquivoValidado("armas", "foto.png", validPng);
         assertEquals("image/png", salvoPng.mimeType());
+        assertThrows(ValidationException.class,
+                () -> storage.salvarArquivoValidado("documentos", "parcial.png", validPng));
+        var pixels = new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        for (String tipo : java.util.List.of("png", "jpeg")) {
+            var imagem = new java.io.ByteArrayOutputStream();
+            assertTrue(javax.imageio.ImageIO.write(pixels, tipo, imagem));
+            assertEquals("image/" + tipo, storage.salvarArquivoValidado("documentos", "demo", imagem.toByteArray()).mimeType());
+            byte[] incompleta = java.util.Arrays.copyOf(imagem.toByteArray(), imagem.size() - 2);
+            assertThrows(ValidationException.class, () -> storage.salvarArquivoValidado("documentos", "demo", incompleta));
+        }
 
-        byte[] validPdf = "%PDF-1.7 documento craf".getBytes(StandardCharsets.UTF_8);
+        byte[] validPdf;
+        try (var doc = new org.apache.pdfbox.pdmodel.PDDocument();
+             var out = new java.io.ByteArrayOutputStream()) {
+            doc.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+            doc.save(out);
+            validPdf = out.toByteArray();
+        }
+        assertThrows(ValidationException.class, () -> storage.salvarArquivoValidado("documentos", "truncado.pdf",
+                "%PDF-1.7".getBytes(StandardCharsets.US_ASCII)));
         var salvoPdf = storage.salvarArquivoValidado("documentos", "craf.pdf", validPdf);
         assertEquals("application/pdf", salvoPdf.mimeType());
 

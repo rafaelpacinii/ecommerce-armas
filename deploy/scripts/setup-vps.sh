@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
 # Idempotent bootstrap for local VPS simulation: generates .env, MinIO/Keycloak secrets and Keycloak realm import.
 set -eu
+umask 077
 
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 SECRETS_DIR="$ROOT_DIR/.secrets"
@@ -96,10 +97,5 @@ else
   echo "[setup-vps] Reconciled .env with PostgreSQL, MinIO S3, and Keycloak OIDC settings."
 fi
 
-# Render Keycloak realm import JSON with the active KEYCLOAK_CLIENT_SECRET
-ACTIVE_KC_SECRET=$(grep -E '^KEYCLOAK_CLIENT_SECRET=' "$ENV_FILE" | head -n 1 | cut -d= -f2-)
-sed "s|__KEYCLOAK_CLIENT_SECRET__|$ACTIVE_KC_SECRET|g" "$REALM_TEMPLATE" \
-  > "$REALM_IMPORT_DIR/ecommerce-armas-realm.json"
-chmod 644 "$REALM_IMPORT_DIR/ecommerce-armas-realm.json"
-
+python3 "$ROOT_DIR/deploy/scripts/render-realm.py" "$ROOT_DIR"
 echo "[setup-vps] Ready. Start the stack with: docker compose up -d --build"

@@ -1,0 +1,109 @@
+package br.unitins.tp2.service;
+
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.time.LocalDate;
+import java.util.HexFormat;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import br.unitins.tp2.dto.AuthDTOs.AtivarConviteDTO;
+import br.unitins.tp2.exception.ConflitoNegocioException;
+import br.unitins.tp2.model.*;
+import br.unitins.tp2.repository.*;
+import br.unitins.tp2.validation.ValidadorDocumentoLegal;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
+import jakarta.transaction.Transactional;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+@ApplicationScoped
+public class ConviteAdministradorService {
+    private static final SecureRandom RANDOM = new SecureRandom();
+    @Inject EntityManager em;
+    @Inject AuthService auth;
+    @Inject UsuarioRepository usuarios;
+    @Inject AdministradorRepository administradores;
+    @Inject KeycloakIdentityService identity;
+    @Inject ValidadorDocumentoLegal validador;
+    @ConfigProperty(name="keycloak.client-secret") java.util.Optional<String> segredo;
+
+    private String hash(String email, String codigo) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(segredo.orElseThrow().getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return HexFormat.of().formatHex(mac.doFinal((email + "|" + codigo).getBytes(StandardCharsets.UTF_8)));
+        } catch (GeneralSecurityException ex) {
+            throw new IllegalStateException("Falha ao proteger convite.", ex);
+        }
+    }
+
+    @Transactional
+    public String emitir(String endereco) {
+        Administrador emissor = auth.obterAdministradorAutenticado();
+        String email = endereco.strip().toLowerCase(Locale.ROOT);
+        if (usuarios.findByEmailNormalizado(email).isPresent())
+            throw new ConflitoNegocioException("Já existe uma conta para este e-mail.");
+        String codigo = String.format(Locale.ROOT, "%06d", RANDOM.nextInt(1_000_000));
+        em.createNativeQuery("""
+            INSERT INTO convite_administrador(email,codigo_hash,expira_em,tentativas,emissor_id)
+            VALUES (:email,:hash,now()+interval '15 minutes',5,:emissor)
+            ON CONFLICT(email) DO UPDATE SET codigo_hash=excluded.codigo_hash, expira_em=excluded.expira_em,
+                tentativas=5, emissor_id=excluded.emissor_id
+            """).setParameter("email",email).setParameter("hash",hash(email,codigo))
+                .setParameter("emissor",emissor.getId()).executeUpdate();
+        return codigo;
+    }
+
+    public boolean pendente(String endereco) {
+        return !em.createNativeQuery("""
+                SELECT 1 FROM convite_administrador WHERE email=:email AND expira_em>now() AND tentativas>0
+                  AND NOT EXISTS (SELECT 1 FROM usuario WHERE lower(email_login)=:email)
+                """).setParameter("email",endereco.strip().toLowerCase(Locale.ROOT)).getResultList().isEmpty();
+    }
+
+    @Transactional
+    public boolean ativar(AtivarConviteDTO dto) {
+        String email = dto.email().strip().toLowerCase(Locale.ROOT);
+        var rows = em.createNativeQuery("""
+                SELECT codigo_hash FROM convite_administrador
+                WHERE email=:email AND expira_em>now() AND tentativas>0 FOR UPDATE
+                """).setParameter("email",email).getResultList();
+        if (rows.isEmpty() || usuarios.findByEmailNormalizado(email).isPresent()) return false;
+        if (!MessageDigest.isEqual(hash(email,dto.codigo()).getBytes(StandardCharsets.US_ASCII),
+                rows.get(0).toString().getBytes(StandardCharsets.US_ASCII))) {
+            em.createNativeQuery("UPDATE convite_administrador SET tentativas=tentativas-1 WHERE email=:email")
+                    .setParameter("email",email).executeUpdate();
+            return false;
+        }
+        Administrador admin = new Administrador();
+        admin.setNomeCompleto(dto.nomeCompleto().strip());
+        admin.setCpf(validador.normalizarEValidarCpf(dto.cpf()));
+        admin.setDataNascimento(dto.dataNascimento());
+        admin.setDataAdmissao(LocalDate.now());
+        admin.setAlcadaEstornoFinanceiro(false);
+        admin.setMatriculaInterna("ADM-" + UUID.randomUUID().toString().substring(0,18));
+        administradores.persist(admin);
+        Usuario u = new Usuario();
+        u.setPessoa(admin);
+        u.setEmailLogin(email);
+        u.setEmailVerificado(false);
+        u.setPerfis(Set.of(PerfilUsuario.ADMINISTRADOR));
+        usuarios.persistAndFlush(u);
+        em.createNativeQuery("DELETE FROM convite_administrador WHERE email=:email").setParameter("email",email).executeUpdate();
+        String sub = identity.criarUsuario(admin.getNomeCompleto(),email,dto.senha(),"ADMINISTRADOR");
+        try {
+            u.setIdentidadeSubject(sub);
+            usuarios.flush();
+        } catch (RuntimeException ex) {
+            identity.removerUsuario(sub);
+            throw ex;
+        }
+        return true;
+    }
+}

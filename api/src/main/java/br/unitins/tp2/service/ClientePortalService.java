@@ -57,6 +57,11 @@ public class ClientePortalService {
     @Transactional
     public ClienteResponseDTO atualizarMeuPerfil(ClientePerfilDTO dto) {
         Cliente cliente = authService.obterClienteAutenticado();
+        if (!java.util.Objects.equals(cliente.getDataNascimento(), dto.dataNascimento())
+                || cliente.getCategoriaAdquirente() != CategoriaAdquirente.valueOf(dto.categoriaAdquirenteId())
+                || !cliente.getNomeCompleto().equals(dto.nomeCompleto().strip())) {
+            cliente.getCredenciais().forEach(c -> c.setStatusValidacao(StatusValidacaoDocumento.EM_ANALISE));
+        }
         cliente.setNomeCompleto(dto.nomeCompleto().strip());
         cliente.setRgNumero(dto.rgNumero());
         cliente.setRgOrgaoExpedidor(dto.rgOrgaoExpedidor());
@@ -116,7 +121,7 @@ public class ClientePortalService {
         cred.setDataValidade(dto.dataValidade());
         cred.setPossuiDeclaracaoSegurancaAcervo(dto.possuiDeclaracaoSegurancaAcervo());
         cred.setPrincipal(Boolean.TRUE.equals(dto.principal()) || cliente.getCredenciais().isEmpty());
-        cred.setStatusValidacao(StatusValidacaoDocumento.APROVADO);
+        cred.setStatusValidacao(StatusValidacaoDocumento.EM_ANALISE);
         credencialRepository.persist(cred);
         cliente.getCredenciais().add(cred);
         return ResponseMappers.toCredencial(cred);

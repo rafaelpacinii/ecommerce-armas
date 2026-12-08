@@ -18,6 +18,7 @@ Authoritative integration guide enabling the **Frontend (Angular 22)** agent/dev
 ## 2. REST Endpoints Summary
 
 ### 2.1 Auth & Account (`/auth`)
+- `POST /auth/etapa` accepts an email and returns whether an active staff invitation exists. Administrators issue codes through `POST /auth/convites`. Recipients choose a password through `POST /auth/convites/ativar`.
 - `POST /auth/login` — `{ email, senha }` → `200 SessaoResponseDTO`
 - `POST /auth/cadastro` — `{ nomeCompleto, cpf, dataNascimento, email, senha, categoriaAdquirenteId, ddd, telefone }` → `201 SessaoResponseDTO`
 - `GET /auth/me` — `[Authenticated]` → `200 UsuarioLogadoResponseDTO`
@@ -40,7 +41,7 @@ Authoritative integration guide enabling the **Frontend (Angular 22)** agent/dev
 - `POST /pedidos` — transactional checkout (`chaveCheckout`, `enderecoId`, `modalidadeEntregaId`, `unidadeRetiradaId`, `transportadoraPceId`, `codigoCupom`, `declaracaoTermosLegaisAceita`, `itens[{armaId, quantidade, precoEsperado}]`) → `201 PedidoResponseDTO`
 - `GET /pedidos/me` & `GET /pedidos/me/{id}`
 - `POST /pedidos/{id}/cancelamento` — while `AGUARDANDO_PAGAMENTO`
-- `POST /pedidos/{id}/pagamentos/stripe` — `{ chaveIdempotencia, formaPagamentoId, simularAprovacaoImediata }` → `201 PagamentoResponseDTO` (includes `stripeClientSecret` when Stripe Test Mode key is configured, or processes via simulator in dev/test)
+- `POST /pedidos/{id}/pagamentos/stripe` — `{ chaveIdempotencia, formaPagamentoId, simularAprovacaoImediata }` → `201 PagamentoResponseDTO` (use the sandbox test card and set `simularAprovacaoImediata` to false. The payment stays pending until a signed test webhook arrives.)
 - `POST /pedidos/{id}/conformidade/documentos` — submit Stage 1 (`AUTORIZACAO_AQUISICAO`, `CREDENCIAL_CR_OU_FUNCIONAL`, `DOCUMENTO_IDENTIDADE_OFICIAL`) or Stage 2 (`CERTIFICADO_REGISTRO_CRAF`, `GUIA_TRAFEGO_TRANSITO`) metadata + optional file upload URL from `POST /arquivos/upload/{destino}`!
 
 ### 2.4 Admin & Armorer Compliance Portal (`@RolesAllowed({"ADMINISTRADOR", "ARMEIRO_COMPLIANCE"})`)
@@ -68,6 +69,6 @@ Ready-to-import TypeScript models matching all DTOs and enum IDs are pre-generat
 - **Domains & Payment Config (`@PermitAll`):** `GET /catalogo/dominios` (all domain Enums as `{id, nome, label}` maps) and `GET /pagamentos/config` (`{ stripeConfigurado, simuladorHabilitado, stripePublishableKey }`).
 - **Verified Reviews:** `GET /catalogo/armas/{id}/avaliacoes` (`@PermitAll`) and `POST /catalogo/armas/{id}/avaliacoes` (`CLIENTE`/`ADMINISTRADOR`).
 - **Customer Lists:** `GET /clientes/me/credenciais` and `GET /clientes/me/enderecos`.
-- **Private Compliance File Download (MinIO S3/R2):** `GET /pedidos/{pedidoId}/documentos/{docId}/arquivo` (`@Authenticated`, owner or `ADMINISTRADOR`/`ARMEIRO_COMPLIANCE` only).
+- **Private document retrieval from the upload volume:** `GET /pedidos/{pedidoId}/documentos/{docId}/arquivo` (`@Authenticated`, owner or `ADMINISTRADOR`/`ARMEIRO_COMPLIANCE` only).
 - **Admin Additions:** `GET /admin/dashboard/resumo`, `GET /admin/armas/{id}`, logical `DELETE` on 3NF admin resources, full CRUD `/admin/cupons`, and `PATCH /admin/clientes/{clienteId}/credenciais/{credId}/validacao`.
-- **Demo CAC Account (Migration `V5`):** `cliente.cac@ecommerce-armas.local` / `Cliente@Armas2026!` (approved CR + DSA safe-storage address in Palmas/TO).
+• Administrator enrollment and academic Stripe configuration follow [the deployment guide](DEPLOY_VPS_LOCAL.md).

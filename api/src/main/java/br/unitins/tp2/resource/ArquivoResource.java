@@ -24,14 +24,14 @@ public class ArquivoResource {
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     @Produces(MediaType.APPLICATION_JSON)
     @Authenticated
-    public Response upload(@PathParam("destino") String destino, @RestForm("arquivo") FileUpload arquivo) {
+    public Response upload(@PathParam("destino") String destino, @QueryParam("pedidoId") Long pedidoId, @RestForm("arquivo") FileUpload arquivo) {
         if (arquivo == null || arquivo.uploadedFile() == null) {
             throw new ValidationException("arquivo", "Selecione um arquivo para envio.");
         }
         try {
             byte[] bytes = Files.readAllBytes(arquivo.uploadedFile());
             return Response.status(Response.Status.CREATED)
-                    .entity(storageService.salvarArquivoValidado(destino, arquivo.fileName(), bytes))
+                    .entity(storageService.receber(destino, pedidoId, arquivo.fileName(), bytes))
                     .build();
         } catch (IOException e) {
             throw new IllegalStateException("Erro ao ler arquivo temporário enviado.", e);

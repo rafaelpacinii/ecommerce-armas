@@ -25,7 +25,6 @@ import br.unitins.tp2.repository.*;
 import br.unitins.tp2.validation.ValidadorDocumentoLegal;
 import com.stripe.model.Event;
 import com.stripe.model.PaymentIntent;
-import com.stripe.model.StripeObject;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -57,8 +56,7 @@ public class PedidoComplianceService {
     @ConfigProperty(name = "pedidos.prazo-pagamento-minutos", defaultValue = "30")
     long prazoPagamentoMinutos;
 
-    @ConfigProperty(name = "pagamentos.simulacao.habilitada", defaultValue = "true")
-    boolean simulacaoHabilitada;
+
 
     public RevisaoCheckoutResponseDTO revisarCheckout(RevisaoCheckoutDTO dto) {
         Cliente cliente = authService.obterClienteAutenticado();
@@ -271,22 +269,19 @@ public class PedidoComplianceService {
         }
 
         FormaPagamento forma = FormaPagamento.valueOf(dto.formaPagamentoId());
-        boolean usarStripeReal = stripeGateway.estaConfigurado() && !Boolean.TRUE.equals(dto.simularAprovacaoImediata());
-        if (!usarStripeReal && !simulacaoHabilitada) {
-            throw new ConflitoNegocioException("Gateway Stripe não configurado e simulador desabilitado em produção.");
+        if (forma != FormaPagamento.CARTAO_CREDITO || Boolean.TRUE.equals(dto.simularAprovacaoImediata())) {
+            throw new ConflitoNegocioException("A apresentação utiliza cartão de teste da Stripe.");
         }
-
-        Pagamento pg = usarStripeReal
-                ? stripeGateway.criarIntencaoPagamento(pedido, forma, dto.chaveIdempotencia(), false)
-                : simuladorGateway.criarIntencaoPagamento(pedido, forma, dto.chaveIdempotencia(),
-                        Boolean.TRUE.equals(dto.simularAprovacaoImediata()));
-
+        Pagamento existente = pedido.getPagamentos().stream()
+                .filter(p -> p.getProvedor() == ProvedorPagamento.STRIPE && p.getStatus() == StatusPagamento.PENDENTE)
+                .findFirst().orElse(null);
+        if (existente != null) {
+            return ResponseMappers.toPedido(pedido).pagamentos().stream()
+                    .filter(item -> item.id().equals(existente.getId())).findFirst().orElseThrow();
+        }
+        Pagamento pg = stripeGateway.criarIntencaoPagamento(pedido, forma, dto.chaveIdempotencia(), false);
         pagamentoRepository.persist(pg);
         pedido.getPagamentos().add(pg);
-
-        if (pg.getStatus() == StatusPagamento.APROVADO) {
-            confirmarPedidoPago(pedido, "Pagamento confirmado via simulador homologado.");
-        }
 
         pagamentoRepository.flush();
         return ResponseMappers.toPedido(pedido).pagamentos().stream()
@@ -312,21 +307,35 @@ public class PedidoComplianceService {
         log.setRecebidoEm(Instant.now());
         log.setStatusProcessamento(StatusProcessamentoWebhook.PROCESSADO);
 
-        Optional<StripeObject> objOpt = event.getDataObjectDeserializer().getObject();
-        if (objOpt.isPresent() && objOpt.get() instanceof PaymentIntent pi) {
-            pagamentoRepository.find("stripePaymentIntentId = ?1", pi.getId()).firstResultOptional().ifPresent(pg -> {
-                log.setPagamento(pg);
-                Pedido pedido = pedidoRepository.lockById(pg.getPedido().getId()).orElseThrow();
-                if ("payment_intent.succeeded".equals(event.getType()) && pg.getStatus() != StatusPagamento.APROVADO) {
+        if (!Boolean.FALSE.equals(event.getLivemode())) {
+            throw new ConflitoNegocioException("A aplicação aceita somente eventos de teste.");
+        }
+        boolean sucesso = "payment_intent.succeeded".equals(event.getType());
+        if (sucesso || "payment_intent.payment_failed".equals(event.getType())) {
+            PaymentIntent pi = event.getDataObjectDeserializer().getObject()
+                    .filter(PaymentIntent.class::isInstance).map(PaymentIntent.class::cast)
+                    .orElseThrow(() -> new ConflitoNegocioException("Evento pendente de reconciliação."));
+            Pagamento pg = pagamentoRepository.find("stripePaymentIntentId = ?1", pi.getId()).firstResultOptional()
+                    .orElseThrow(() -> new ConflitoNegocioException("Pagamento ainda não disponível para reconciliação."));
+            Pedido pedido = pedidoRepository.lockById(pg.getPedido().getId()).orElseThrow();
+            pagamentoRepository.getEntityManager().refresh(pg);
+            log.setPagamento(pg);
+            if (sucesso && pg.getStatus() != StatusPagamento.APROVADO) {
+                if (pedido.getStatus() != StatusPedido.AGUARDANDO_PAGAMENTO
+                        || pg.getStatus() == StatusPagamento.CANCELADO || pg.getStatus() == StatusPagamento.ESTORNADO
+                        || pedido.getExpiraPagamentoEm().isBefore(Instant.now())
+                        || !pg.getMoeda().equalsIgnoreCase(pi.getCurrency())
+                        || !java.util.Objects.equals(pg.getValorCentavos(), pi.getAmountReceived())) {
+                    log.setStatusProcessamento(StatusProcessamentoWebhook.AGUARDANDO_RECONCILIACAO);
+                } else {
                     pg.setStatus(StatusPagamento.APROVADO);
                     pg.setProcessadoEm(Instant.now());
                     pg.setStripeChargeId(pi.getLatestCharge());
-                    confirmarPedidoPago(pedido, "Pagamento liquidado via webhook oficial Stripe.");
-                } else if ("payment_intent.payment_failed".equals(event.getType()) && pg.getStatus() == StatusPagamento.PENDENTE) {
-                    pg.setStatus(StatusPagamento.RECUSADO);
-                    pg.setProcessadoEm(Instant.now());
+                    confirmarPedidoPago(pedido, "Pagamento fictício confirmado pela sandbox Stripe.");
                 }
-            });
+            } else if (!sucesso && pg.getStatus() == StatusPagamento.PENDENTE) {
+                pg.setStatus(StatusPagamento.RECUSADO);
+            }
         }
         log.setProcessadoEm(Instant.now());
         webhookRepository.persist(log);
@@ -366,7 +375,7 @@ public class PedidoComplianceService {
         doc.setUfEmissora(dto.ufEmissora());
         doc.setDataEmissao(dto.dataEmissao());
         doc.setDataValidade(dto.dataValidade());
-        doc.setArquivoUrl(dto.arquivoUrl());
+        doc.setArquivoUrl(armazenamentoArquivoService.confirmarVinculo(pedidoId, dto.arquivoUrl()));
         doc.setNomeArquivo(dto.nomeArquivo());
         doc.setMimeType(dto.mimeType());
         doc.setSubmetidoEm(Instant.now());
@@ -409,6 +418,8 @@ public class PedidoComplianceService {
         }
 
         if (Boolean.TRUE.equals(dto.aprovado())) {
+            armazenamentoArquivoService.confirmarVinculo(pedidoId, doc.getArquivoUrl());
+            validador.validarFormatoEVigencia(doc, LocalDate.now());
             doc.setStatusValidacao(StatusValidacaoDocumento.APROVADO);
             doc.setMotivoRejeicao(null);
             if (doc.getTipoDocumento() == TipoDocumentoLegal.AUTORIZACAO_AQUISICAO) {
@@ -445,7 +456,8 @@ public class PedidoComplianceService {
 
         boolean possuiAutorizacaoAprovada = pedido.getConformidade().getDocumentos().stream()
                 .anyMatch(d -> d.getTipoDocumento() == TipoDocumentoLegal.AUTORIZACAO_AQUISICAO
-                        && d.getStatusValidacao() == StatusValidacaoDocumento.APROVADO);
+                        && d.getStatusValidacao() == StatusValidacaoDocumento.APROVADO
+                        && armazenamentoArquivoService.pertenceAoPedido(pedidoId, d.getArquivoUrl()));
         if (!possuiAutorizacaoAprovada) {
             throw new ConflitoNegocioException("Não é permitido emitir NF-e nem alocar nº de série antes da aprovação da Autorização de Aquisição.");
         }
@@ -523,10 +535,6 @@ public class PedidoComplianceService {
         }
 
         String numGuia = validador.validarFormatoGuiaTrafego(dto.numeroGuia(), dto.validaDe(), dto.validaAte(), LocalDate.now());
-        String series = pedido.getItens().stream()
-                .flatMap(i -> i.getExemplaresAlocados().stream())
-                .map(AlocacaoExemplarPedido::getNumeroSerieSnapshot)
-                .collect(Collectors.joining(", "));
 
         GuiaTrafegoLogistica gt = new GuiaTrafegoLogistica();
         gt.setPedido(pedido);
@@ -536,20 +544,18 @@ public class PedidoComplianceService {
         gt.setCodigoVerificacao(dto.codigoVerificacao().strip());
         gt.setOrigemTrajeto(dto.origemTrajeto().strip());
         gt.setDestinoAcervo(dto.destinoAcervo().strip());
-        gt.setNumerosSerieAcobertados(series);
+        gt.setNumerosSerieAcobertados("");
         gt.setValidaDe(dto.validaDe());
         gt.setValidaAte(dto.validaAte());
         gt.setArmaDesmuniciadaConfirmada(true);
-        gt.setArquivoGuiaUrl(dto.arquivoGuiaUrl());
-        if (admin != null) {
-            gt.setConferidaPorAdmin(admin);
-            gt.setConferidaEm(Instant.now());
+        if (dto.arquivoGuiaUrl() != null && !dto.arquivoGuiaUrl().isBlank()) {
+            gt.setArquivoGuiaUrl(armazenamentoArquivoService.confirmarVinculo(pedidoId, dto.arquivoGuiaUrl()));
         }
         guiaRepository.persist(gt);
         pedido.getGuiasTrafego().add(gt);
 
         registrarEvento(pedido, admin, pedido.getStatus(), "Guia de Tráfego vinculada",
-                "GT " + numGuia + " cobrindo série(s): " + series);
+                "Guia acadêmica " + numGuia + " aguardando conferência.");
         return ResponseMappers.toPedido(pedido);
     }
 
@@ -566,30 +572,40 @@ public class PedidoComplianceService {
             throw new ConflitoNegocioException("Nota Fiscal obrigatória ausente.");
         }
 
+        LocalDate hoje = LocalDate.now();
         boolean crafAprovado = pedido.getConformidade().getDocumentos().stream()
                 .anyMatch(d -> d.getTipoDocumento() == TipoDocumentoLegal.CERTIFICADO_REGISTRO_CRAF
-                        && d.getStatusValidacao() == StatusValidacaoDocumento.APROVADO);
-        if (!crafAprovado) {
-            throw new ConflitoNegocioException("O CRAF emitido em nome do adquirente ainda não foi aprovado (BR-CMP-01).");
-        }
-        LocalDate hoje = LocalDate.now();
-        boolean gtVigente = pedido.getGuiasTrafego().stream()
-                .anyMatch(g -> !g.getValidaAte().isBefore(hoje) && Boolean.TRUE.equals(g.getArmaDesmuniciadaConfirmada()));
-        if (!gtVigente) {
-            throw new ConflitoNegocioException("Nenhuma Guia de Tráfego (GT) vigente encontrada para acobertar o trânsito da arma.");
-        }
-
+                        && d.getStatusValidacao() == StatusValidacaoDocumento.APROVADO
+                        && d.getDataValidade() != null && !d.getDataValidade().isBefore(hoje)
+                        && armazenamentoArquivoService.pertenceAoPedido(pedidoId, d.getArquivoUrl()));
+        if (!crafAprovado) throw new ConflitoNegocioException("CRAF acadêmico vigente e revisado obrigatório.");
+        var guia = pedido.getGuiasTrafego().stream().filter(g -> g.getId().equals(dto.guiaId())
+                && !g.getValidaDe().isAfter(hoje) && !g.getValidaAte().isBefore(hoje)
+                && Boolean.TRUE.equals(g.getArmaDesmuniciadaConfirmada())).findFirst()
+                .orElseThrow(() -> new ConflitoNegocioException("Selecione uma guia vigente."));
+        var documentoGuia = pedido.getConformidade().getDocumentos().stream()
+                .filter(d -> d.getTipoDocumento() == TipoDocumentoLegal.GUIA_TRAFEGO_TRANSITO
+                        && d.getStatusValidacao() == StatusValidacaoDocumento.APROVADO
+                        && guia.getNumeroGuia().equals(d.getNumeroDocumento())
+                        && guia.getOrgaoEmissor() == d.getOrgaoEmissor()
+                        && guia.getValidaAte().equals(d.getDataValidade())
+                        && armazenamentoArquivoService.pertenceAoPedido(pedidoId, d.getArquivoUrl()))
+                .findFirst().orElseThrow(() -> new ConflitoNegocioException(
+                        "Anexe e confira a guia fictícia correspondente no dossiê."));
+        var series = pedido.getItens().stream().flatMap(item -> item.getExemplaresAlocados().stream())
+                .map(AlocacaoExemplarPedido::getNumeroSerieSnapshot).collect(Collectors.toSet());
+        var informadas = dto.seriesConferidas().stream().map(String::strip).collect(Collectors.toSet());
+        if (series.isEmpty() || !series.equals(informadas))
+            throw new ConflitoNegocioException("As séries da guia acadêmica divergem da alocação.");
         if (pedido.getTransportadoraPce() != null && pedido.getTransportadoraPce().getValidadeCrExercito().isBefore(hoje)) {
             throw new ConflitoNegocioException("O CR do Exército da transportadora selecionada está vencido.");
         }
 
         Instant agora = Instant.now();
-        pedido.getGuiasTrafego().forEach(g -> {
-            if (g.getConferidaEm() == null) {
-                g.setConferidaPorAdmin(admin);
-                g.setConferidaEm(agora);
-            }
-        });
+        guia.setConferidaPorAdmin(admin);
+        guia.setConferidaEm(agora);
+        guia.setArquivoGuiaUrl(documentoGuia.getArquivoUrl());
+        guia.setNumerosSerieAcobertados(String.join(", ", dto.seriesConferidas()));
         pedido.getConformidade().setFaseAtual(FaseConformidadeLegal.LIBERADO_PARA_EXPEDICAO_RETIRADA);
         pedido.getConformidade().setAprovadoEntregaEm(agora);
         pedido.setLiberadoLogisticaEm(agora);
@@ -642,7 +658,7 @@ public class PedidoComplianceService {
         return ResponseMappers.toPedido(pedido);
     }
 
-    @Transactional
+    @Transactional(dontRollbackOn = StripePagamentoGateway.EstornoSemConfirmacaoException.class)
     public PedidoResponseDTO estornarPedidoAdmin(Long pedidoId, EstornarPedidoDTO dto) {
         Administrador admin = authService.obterAdministradorAutenticado();
         if (!Boolean.TRUE.equals(admin.getAlcadaEstornoFinanceiro())) {
@@ -657,6 +673,9 @@ public class PedidoComplianceService {
             throw new ConflitoNegocioException("Pedido já finalizado em estado terminal.");
         }
 
+        if (pedido.getPagamentos().stream().noneMatch(pg -> pg.getStatus() == StatusPagamento.APROVADO)) {
+            throw new ConflitoNegocioException("Pedido sem liquidação para estornar.");
+        }
         for (Pagamento pg : pedido.getPagamentos()) {
             if (pg.getStatus() == StatusPagamento.APROVADO) {
                 if (pg.getProvedor() == ProvedorPagamento.STRIPE) {
@@ -670,7 +689,9 @@ public class PedidoComplianceService {
             }
         }
 
-        restaurarEstoqueESeriesUmaVez(pedido);
+        if (pedido.getNotaFiscal() == null && pedido.getEntregueEm() == null) {
+            restaurarEstoqueESeriesUmaVez(pedido);
+        }
         pedido.setStatus(StatusPedido.REEMBOLSADO);
         pedido.setEstornadoEm(Instant.now());
         pedido.setMotivoCancelamentoEstorno(dto.motivo().strip());
@@ -907,7 +928,7 @@ public class PedidoComplianceService {
                         && pedidoId.equals(d.getProcessoConformidade().getPedido().getId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Documento de compliance não encontrado para este pedido."));
 
-        return armazenamentoArquivoService.carregarDocumentoPrivadoPorUrlOuChave(doc.getArquivoUrl());
+        return armazenamentoArquivoService.carregarDocumentoPrivadoPorUrlOuChave(armazenamentoArquivoService.confirmarVinculo(pedidoId,doc.getArquivoUrl()));
     }
 
     public AdminDashboardResumoResponseDTO obterResumoDashboardAdmin() {

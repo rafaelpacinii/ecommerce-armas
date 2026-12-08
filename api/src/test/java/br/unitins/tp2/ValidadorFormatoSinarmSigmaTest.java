@@ -86,6 +86,13 @@ class ValidadorFormatoSinarmSigmaTest {
         Cliente policial22 = new Cliente();
         policial22.setDataNascimento(hoje.minusYears(22));
         policial22.setCategoriaAdquirente(CategoriaAdquirente.AGENTE_SEGURANCA_PUBLICA);
+        assertThrows(ConflitoNegocioException.class, () -> validador.validarElegibilidadeCompraArma(policial22, restrita, hoje));
+        CredencialHabilitacao cred = new CredencialHabilitacao();
+        cred.setStatusValidacao(StatusValidacaoDocumento.APROVADO);
+        cred.setTipoCredencial(TipoCredencialHabilitacao.FUNCIONAL_POLICIAL);
+        cred.setDataEmissao(hoje);
+        cred.setDataValidade(hoje.plusDays(1));
+        policial22.getCredenciais().add(cred);
         assertDoesNotThrow(() -> validador.validarElegibilidadeCompraArma(policial22, restrita, hoje));
     }
 }

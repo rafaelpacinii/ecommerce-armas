@@ -201,6 +201,12 @@ import { ORGAO_REGULADOR, PedidoResponseDTO } from '../../../models/api.models';
               }
 
               <form class="form-grid-2 mt-20 pt-16 border-top" (ngSubmit)="liberarLogistica(p.id)">
+                <label>Guia acadêmica conferida <select name="guiaId" [(ngModel)]="logForm.guiaId" required>
+                  @for (g of p.guiasTrafego; track g.id) { <option [ngValue]="g.id">{{ g.numeroGuia }}</option> }
+                </select></label>
+                <label>Séries da guia fictícia (separadas por vírgula)
+                  <input name="series" [(ngModel)]="logForm.series" required>
+                </label>
                 <div class="ed-field">
                   <label>Código de Rastreio PCE (se transportadora)</label>
                   <input
@@ -446,6 +452,7 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
   };
 
   protected logForm = {
+    guiaId: 0, series: '',
     codigoRastreio: '',
     observacao: 'Conferência documental e lacre PCE validados pelo armeiro.',
   };
@@ -518,6 +525,8 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
   protected async liberarLogistica(pedidoId: number): Promise<void> {
     await this.executar(async () => {
       const atualizado = await this.adminApi.liberarLogistica(pedidoId, {
+        guiaId: this.logForm.guiaId,
+        seriesConferidas: this.logForm.series.split(",").map(s => s.trim()),
         codigoRastreio: this.logForm.codigoRastreio.trim() || null,
         observacao: this.logForm.observacao.trim() || null,
       });
@@ -539,7 +548,7 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
       const atualizado = await this.adminApi.estornarPedido(pedidoId, this.motivoEstorno.trim());
       this.pedido.set(atualizado);
       this.motivoEstorno = '';
-      this.sucesso.set('Pedido estornado e exemplar devolvido ao cofre.');
+      this.sucesso.set('Estorno registrado. A custódia de exemplares faturados foi preservada.');
     });
   }
 

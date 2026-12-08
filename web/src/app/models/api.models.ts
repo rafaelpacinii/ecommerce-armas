@@ -70,11 +70,9 @@ export const TIPO_DOCUMENTO_COMPLIANCE = {
   COMPROVANTE_RESIDENCIA_FIXA: 2,
   CREDENCIAL_CR_OU_FUNCIONAL: 3,
   AUTORIZACAO_AQUISICAO_PCE: 4,
-  CERTIDAO_ANTECEDENTES_CONSOLIDADA: 5,
-  LAUDO_PSICOLOGICO_E_TIRO: 6,
-  CERTIFICADO_REGISTRO_CRAF: 7,
-  GUIA_TRAFEGO_TRANSITO: 8,
-  TERMO_RESPONSABILIDADE_GUARDA_SEGURA: 9,
+  CERTIFICADO_REGISTRO_CRAF: 5,
+  GUIA_TRAFEGO_TRANSITO: 6,
+  TERMO_RETIRADA_ASSINADO: 7,
 } as const;
 
 export const ORGAO_REGULADOR = {
@@ -563,8 +561,6 @@ export interface CriarAvaliacaoArmaDTO {
 export interface AvaliacaoArmaResponseDTO {
   id: number;
   armaId: number;
-  pedidoId: number;
-  autorNome: string;
   nota: number;
   titulo: string | null;
   comentario: string;

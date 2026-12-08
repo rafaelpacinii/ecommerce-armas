@@ -16,7 +16,10 @@
   "ssoSessionIdleTimeout": 28800,
   "ssoSessionMaxLifespan": 86400,
   "internationalizationEnabled": true,
-  "supportedLocales": ["pt-BR", "en"],
+  "supportedLocales": [
+    "pt-BR",
+    "en"
+  ],
   "defaultLocale": "pt-BR",
   "defaultRole": {
     "name": "default-roles-ecommerce-armas",
@@ -41,9 +44,14 @@
         "name": "default-roles-ecommerce-armas",
         "composite": true,
         "composites": {
-          "realm": ["CLIENTE"],
+          "realm": [
+            "CLIENTE"
+          ],
           "client": {
-            "account": ["view-profile", "manage-account"]
+            "account": [
+              "view-profile",
+              "manage-account"
+            ]
           }
         }
       }
@@ -72,7 +80,14 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": true,
-      "defaultClientScopes": ["basic", "acr", "roles", "profile", "email"],
+      "optionalClientScopes": ["kc-admin-api"],
+      "defaultClientScopes": [
+        "basic",
+        "acr",
+        "roles",
+        "profile",
+        "email"
+      ],
       "protocolMappers": [
         {
           "name": "ecommerce-armas-api-audience",
@@ -103,37 +118,22 @@
       }
     },
     {
-      "id": "00000000-0000-4000-8000-000000000001",
-      "username": "admin@ecommerce-armas.local",
-      "email": "admin@ecommerce-armas.local",
+      "id": "00000000-0000-4000-8000-000000000003",
+      "username": "__ADMIN_EMAIL__",
+      "email": "__ADMIN_EMAIL__",
       "firstName": "Administrador",
       "lastName": "Armeiro Chefe",
       "enabled": true,
-      "emailVerified": true,
+      "emailVerified": false,
       "requiredActions": [],
-      "realmRoles": ["ADMINISTRADOR", "ARMEIRO_COMPLIANCE"],
+      "realmRoles": [
+        "ADMINISTRADOR",
+        "ARMEIRO_COMPLIANCE"
+      ],
       "credentials": [
         {
           "type": "password",
-          "value": "Admin@Armas2026!",
-          "temporary": false
-        }
-      ]
-    },
-    {
-      "id": "00000000-0000-4000-8000-000000000002",
-      "username": "cliente.cac@ecommerce-armas.local",
-      "email": "cliente.cac@ecommerce-armas.local",
-      "firstName": "Carlos Eduardo",
-      "lastName": "Nogueira",
-      "enabled": true,
-      "emailVerified": true,
-      "requiredActions": [],
-      "realmRoles": ["CLIENTE"],
-      "credentials": [
-        {
-          "type": "password",
-          "value": "Cliente@Armas2026!",
+          "value": "__ADMIN_PASSWORD__",
           "temporary": false
         }
       ]

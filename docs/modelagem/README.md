@@ -2,6 +2,8 @@
 
 Canonical UML 2.5 and PostgreSQL 3NF modeling suite for `ecommerce-armas`, aligned with [Authoritative Business Rules (`docs/BUSINESS_RULES.md`)](../BUSINESS_RULES.md) and Unitins Requirements Engineering guidelines.
 
+V7 adds `convite_administrador` (email, issuing administrator, keyed code digest, expiry and remaining attempts) and `anexo_privado` (storage reference, order and uploader). The original diagrams describe the V1–V4 schema. [Migration](../../api/src/main/resources/db/migration/V7__identity_enrollment_and_private_uploads.sql)
+
 ## 1. PlantUML Sources & Rendered PNGs
 
 - **Master 3NF Class Diagram (34 classes/interfaces + 36 Enums + all 6 UML relationships):** [diagrama-de-classes.puml](diagrama-de-classes.puml) (`diagrama-de-classes.png`)

@@ -77,7 +77,7 @@ import {
             <!-- ETAPA 1: Documentos Pré-NF -->
             <section class="ed-card">
               <span class="ed-eyebrow">Etapa 1 · Documentação Pré-Faturamento</span>
-              <h2>Documentos de Conformidade (MinIO S3 Privado)</h2>
+              <h2>Documentos da demonstração</h2>
 
               @if (p.conformidade?.documentos?.length) {
                 <div class="doc-list mt-12">
@@ -116,7 +116,7 @@ import {
 
               @if (p.status.id >= 2 && p.status.id <= 4) {
                 <form class="upload-form mt-20" (ngSubmit)="submeterDocumento(p.id)">
-                  <h3>Anexar Novo Documento Legal (PDF, PNG ou JPG)</h3>
+                  <h3>Anexar documento fictício</h3>
                   <div class="form-grid-2">
                     <div class="ed-field">
                       <label>Tipo de Documento</label>
@@ -136,6 +136,7 @@ import {
                         <option [ngValue]="TIPO_DOC.CERTIFICADO_REGISTRO_CRAF">
                           CRAF — Certificado de Registro de Arma (Etapa 2)
                         </option>
+                        <option [ngValue]="TIPO_DOC.GUIA_TRAFEGO_TRANSITO">Guia fictícia (Etapa 2)</option>
                       </select>
                     </div>
                     <div class="ed-field">
@@ -169,20 +170,21 @@ import {
                     </div>
                   </div>
                   <div class="ed-field mt-12">
-                    <label>Arquivo Digitalizado (PDF, PNG, JPG ou WEBP — máx. 8 MB) *</label>
+                    <label>Validade <input type="date" name="validade" [(ngModel)]="docForm.dataValidade" required></label>
+                    <label>Arquivo fictício (PDF, PNG ou JPEG — máx. 8 MiB) *</label>
                     <input
                       type="file"
                       class="ed-input"
-                      accept=".pdf,.png,.jpg,.jpeg,.webp"
-                      (change)="selecionarArquivoDoc($event)"
+                      accept=".pdf,.png,.jpg,.jpeg"
+                      required (change)="selecionarArquivoDoc($event)"
                     />
                   </div>
                   <button
                     type="submit"
                     class="ed-btn ed-btn-primary ed-btn-sm mt-12"
-                    [disabled]="enviandoDoc()"
+                    [disabled]="enviandoDoc() || !arquivoSelecionado"
                   >
-                    {{ enviandoDoc() ? 'Enviando ao MinIO S3...' : 'Enviar Documento ao Armeiro' }}
+                    {{ enviandoDoc() ? 'Enviando…' : 'Enviar documento para conferência' }}
                   </button>
                 </form>
               }
@@ -611,12 +613,13 @@ export class PedidoDossiePageComponent implements OnInit {
   protected readonly erro = signal<string | null>(null);
   protected readonly sucesso = signal<string | null>(null);
 
-  private arquivoSelecionado: File | null = null;
+  protected arquivoSelecionado: File | null = null;
 
   protected docForm = {
     tipoDocumentoId: TIPO_DOCUMENTO_COMPLIANCE.AUTORIZACAO_AQUISICAO_PCE as number,
     orgaoEmissorId: ORGAO_REGULADOR.SINARM_CAC_PF as number,
     numeroDocumento: '',
+    dataValidade: '',
     dataEmissao: new Date().toISOString().slice(0, 10),
   };
 
@@ -656,7 +659,7 @@ export class PedidoDossiePageComponent implements OnInit {
       let nomeArquivo: string | null = null;
       let mimeType: string | null = null;
       if (this.arquivoSelecionado) {
-        const up = await this.pedidoApi.uploadArquivo('documentos', this.arquivoSelecionado);
+        const up = await this.pedidoApi.uploadArquivo('documentos', this.arquivoSelecionado, pedidoId);
         arquivoUrl = up.url;
         nomeArquivo = up.nomeOriginal;
         mimeType = up.mimeType;
@@ -666,6 +669,7 @@ export class PedidoDossiePageComponent implements OnInit {
         numeroDocumento: this.docForm.numeroDocumento,
         orgaoEmissorId: this.docForm.orgaoEmissorId,
         dataEmissao: this.docForm.dataEmissao,
+        dataValidade: this.docForm.dataValidade,
         arquivoUrl,
         nomeArquivo,
         mimeType,

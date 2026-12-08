@@ -23,6 +23,27 @@ public class AuthResource {
     @Inject
     AuthService authService;
 
+    @Inject br.unitins.tp2.service.ConviteAdministradorService convites;
+
+    @POST @Path("/etapa") @PermitAll
+    public Response etapa(@Valid @NotNull EmailDTO dto) {
+        return Response.ok(java.util.Map.of("convite", convites.pendente(dto.email())))
+                .header(HttpHeaders.CACHE_CONTROL, "no-store").build();
+    }
+
+    @POST @Path("/convites") @RolesAllowed("ADMINISTRADOR")
+    public Response emitir(@Valid @NotNull ConvidarDTO dto) {
+        return Response.ok(java.util.Map.of("codigo", convites.emitir(dto.email())))
+                .header(HttpHeaders.CACHE_CONTROL, "no-store").build();
+    }
+
+    @POST @Path("/convites/ativar") @PermitAll
+    public Response ativar(@Valid @NotNull AtivarConviteDTO dto) {
+        if (!convites.ativar(dto)) throw new br.unitins.tp2.exception.AutenticacaoException(
+                401,"Acesso negado","Dados de acesso inválidos.");
+        return Response.noContent().build();
+    }
+
     @ConfigProperty(name = "auth.cookie.secure", defaultValue = "false")
     boolean cookieSecure;
 

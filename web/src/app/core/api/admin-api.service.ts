@@ -51,6 +51,8 @@ export interface FaturarAlocarSerieAdminPayload {
 }
 
 export interface LiberarLogisticaAdminPayload {
+  guiaId: number;
+  seriesConferidas: string[];
   codigoRastreio?: string | null;
   observacao?: string | null;
 }

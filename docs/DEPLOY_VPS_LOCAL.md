@@ -14,13 +14,12 @@ A stack opera integralmente sobre uma rede privada isolada (`internal_vps_net`),
    - Encaminha `/api/*` internamente para `http://api:8080/` propagando `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` e `X-Forwarded-Prefix`.
 2. **`api` (Quarkus 3.40 Multi-Stage Non-Root Runtime):**
    - Compilado em imagem Maven/JDK e executado em imagem runtime enxuta como **usuário não-root (`UID 185`)**, sem porta exposta no host.
-   - Assina e valida tokens JWT assimétricos **RSA 2048 PKCS#8** montados somente-leitura via **Docker Secrets** (`/run/secrets/jwt_private_key` e `/run/secrets/jwt_public_key`).
    - Persiste uploads validados (imagens de armas e PDFs de compliance SINARM/SIGMA) no volume nomeado `uploads_data` (`/var/lib/ecommerce-armas/uploads`).
    - Healthcheck ativo em `/q/health/ready` validando a conectividade real com o PostgreSQL.
 3. **`postgres` (PostgreSQL 16 Alpine):**
    - Sem exposição da porta `5432` no host; dados persistidos no volume nomeado `postgres_data`.
-   - Inicializado do zero pelas migrações Flyway (`V1` a `V5`), com healthcheck `pg_isready`.
-4. **`minio` + `minio-init` (Object Storage S3/R2-compatível):**
+   - Inicializado do zero pelas migrações Flyway (`V1` a `V7`), com healthcheck `pg_isready`.
+4. **`minio` + `minio-init` (PGSTY SILO, S3-compatible storage):**
    - Simula localmente Cloudflare R2 / DigitalOcean Spaces / AWS S3 via AWS SDK `S3Client` (`pathStyleAccessEnabled=true`).
    - Isolado na rede interna `db_private_net` (sem expor portas `9000` nem `9001` no host), persistindo objetos no volume nomeado `minio_data`.
    - O container one-shot `minio-init` garante a criação idempotente do bucket privado `${R2_BUCKET:-ecommerce-armas-media}` na inicialização.
@@ -33,10 +32,10 @@ A stack opera integralmente sobre uma rede privada isolada (`internal_vps_net`),
 
 ## 2. Pré-requisitos e Subida Inicial (Bootstrap)
 
-Certifique-se de ter **Docker Engine + Docker Compose v2** e **OpenSSL** instalados.
+Certifique-se de ter **Docker Engine + Docker Compose v2** e **OpenSSL** e **Python 3** instalados.
 
 ```bash
-# 1. Gerar .env com senhas aleatórias fortes e par de chaves RSA 2048 PKCS#8 (.secrets/)
+# 1. Generate private configuration and enroll the first administrator
 sh deploy/scripts/setup-vps.sh
 
 # 2. Validar a configuração final do Docker Compose
@@ -53,19 +52,13 @@ docker compose ps
 
 ---
 
-## 3. Credenciais do Usuário Administrador Inicial (Bootstrap)
+## 3. Initial administrator and staff invitations
 
-Na primeira subida em banco limpo, a migração idempotente `V4__seed_admin_e_dados_iniciais.sql` cadastra automaticamente o administrador/armeiro inicial utilizando o algoritmo `PBKDF2WithHmacSHA256` (`600.000` iterações):
+On a fresh installation run `sh deploy/scripts/setup-vps.sh` in a terminal. Enter the first administrator's email and a password of 12–128 characters. For unattended setup, supply `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` through the installer environment or private deployment configuration. Protect the generated realm import as a secret. Later setup runs preserve enrollment. Keycloak imports a realm only on its first start.
 
-- **Login (E-mail):** `admin@ecommerce-armas.local`
-- **Senha Inicial:** `Admin@Armas2026!`
-- **Perfis Atribuídos:** `ADMINISTRADOR (1)` e `ARMEIRO_COMPLIANCE (2)`
-- **Flag de Segurança:** `troca_senha_obrigatoria = true`
+Sign in with that email and password. In the administrative dashboard, enter the next administrator's email and pass the displayed six-digit code to that person privately. The recipient enters their email on the login screen, then the code, a permanent password and fictitious profile data. An invitation expires after 15 minutes or five unsuccessful attempts. Reissuing it replaces the previous code.
 
-> **IMPORTANTE — Troca de Senha no Primeiro Acesso:**
-> Imediatamente após autenticar em `POST /api/auth/login`, altere a senha padrão chamando `PUT /api/auth/alterar-senha` (ou pela tela de perfil administrativo), o que grava um novo hash PBKDF2 exclusivo e desmarca `troca_senha_obrigatoria`.
-
----
+For an existing realm take a complete backup before the V7 upgrade. Disable both former public demo identities in Keycloak, revoke their sessions and remove the master-admin credentials from the API environment. Assign the optional `kc-admin-api` scope to the confidential backend client. Provision a fresh staff identity with the administrator role through the existing realm operator. Bind the verified new subject and normalized email to the bootstrap local user in a maintenance transaction. Match the intended person and require the previous subject in the update predicate. Confirm exactly one row changed and exercise staff login before reopening access. Realm import does not rotate an already-imported account. For a non-seed pre-V6 identity without a subject, verify the owner through the institution, provision the correct realm identity, bind its exact subject in the same controlled manner and enroll the user's new password through Keycloak. Keep the operator, timestamp and local identity ID in the recovery record.
 
 ## 4. Comandos Operacionais do Dia a Dia
 
@@ -108,11 +101,22 @@ gunzip -c backups/ecommerce_armas_YYYYMMDD_HHMMSS.sql.gz | \
 
 ---
 
-## 6. Checklist para Deploy em VPS Linux na Nuvem com HTTPS (Produção Real)
+## 6. Coordinated recovery for the local stack
 
-1. Provisionar servidor Ubuntu/Debian LTS com firewall UFW liberando apenas `22/tcp` (SSH com chave), `80/tcp` e `443/tcp`.
-2. Executar `sh deploy/scripts/setup-vps.sh` diretamente na VPS (nunca copiar chaves `.secrets/` de máquinas de desenvolvimento).
-3. Preencher em `.env` as chaves `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` do ambiente desejado e `PUBLIC_ORIGIN=https://seudominio.com.br`.
-4. Configurar certificado TLS Let's Encrypt (Certbot ou Caddy/Nginx TLS `443`) terminando HTTPS com `Strict-Transport-Security` (HSTS) e redirecionamento `301` de HTTP para HTTPS.
-5. Realizar login imediato com `admin@ecommerce-armas.local` e rotacionar a senha inicial.
-6. Agendar `deploy/scripts/backup-db.sh` no `cron` diário com cópia criptografada para bucket externo offsite.
+Keep the deployment configuration, OIDC client secret, storage credentials and realm bootstrap materials in a separate protected secret backup. Protect and encrypt snapshots containing personal data. Before an upgrade, stop writes with `docker compose stop web api keycloak minio` while both PostgreSQL services are running. Run `sh deploy/scripts/backup-stack.sh`, then restart the source stack. The script publishes both PostgreSQL custom dumps, the complete local MinIO volume, the upload volume and checksums together. With an external S3/R2 endpoint, arrange an immutable provider snapshot at the same maintenance boundary and keep its recovery identifier with the database dumps. The local full-backup command refuses that configuration.
+
+Restore a trusted snapshot into a **fresh recovery project** with the matching configuration, image versions and a free HTTP port. Use the same project name for every command in this block. Start only the databases before restoring.
+
+```sh
+export COMPOSE_PROJECT_NAME=armas-recovery
+docker compose create
+docker compose up -d --wait postgres identity-db
+sh deploy/scripts/restore-stack.sh /path/to/trusted/stack-snapshot
+docker compose up -d --wait
+```
+
+After restoration verify a non-seed staff or customer login and retrieve a known fictitious attachment as its owner. Check that another user is denied. If a component restore fails, keep the partial recovery project offline and retry in a fresh project. V7 quarantines historical document references of unknown provenance. Have the owner resubmit their files and a reviewer check them again. Retain the historical objects for reconciliation.
+
+## 7. Academic Stripe payments
+
+Supply a sandbox secret key and the matching webhook signing secret as `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` through the private configuration. In a local presentation, forward sandbox PaymentIntent events using `stripe listen --events payment_intent.succeeded,payment_intent.payment_failed --forward-to http://localhost/api/webhooks/stripe` (use the configured HTTP port). For this listener use its displayed signing secret. Configure snapshot events with the API version supported by the bundled Stripe SDK (`2026-11-18.endive`). The client requests a fictitious card operation. Only a signed test settlement with the expected amount and currency advances the record. Live credentials and live events are rejected. A closed order with a late settlement requires reconciliation.

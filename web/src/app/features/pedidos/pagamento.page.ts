@@ -7,7 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import QRCode from 'qrcode';
 import { PedidoApiService } from '../../core/api/pedido-api.service';
 import {
   badgeClasseStatusPedido,
@@ -64,78 +63,20 @@ import {
                 </a>
               </div>
             } @else {
-              <h2 class="mt-20">Escolha a Forma de Pagamento</h2>
-              <div class="method-grid">
-                <button
-                  type="button"
-                  class="method-card"
-                  [class.method-active]="formaId() === FORMA.PIX"
-                  (click)="selecionarForma(FORMA.PIX)"
-                >
-                  <span class="material-icons">qr_code_2</span>
-                  <strong>PIX Instantâneo</strong>
-                  <small>QR Code gerado na hora</small>
-                </button>
-                <button
-                  type="button"
-                  class="method-card"
-                  [class.method-active]="formaId() === FORMA.CARTAO_CREDITO"
-                  (click)="selecionarForma(FORMA.CARTAO_CREDITO)"
-                >
-                  <span class="material-icons">credit_card</span>
-                  <strong>Cartão de Crédito</strong>
-                  <small>Stripe / Simulador</small>
-                </button>
-                <button
-                  type="button"
-                  class="method-card"
-                  [class.method-active]="formaId() === FORMA.BOLETO"
-                  (click)="selecionarForma(FORMA.BOLETO)"
-                >
-                  <span class="material-icons">receipt_long</span>
-                  <strong>Boleto Bancário</strong>
-                  <small>Compensação registrada</small>
-                </button>
-              </div>
-
-              @if (formaId() === FORMA.PIX && pixQrDataUrl()) {
-                <div class="pix-box mt-20">
-                  <img [src]="pixQrDataUrl()" alt="QR Code PIX" width="180" height="180" />
-                  <div>
-                    <strong>QR Code PIX de Demonstração</strong>
-                    <p>
-                      Escaneie com seu aplicativo bancário ou clique em confirmar pagamento abaixo
-                      para simular a liquidação imediata e liberar a Etapa 1 do Dossiê Legal.
-                    </p>
-                    <code class="pix-code">{{ pixPayload() }}</code>
-                  </div>
-                </div>
-              }
-
-              @if (configPag(); as cfg) {
-                <div class="ed-alert ed-alert-info mt-20">
-                  @if (cfg.stripeConfigurado) {
-                    <strong>Stripe Test Mode ativo:</strong> intenção de pagamento protegida por
-                    chave idempotente e webhook HMAC.
-                  } @else if (cfg.simuladorHabilitado) {
-                    <strong>Modo Simulador Acadêmico ativo:</strong> permite aprovar o pagamento
-                    imediatamente para demonstrar todo o rito SINARM/SIGMA, NF-e, CRAF e Guia de
-                    Tráfego.
-                  }
-                </div>
-              }
-
+              <h2>Pagamento acadêmico</h2>
+              <p>A sandbox da Stripe utiliza um cartão fictício. A confirmação aparece após o evento da Stripe.</p>
+              @if (!configPag()?.stripeConfigurado) { <p>Sandbox da Stripe indisponível.</p> }
               <div class="pay-actions mt-20">
                 <button
                   type="button"
                   class="ed-btn ed-btn-primary"
-                  [disabled]="processando()"
-                  (click)="processarPagamento(true)"
+                  [disabled]="processando() || !configPag()?.stripeConfigurado"
+                  (click)="processarPagamento()"
                 >
                   {{
                     processando()
                       ? 'Confirmando pagamento...'
-                      : 'Confirmar Pagamento (' + formatarBrl(p.total) + ')'
+                      : 'Simular pagamento (' + formatarBrl(p.total) + ')'
                   }}
                 </button>
                 <a [routerLink]="['/meus-pedidos', p.id]" class="ed-btn ed-btn-outline">
@@ -212,60 +153,6 @@ import {
       border-radius: var(--radius-pill);
       font-size: 13px;
     }
-    .method-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-top: 12px;
-    }
-    .method-card {
-      text-align: left;
-      padding: 16px;
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      background: var(--bg-canvas);
-      cursor: pointer;
-      font-family: inherit;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .method-card .material-icons {
-      color: var(--brand-forest);
-      margin-bottom: 4px;
-    }
-    .method-card small {
-      color: var(--ink-muted);
-      font-size: 12px;
-    }
-    .method-active {
-      border-color: var(--brand-forest);
-      background: var(--brand-forest-soft);
-    }
-    .pix-box {
-      display: flex;
-      gap: 18px;
-      align-items: center;
-      padding: 16px;
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      background: var(--bg-stone);
-    }
-    .pix-box img {
-      border-radius: var(--radius-xs);
-      background: #fff;
-      padding: 6px;
-    }
-    .pix-code {
-      display: block;
-      margin-top: 8px;
-      font-size: 11px;
-      word-break: break-all;
-      background: var(--bg-canvas);
-      padding: 8px;
-      border-radius: var(--radius-xs);
-      border: 1px solid var(--border-subtle);
-    }
     .pay-actions {
       display: flex;
       gap: 12px;
@@ -299,14 +186,10 @@ import {
     .mt-20 { margin-top: 20px; }
     .mb-20 { margin-bottom: 20px; }
     @media (max-width: 900px) {
-      .pay-grid,
-      .method-grid {
+      .pay-grid {
         grid-template-columns: 1fr;
       }
-      .pix-box {
-        flex-direction: column;
-        align-items: flex-start;
-      }
+
     }
   `,
 })
@@ -315,16 +198,12 @@ export class PagamentoPageComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly pedidoApi = inject(PedidoApiService);
 
-  protected readonly FORMA = FORMA_PAGAMENTO;
   protected readonly formatarBrl = formatarBrl;
   protected readonly badgeClasseStatusPedido = badgeClasseStatusPedido;
 
   protected readonly carregando = signal(true);
   protected readonly pedido = signal<PedidoResponseDTO | null>(null);
   protected readonly configPag = signal<PagamentoConfigResponseDTO | null>(null);
-  protected readonly formaId = signal<number>(FORMA_PAGAMENTO.PIX);
-  protected readonly pixQrDataUrl = signal<string | null>(null);
-  protected readonly pixPayload = signal<string>('');
   protected readonly tempoRestante = signal('--:--');
   protected readonly processando = signal(false);
   protected readonly erro = signal<string | null>(null);
@@ -346,7 +225,7 @@ export class PagamentoPageComponent implements OnInit, OnDestroy {
       this.pedido.set(p);
       this.configPag.set(cfg);
       this.iniciarContador(p.expiraPagamentoEm);
-      await this.gerarQrPix(p);
+
     } catch (e) {
       this.erro.set(extrairMensagemErro(e, 'Não foi possível carregar o pedido.'));
     } finally {
@@ -358,45 +237,23 @@ export class PagamentoPageComponent implements OnInit, OnDestroy {
     if (this.timerId) clearInterval(this.timerId);
   }
 
-  protected async selecionarForma(forma: number): Promise<void> {
-    this.formaId.set(forma);
-    const p = this.pedido();
-    if (forma === FORMA_PAGAMENTO.PIX && p && !this.pixQrDataUrl()) {
-      await this.gerarQrPix(p);
-    }
-  }
-
-  protected async processarPagamento(simularAprovacao: boolean): Promise<void> {
+  protected async processarPagamento(): Promise<void> {
     const p = this.pedido();
     if (!p) return;
     this.erro.set(null);
     this.processando.set(true);
     try {
-      const chave =
-        typeof crypto !== 'undefined' && crypto.randomUUID
-          ? crypto.randomUUID()
-          : '22222222-2222-4222-8222-222222222222';
+      const chave = p.chaveCheckout;
       await this.pedidoApi.iniciarPagamento(p.id, {
         chaveIdempotencia: chave,
-        formaPagamentoId: this.formaId(),
-        simularAprovacaoImediata: simularAprovacao,
+        formaPagamentoId: FORMA_PAGAMENTO.CARTAO_CREDITO,
+        simularAprovacaoImediata: false,
       });
       await this.router.navigate(['/meus-pedidos', p.id]);
     } catch (e) {
       this.erro.set(extrairMensagemErro(e, 'Falha ao processar o pagamento.'));
     } finally {
       this.processando.set(false);
-    }
-  }
-
-  private async gerarQrPix(p: PedidoResponseDTO): Promise<void> {
-    const payload = `00020126580014BR.GOV.BCB.PIX0136arsenal-legal-${p.codigoPedido}5204000053039865406${p.total.toFixed(2)}5802BR5913ARSENAL LEGAL6006PALMAS6304ABCD`;
-    this.pixPayload.set(payload);
-    try {
-      const url = await QRCode.toDataURL(payload, { width: 180, margin: 1 });
-      this.pixQrDataUrl.set(url);
-    } catch {
-      this.pixQrDataUrl.set(null);
     }
   }
 

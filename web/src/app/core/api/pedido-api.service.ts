@@ -110,13 +110,13 @@ export class PedidoApiService {
 
   uploadArquivo(
     destino: 'armas' | 'marcas' | 'documentos',
-    file: File,
+    file: File, pedidoId?: number,
   ): Promise<UploadArquivoPayloadResponse> {
     const formData = new FormData();
     formData.append('arquivo', file, file.name);
     return firstValueFrom(
       this.http.post<UploadArquivoPayloadResponse>(
-        this.config.buildApiUrl(`/arquivos/upload/${destino}`),
+        this.config.buildApiUrl(`/arquivos/upload/${destino}${pedidoId ? "?pedidoId=" + pedidoId : ""}`),
         formData,
       ),
     );

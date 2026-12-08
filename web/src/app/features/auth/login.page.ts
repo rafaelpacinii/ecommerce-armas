@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   inject,
-  isDevMode,
   signal,
 } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
@@ -24,27 +23,31 @@ import { extrairMensagemErro } from "../../core/utils/formatters";
       />
       <h1 id="login-title">Entrar na sua conta</h1>
       <p>Acesse o acompanhamento dos seus registros e os dados da sua conta.</p>
-      <form [formGroup]="form" (ngSubmit)="entrar()">
+      <form novalidate [formGroup]="form" (ngSubmit)="entrar()">
         <label class="ed-field"
           >E-mail
           <input
             class="ed-input"
+            [readOnly]="etapa() !== 'email'"
             type="email"
             formControlName="email"
             autocomplete="username"
             required
           />
         </label>
-        <label class="ed-field"
-          >Senha
-          <input
-            class="ed-input"
-            type="password"
-            formControlName="senha"
-            autocomplete="current-password"
-            required
-          />
-        </label>
+        @if (etapa() === 'convite') {
+          <label>Código de acesso <input class="ed-input" inputmode="numeric" maxlength="6" formControlName="codigo" autocomplete="one-time-code"></label>
+          <label>Nome completo <input class="ed-input" formControlName="nomeCompleto"></label>
+          <label>CPF fictício <input class="ed-input" formControlName="cpf"></label>
+          <label>Data de nascimento <input class="ed-input" type="date" formControlName="dataNascimento"></label>
+        }
+        @if (etapa() !== 'email') {
+          <label>{{ etapa() === 'convite' ? 'Crie sua senha (mínimo 12 caracteres)' : 'Senha' }}
+            <input class="ed-input" type="password" formControlName="senha"
+              [attr.autocomplete]="etapa() === 'convite' ? 'new-password' : 'current-password'">
+          </label>
+          <button type="button" [disabled]="enviando()" (click)="reiniciar()">Alterar e-mail</button>
+        }
         @if (erro()) {
           <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
         }
@@ -53,34 +56,10 @@ import { extrairMensagemErro } from "../../core/utils/formatters";
           type="submit"
           [disabled]="enviando()"
         >
-          {{ enviando() ? "Entrando…" : "Entrar" }}
+          {{ enviando() ? "Aguarde…" : etapa() === "email" ? "Continuar" : etapa() === "convite" ? "Ativar conta" : "Entrar" }}
         </button>
       </form>
       <p>Ainda não tem cadastro? <a routerLink="/cadastro">Criar conta</a></p>
-      @if (demonstracao) {
-        <aside
-          class="ed-card-stone"
-          aria-label="Contas de demonstração acadêmica"
-        >
-          <strong>Contas de demonstração acadêmica</strong>
-          <div class="demo">
-            <button
-              type="button"
-              class="ed-btn ed-btn-sm ed-btn-outline"
-              (click)="preencherEmail('cliente.cac@ecommerce-armas.local')"
-            >
-              Cliente CAC
-            </button>
-            <button
-              type="button"
-              class="ed-btn ed-btn-sm ed-btn-outline"
-              (click)="preencherEmail('admin@ecommerce-armas.local')"
-            >
-              Admin Armeiro
-            </button>
-          </div>
-        </aside>
-      }
     </section>
   `,
   styles: `
@@ -89,14 +68,9 @@ import { extrairMensagemErro } from "../../core/utils/formatters";
       width: min(100% - 2rem, 480px);
       margin: clamp(2rem, 7vw, 6rem) auto;
     }
-    form,
-    .demo {
+    form {
       display: grid;
       gap: 0.8rem;
-    }
-    .demo {
-      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
-      margin-top: 0.65rem;
     }
     a {
       text-decoration: underline;
@@ -112,34 +86,43 @@ export class LoginPageComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  readonly demonstracao = isDevMode();
+  readonly etapa = signal<"email" | "senha" | "convite">("email");
   readonly enviando = signal(false);
   readonly erro = signal("");
   readonly form = inject(FormBuilder).nonNullable.group({
     email: ["", [Validators.required, Validators.email]],
+    codigo: "", nomeCompleto: "", cpf: "", dataNascimento: "",
     senha: [
       "",
       [Validators.required, Validators.minLength(6), Validators.maxLength(128)],
     ],
   });
 
-  preencherEmail(email: string): void {
-    this.form.setValue({ email, senha: "" });
+  reiniciar(): void {
+    this.form.reset();
     this.erro.set("");
+    this.etapa.set("email");
   }
 
   async entrar(): Promise<void> {
     if (this.enviando()) return;
-    if (this.form.invalid) {
-      this.erro.set(
-        "Informe um e-mail válido e uma senha de pelo menos seis caracteres.",
-      );
-      return;
-    }
     this.enviando.set(true);
     this.erro.set("");
     try {
       const { email, senha } = this.form.getRawValue();
+      if (this.etapa() === "email") {
+        const convite = this.form.controls.email.valid && (await this.auth.etapa(email.trim())).convite;
+        this.etapa.set(convite ? "convite" : "senha");
+        return;
+      }
+      if (this.etapa() === "convite") {
+        await this.auth.ativarConvite(this.form.getRawValue());
+        this.etapa.set("senha");
+      }
+      if (!this.form.controls.email.valid || !this.form.controls.senha.valid) {
+        this.erro.set("Dados de acesso inválidos.");
+        return;
+      }
       const sessao = await this.auth.login({ email: email.trim(), senha });
       const retorno = this.route.snapshot.queryParamMap.get("returnUrl") ?? "";
       const caminho = retorno.split(/[?#]/, 1)[0];
@@ -155,7 +138,7 @@ export class LoginPageComponent {
               : "/minha-conta";
       await this.router.navigateByUrl(destino);
     } catch (erro) {
-      this.erro.set(extrairMensagemErro(erro, "Não foi possível entrar."));
+      this.erro.set(this.etapa() === "senha" ? "Dados de acesso inválidos." : extrairMensagemErro(erro, "Não foi possível entrar."));
     } finally {
       this.enviando.set(false);
     }

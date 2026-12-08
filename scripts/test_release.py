@@ -1,6 +1,9 @@
 """Regression checks for deterministic ecommerce-armas source delivery and VPS secret generation."""
 from datetime import date
 from pathlib import Path
+import json
+import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -115,32 +118,37 @@ class PackagingTests(unittest.TestCase):
 
 
 class VpsSetupScriptTests(unittest.TestCase):
-    def test_setup_vps_is_idempotent_and_generates_0600_env_plus_rsa_keys(self):
-        repo_root = Path(__file__).resolve().parents[1]
-        setup_script = repo_root / 'deploy/scripts/setup-vps.sh'
-        env_example = repo_root / '.env.example'
+    def test_setup_requires_installation_credentials_and_preserves_them(self):
+        source = Path(__file__).resolve().parents[1] / 'deploy'
         with tempfile.TemporaryDirectory() as temporary:
-            sandbox = Path(temporary)
-            (sandbox / 'deploy/scripts').mkdir(parents=True)
-            target_script = sandbox / 'deploy/scripts/setup-vps.sh'
-            target_script.write_bytes(setup_script.read_bytes())
-            (sandbox / '.env.example').write_bytes(env_example.read_bytes())
+            root = Path(temporary)
+            shutil.copytree(source, root / 'deploy')
+            (root / '.env.example').write_text('KEYCLOAK_CLIENT_SECRET=CHANGE_ME_KC_SECRET_VIA_SETUP_VPS_SH\n')
+            setup = ['sh', str(root / 'deploy/scripts/setup-vps.sh')]
+            env = {**os.environ, 'BOOTSTRAP_ADMIN_EMAIL': 'owner@example.invalid',
+                   'BOOTSTRAP_ADMIN_PASSWORD': 'Synthetic-setup-password'}
+            subprocess.run(setup, env=env, capture_output=True, check=True)
+            realm = root / '.secrets/realm-import/ecommerce-armas-realm.json'
+            users = json.loads(realm.read_text())['users']
+            self.assertEqual(len(users), 2)
+            self.assertEqual(users[1]['email'], env['BOOTSTRAP_ADMIN_EMAIL'])
+            self.assertEqual(users[1]['credentials'][0]['value'], env['BOOTSTRAP_ADMIN_PASSWORD'])
+            subprocess.run(setup, env={**env,'BOOTSTRAP_ADMIN_PASSWORD':'Changed-fixture'}, capture_output=True, check=True)
+            self.assertEqual(users, json.loads(realm.read_text())['users'])
 
-            first = subprocess.run(['sh', str(target_script)], cwd=sandbox, capture_output=True, text=True, check=True)
-            self.assertIn('Ready', first.stdout)
-            env_file = sandbox / '.env'
-            priv_key = sandbox / '.secrets/jwt_private_key.pem'
-            pub_key = sandbox / '.secrets/jwt_public_key.pem'
-            self.assertTrue(env_file.is_file())
-            self.assertTrue(priv_key.is_file())
-            self.assertTrue(pub_key.is_file())
-            self.assertEqual(env_file.stat().st_mode & 0o777, 0o600)
-
-            env_bytes = env_file.read_bytes()
-            priv_bytes = priv_key.read_bytes()
-            subprocess.run(['sh', str(target_script)], cwd=sandbox, capture_output=True, text=True, check=True)
-            self.assertEqual(env_file.read_bytes(), env_bytes)
-            self.assertEqual(priv_key.read_bytes(), priv_bytes)
+    def test_failed_partial_dump_is_never_published(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            scripts = root / 'deploy/scripts'
+            scripts.mkdir(parents=True)
+            shutil.copy(Path(__file__).resolve().parents[1] / 'deploy/scripts/backup-db.sh', scripts)
+            docker = root / 'docker'
+            docker.write_text('#!/bin/sh\nseq 1000\nexit 7\n')
+            docker.chmod(0o700)
+            result = subprocess.run(['sh', str(scripts / 'backup-db.sh')], capture_output=True,
+                                    env={**os.environ, 'PATH': str(root) + ':' + os.environ['PATH']})
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(list((root / 'backups').iterdir()), [])
 
 
 if __name__ == '__main__':

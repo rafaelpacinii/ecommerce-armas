@@ -1,3 +1,4 @@
+import { AuthService } from "../../../core/auth/auth.service";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,6 +23,13 @@ import { AdminDashboardResumoResponseDTO } from "../../../models/api.models";
   template: `
     <div class="painel">
       <h1>Visão geral do dia</h1>
+      @if (auth.usuario()?.perfis?.includes('ADMINISTRADOR')) {
+        <form (submit)="$event.preventDefault(); convidar(email.value)">
+          <label>E-mail do novo administrador <input #email type="email" required maxlength="254"></label>
+          <button type="submit" [disabled]="emitindo()">Gerar convite</button>
+          <p role="status">{{ convite() }}</p>
+        </form>
+      }
       @if (carregando()) {
         <p role="status">Carregando indicadores…</p>
       }
@@ -169,6 +177,20 @@ import { AdminDashboardResumoResponseDTO } from "../../../models/api.models";
   `,
 })
 export class AdminDashboardPageComponent {
+  readonly auth = inject(AuthService);
+  readonly convite = signal("");
+  readonly emitindo = signal(false);
+  async convidar(email: string) {
+    if (this.emitindo()) return;
+    this.emitindo.set(true);
+    this.convite.set("");
+    try {
+      const {codigo} = await this.auth.emitirConvite(email.trim());
+      this.convite.set("Código para " + email + " (válido por 15 minutos): " + codigo);
+    } catch (e) {
+      this.convite.set(extrairMensagemErro(e, "Falha ao gerar convite."));
+    } finally { this.emitindo.set(false); }
+  }
   private readonly api = inject(AdminApiService);
   readonly resumo = signal<AdminDashboardResumoResponseDTO | null>(null);
   readonly carregando = signal(false);

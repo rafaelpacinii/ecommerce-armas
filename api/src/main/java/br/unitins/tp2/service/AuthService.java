@@ -3,7 +3,6 @@ package br.unitins.tp2.service;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.Set;
 import br.unitins.tp2.dto.AuthDTOs.*;
 import br.unitins.tp2.dto.EnumItemDTO;
@@ -29,6 +28,7 @@ public class AuthService {
             String refreshToken,
             long refreshExpiresIn) {}
 
+    @Inject ConviteAdministradorService convites;
     @Inject UsuarioRepository usuarioRepository;
     @Inject PessoaRepository pessoaRepository;
     @Inject ClienteRepository clienteRepository;
@@ -42,7 +42,7 @@ public class AuthService {
         String emailNorm = normalizarEmail(dto.email());
         KeycloakIdentityService.TokenSet tokens = keycloakService.autenticar(emailNorm, dto.senha());
 
-        Usuario usuario = vincularOuBuscarUsuarioLocal(tokens.subject(), emailNorm);
+        Usuario usuario = buscarUsuarioPorSubject(tokens.subject(), tokens.email());
         validarContaAtiva(usuario);
         usuario.setUltimoLoginEm(Instant.now());
 
@@ -54,7 +54,7 @@ public class AuthService {
         String emailNorm = normalizarEmail(dto.email());
         String cpfNorm = validador.normalizarEValidarCpf(dto.cpf());
 
-        if (usuarioRepository.findByEmailNormalizado(emailNorm).isPresent()) {
+        if (convites.pendente(emailNorm) || usuarioRepository.findByEmailNormalizado(emailNorm).isPresent()) {
             throw new ConflitoNegocioException("Já existe uma conta cadastrada com este e-mail.");
         }
         if (pessoaRepository.findByCpf(cpfNorm).isPresent()) {
@@ -97,7 +97,7 @@ public class AuthService {
             usuario.setPessoa(cliente);
             usuario.setEmailLogin(emailNorm);
             usuario.setIdentidadeSubject(keycloakSub);
-            usuario.setEmailVerificado(true);
+            usuario.setEmailVerificado(false);
             usuario.setTrocaSenhaObrigatoria(false);
             usuario.setStatusConta(StatusContaUsuario.ATIVA);
             usuario.setUltimoLoginEm(Instant.now());
@@ -105,19 +105,17 @@ public class AuthService {
             usuarioRepository.persist(usuario);
             cliente.setUsuario(usuario);
             usuarioRepository.flush();
+            return montarResultadoSessao(usuario, keycloakService.autenticar(emailNorm, dto.senha()));
         } catch (RuntimeException e) {
             keycloakService.removerUsuario(keycloakSub);
             throw e;
         }
-
-        KeycloakIdentityService.TokenSet tokens = keycloakService.autenticar(emailNorm, dto.senha());
-        return montarResultadoSessao(cliente.getUsuario(), tokens);
     }
 
     @Transactional
     public ResultadoSessao renovarSessao(String refreshToken) {
         KeycloakIdentityService.TokenSet tokens = keycloakService.renovar(refreshToken);
-        Usuario usuario = vincularOuBuscarUsuarioLocal(tokens.subject(), tokens.email());
+        Usuario usuario = buscarUsuarioPorSubject(tokens.subject(), tokens.email());
         validarContaAtiva(usuario);
         return montarResultadoSessao(usuario, tokens);
     }
@@ -131,15 +129,7 @@ public class AuthService {
         if (jwt == null || jwt.getSubject() == null || jwt.getSubject().isBlank()) {
             throw new AutenticacaoException(401, "Não autenticado", "Token OIDC ausente ou inválido.");
         }
-        String sub = jwt.getSubject().strip();
-        Optional<Usuario> porSub = usuarioRepository.findBySubject(sub);
-        Usuario u;
-        if (porSub.isPresent()) {
-            u = porSub.get();
-        } else {
-            String emailClaim = jwt.getClaim("email");
-            u = vincularOuBuscarUsuarioLocal(sub, emailClaim);
-        }
+        Usuario u = buscarUsuarioPorSubject(jwt.getSubject().strip(), null);
         validarContaAtiva(u);
         return u;
     }
@@ -176,25 +166,13 @@ public class AuthService {
         u.setTrocaSenhaObrigatoria(false);
     }
 
-    private Usuario vincularOuBuscarUsuarioLocal(String sub, String email) {
-        if (sub != null && !sub.isBlank()) {
-            Optional<Usuario> porSub = usuarioRepository.findBySubject(sub);
-            if (porSub.isPresent()) {
-                return porSub.get();
-            }
+    private Usuario buscarUsuarioPorSubject(String sub, String email) {
+        Usuario usuario = usuarioRepository.findBySubject(sub).orElseThrow(() ->
+                new AutenticacaoException(403, "Cadastro local ausente", "Identidade sem vínculo ativo."));
+        if ("00000000-0000-4000-8000-000000000003".equals(sub) && email != null) {
+            usuario.setEmailLogin(normalizarEmail(email));
         }
-        if (email != null && !email.isBlank()) {
-            Optional<Usuario> porEmail = usuarioRepository.findByEmailNormalizado(email);
-            if (porEmail.isPresent()) {
-                Usuario u = porEmail.get();
-                if (sub != null && !sub.isBlank()) {
-                    u.setIdentidadeSubject(sub.strip());
-                }
-                return u;
-            }
-        }
-        throw new AutenticacaoException(403, "Cadastro local ausente",
-                "Usuário autenticado no Keycloak, porém sem vínculo ativo no e-commerce.");
+        return usuario;
     }
 
     private void validarContaAtiva(Usuario u) {
