@@ -12,6 +12,8 @@ import br.unitins.tp2.model.ClassificacaoLegalPce;
 import br.unitins.tp2.model.Cliente;
 import br.unitins.tp2.model.DocumentoConformidade;
 import br.unitins.tp2.model.TipoDocumentoLegal;
+import br.unitins.tp2.model.StatusValidacaoDocumento;
+import br.unitins.tp2.model.TipoCredencialHabilitacao;
 import jakarta.enterprise.context.ApplicationScoped;
 
 @ApplicationScoped
@@ -188,6 +190,19 @@ public class ValidadorFormatoSinarmSigma implements ValidadorDocumentoLegal {
                     "Idade insuficiente (" + anos + " anos) para aquisição legal de arma de fogo conforme art. 28 da Lei 10.826/2003 (mínimo 25 anos para civis/CACs).");
         }
         CategoriaAdquirente perfil = cliente.getCategoriaAdquirente();
+        if (perfil != CategoriaAdquirente.CIDADAO_POSSE_SINARM) {
+            boolean revisada = cliente.getCredenciais().stream().anyMatch(c ->
+                    c.getStatusValidacao() == StatusValidacaoDocumento.APROVADO
+                    && c.getDataEmissao() != null && !c.getDataEmissao().isAfter(hoje)
+                    && c.getDataValidade() != null && !c.getDataValidade().isBefore(hoje)
+                    && switch (perfil) {
+                        case AGENTE_SEGURANCA_PUBLICA -> c.getTipoCredencial() == TipoCredencialHabilitacao.FUNCIONAL_POLICIAL;
+                        case MILITAR_FORCAS_ARMADAS -> c.getTipoCredencial() == TipoCredencialHabilitacao.IDENTIDADE_MILITAR;
+                        default -> c.getTipoCredencial() == TipoCredencialHabilitacao.CR_SINARM_CAC
+                                || c.getTipoCredencial() == TipoCredencialHabilitacao.CR_EXERCITO_SIGMA;
+                    });
+            if (!revisada) throw new ConflitoNegocioException("Credencial acadêmica pendente de conferência de formato e validade.");
+        }
         if (arma.getClassificacaoLegal() == ClassificacaoLegalPce.USO_RESTRITO) {
             boolean permitidoRestrito = arma.getPerfisHabilitados().isEmpty()
                     ? (perfil == CategoriaAdquirente.CAC_ATIRADOR_NIVEL_3

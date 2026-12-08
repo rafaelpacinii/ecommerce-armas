@@ -40,7 +40,7 @@ public class CredencialHabilitacao extends DefaultEntity {
     private Boolean principal = false;
 
     @Column(name = "status_validacao", nullable = false)
-    private StatusValidacaoDocumento statusValidacao = StatusValidacaoDocumento.APROVADO;
+    private StatusValidacaoDocumento statusValidacao = StatusValidacaoDocumento.EM_ANALISE;
 
     @Version
     @Column(nullable = false)

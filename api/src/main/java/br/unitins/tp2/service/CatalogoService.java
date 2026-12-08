@@ -206,8 +206,8 @@ public class CatalogoService {
                 : Math.round(lista.stream().mapToInt(AvaliacaoArma::getNota).average().orElse(0.0) * 10.0) / 10.0;
         List<AvaliacaoArmaResponseDTO> dtos = lista.stream()
                 .map(av -> new AvaliacaoArmaResponseDTO(
-                        av.getId(), av.getArma().getId(), av.getPedido().getId(),
-                        av.getCliente().getNomeCompleto(), av.getNota(), av.getTitulo(),
+                        av.getId(), av.getArma().getId(),
+                        av.getNota(), av.getTitulo(),
                         av.getComentario(), av.getDataCadastro()))
                 .toList();
         return new AvaliacoesArmaResumoResponseDTO(armaId, media, lista.size(), dtos);
@@ -265,8 +265,7 @@ public class CatalogoService {
         avaliacaoRepository.persist(av);
 
         return new AvaliacaoArmaResponseDTO(
-                av.getId(), arma.getId(), pedido.getId(),
-                cliente.getNomeCompleto(), av.getNota(), av.getTitulo(),
+                av.getId(), arma.getId(), av.getNota(), av.getTitulo(),
                 av.getComentario(), av.getDataCadastro());
     }
 }

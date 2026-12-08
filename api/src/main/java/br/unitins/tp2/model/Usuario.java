@@ -29,7 +29,7 @@ public class Usuario extends DefaultEntity {
     private String identidadeSubject;
 
     @Column(name = "email_verificado", nullable = false)
-    private Boolean emailVerificado = true;
+    private Boolean emailVerificado = false;
 
     @Column(name = "troca_senha_obrigatoria", nullable = false)
     private Boolean trocaSenhaObrigatoria = false;

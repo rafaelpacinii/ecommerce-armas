@@ -56,7 +56,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: sh deploy/scripts/setup-vps.sh
+      - name: Bootstrap a disposable realm
+        env:
+          BOOTSTRAP_ADMIN_EMAIL: ci@example.invalid
+        run: BOOTSTRAP_ADMIN_PASSWORD="$(openssl rand -hex 24)" sh deploy/scripts/setup-vps.sh
       - run: docker compose config -q
       - run: python3 scripts/check_ai_governance.py
       - run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
@@ -66,3 +69,47 @@ jobs:
           name: ecommerce-armas-source-submission
           path: dist/ecommerce_armas_submission_*.zip
           retention-days: 7
+
+  recovery:
+    name: Disposable Compose recovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BOOTSTRAP_ADMIN_EMAIL: recovery@example.invalid
+      COMPOSE_PROJECT_NAME: audit-source
+      HTTP_PORT: '18080'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Back up and restore both databases and storage volumes
+        run: |
+          export BOOTSTRAP_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+          sh deploy/scripts/setup-vps.sh
+          docker compose up --wait -d --build
+          docker compose exec -T api sh -ec 'echo private-fixture > /var/lib/ecommerce-armas/uploads/restore-test'
+          docker compose run --rm -T --entrypoint sh minio-init -ec '
+            mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null
+            echo object-fixture | mc pipe "local/$R2_BUCKET/restore-test"
+          '
+          docker compose stop web api keycloak minio
+          sh deploy/scripts/backup-stack.sh
+          snapshot=$(find backups -maxdepth 1 -type d -name 'stack-*' -print -quit)
+          test -n "$snapshot"
+          export COMPOSE_PROJECT_NAME=audit-recovery HTTP_PORT=18081
+          docker compose create --build
+          docker compose up -d --wait postgres identity-db
+          sh deploy/scripts/restore-stack.sh "$snapshot"
+          docker compose up -d --wait
+          docker compose exec -T api sh -ec 'test "$(cat /var/lib/ecommerce-armas/uploads/restore-test)" = private-fixture'
+          docker compose run --rm -T --entrypoint sh minio-init -ec '
+            mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null
+            test "$(mc cat "local/$R2_BUCKET/restore-test")" = object-fixture
+          '
+          python3 - <<'PY'
+          import json, os, urllib.request
+          body = json.dumps(dict(email=os.environ['BOOTSTRAP_ADMIN_EMAIL'],
+                                 senha=os.environ['BOOTSTRAP_ADMIN_PASSWORD'])).encode()
+          request = urllib.request.Request('http://127.0.0.1:18081/api/auth/login', data=body,
+                                           headers={'Content-Type': 'application/json'})
+          with urllib.request.urlopen(request) as response:
+              assert 'ADMINISTRADOR' in json.load(response)['usuario']['perfis']
+          PY

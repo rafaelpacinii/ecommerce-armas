@@ -25,6 +25,11 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 @ApplicationScoped
 public class StripePagamentoGateway implements PagamentoGateway {
+    public static final class EstornoSemConfirmacaoException extends ConflitoNegocioException {
+        EstornoSemConfirmacaoException() {
+            super("A sandbox Stripe ainda não confirmou este estorno.");
+        }
+    }
 
     @ConfigProperty(name = "stripe.secret-key")
     Optional<String> stripeSecretKey;
@@ -33,13 +38,14 @@ public class StripePagamentoGateway implements PagamentoGateway {
     Optional<String> stripeWebhookSecret;
 
     public boolean estaConfigurado() {
-        return stripeSecretKey.isPresent() && !stripeSecretKey.get().isBlank();
+        return stripeSecretKey.filter(k -> k.strip().startsWith("sk_test_")).isPresent()
+                && stripeWebhookSecret.filter(k -> !k.isBlank()).isPresent();
     }
 
     @Override
     public Pagamento criarIntencaoPagamento(Pedido pedido, FormaPagamento forma, UUID chaveIdempotencia, boolean aprovarSimulado) {
         if (!estaConfigurado()) {
-            throw new ConflitoNegocioException("Chave STRIPE_SECRET_KEY não configurada para transação real Stripe.");
+            throw new ConflitoNegocioException("Configure a chave de teste e o segredo de webhook da sandbox Stripe.");
         }
         BigDecimal total = pedido.getTotal();
         long centavos = total.movePointRight(2).longValueExact();
@@ -48,12 +54,10 @@ public class StripePagamentoGateway implements PagamentoGateway {
             PaymentIntentCreateParams params = PaymentIntentCreateParams.builder()
                     .setAmount(centavos)
                     .setCurrency("brl")
-                    .setAutomaticPaymentMethods(
-                            PaymentIntentCreateParams.AutomaticPaymentMethods.builder()
-                                    .setEnabled(true)
-                                    .build()
-                    )
-                    .setDescription("Pedido regulamentado " + pedido.getCodigoPedido())
+                    .addAllowedPaymentMethodType(PaymentIntentCreateParams.AllowedPaymentMethodType.CARD)
+                    .setPaymentMethod("pm_card_visa")
+                    .setConfirm(true)
+                    .setDescription("Demonstração acadêmica " + pedido.getCodigoPedido())
                     .putMetadata("pedidoId", String.valueOf(pedido.getId()))
                     .putMetadata("codigoPedido", pedido.getCodigoPedido())
                     .putMetadata("formaPreferida", forma.name())
@@ -61,7 +65,7 @@ public class StripePagamentoGateway implements PagamentoGateway {
 
             RequestOptions opts = RequestOptions.builder()
                     .setApiKey(stripeSecretKey.get().strip())
-                    .setIdempotencyKey(chaveIdempotencia.toString())
+                    .setIdempotencyKey("demo-" + pedido.getChaveCheckout() + "-" + pedido.getPagamentos().size())
                     .build();
 
             PaymentIntent intent = PaymentIntent.create(params, opts);
@@ -76,7 +80,7 @@ public class StripePagamentoGateway implements PagamentoGateway {
             pg.setValorCentavos(centavos);
             pg.setMoeda("BRL");
             pg.setStripePaymentIntentId(intent.getId());
-            pg.setStripeClientSecret(intent.getClientSecret());
+            // The sandbox uses a provider test fixture and requires no browser secret.
             return pg;
         } catch (StripeException e) {
             throw new ConflitoNegocioException("Falha ao inicializar intenção de pagamento na Stripe: " + e.getCode());
@@ -86,22 +90,25 @@ public class StripePagamentoGateway implements PagamentoGateway {
     @Override
     public void estornarPagamento(Pagamento pagamento, String motivo) {
         if (!estaConfigurado() || pagamento.getStripePaymentIntentId() == null) {
-            pagamento.setStatus(StatusPagamento.ESTORNADO);
-            pagamento.setEstornadoEm(Instant.now());
-            return;
+            throw new ConflitoNegocioException("Estorno sem confirmação da sandbox Stripe.");
         }
         try {
             RefundCreateParams params = RefundCreateParams.builder()
                     .setPaymentIntent(pagamento.getStripePaymentIntentId())
                     .setReason(RefundCreateParams.Reason.REQUESTED_BY_CUSTOMER)
-                    .putMetadata("motivoInterno", motivo == null ? "compliance" : motivo)
                     .build();
             RequestOptions opts = RequestOptions.builder()
                     .setApiKey(stripeSecretKey.get().strip())
                     .setIdempotencyKey("refund-" + pagamento.getChaveIdempotencia())
                     .build();
-            Refund refund = Refund.create(params, opts);
+            Refund refund = pagamento.getStripeRefundId() == null
+                    ? Refund.create(params, opts)
+                    : Refund.retrieve(pagamento.getStripeRefundId(), RequestOptions.builder()
+                            .setApiKey(stripeSecretKey.get().strip()).build());
             pagamento.setStripeRefundId(refund.getId());
+            if (!"succeeded".equals(refund.getStatus())) {
+                throw new EstornoSemConfirmacaoException();
+            }
             pagamento.setStatus(StatusPagamento.ESTORNADO);
             pagamento.setEstornadoEm(Instant.now());
         } catch (StripeException e) {

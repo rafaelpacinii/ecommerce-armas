@@ -247,7 +247,7 @@ public final class ResponseMappers {
                         enumDto(pg.getForma().getId(), pg.getForma().name(), pg.getForma().getLabel()),
                         enumDto(pg.getStatus().getId(), pg.getStatus().name(), pg.getStatus().getLabel()),
                         pg.getValor(), pg.getValorCentavos(), pg.getMoeda(),
-                        pg.getStripePaymentIntentId(), pg.getStripeClientSecret(),
+                        pg.getStripePaymentIntentId(), null,
                         pg.getBandeiraCartao(), pg.getUltimosQuatroDigitos(),
                         pg.getComprovanteUrl(), pg.getProcessadoEm(), pg.getEstornadoEm())).toList(),
                 p.getEventos().stream().map(ev -> new EventoPedidoResponseDTO(

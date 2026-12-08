@@ -3,7 +3,11 @@
 Ground truth for `ecommerce-armas` (`v1.0.0`). Consult before modifying backend
 endpoints, migrations, VPS deployment or Angular screens.
 
-## Implemented in `v1.0.0` (Backend, Database & VPS Infrastructure)
+## December 2026 remediation
+
+V7 introduces order-bound private uploads and administrator invitations. Keycloak owns passwords. New installations receive operator-supplied credentials. The Angular client implements two-step login and staff activation. The academic payment flow accepts Stripe sandbox events, and the recovery scripts cover both databases and both local storage volumes. See the [deployment guide](DEPLOY_VPS_LOCAL.md) for first installation and upgrade instructions.
+
+## Historical baseline implemented in `v1.0.0` (Backend, Database & VPS Infrastructure)
 
 - **3NF Relational Schema (`V1`–`V4`):** Complete PostgreSQL 16 schema covering `Pessoa` (`JOINED` `Cliente`/`Administrador`), `Usuario` (`PBKDF2WithHmacSHA256` 600k iterations), IBGE localities, 3NF firearm engineering (`Pais`, `Marca`, `CategoriaArma`, `Calibre`, `MaterialConstrucao`, `AcabamentoSuperficial`, `SistemaMira`, `Arma`, `ExemplarArma`, `ImagemArma`), PCE logistics (`TransportadoraPce`, `UnidadeRetirada`), 2-stage SINARM/SIGMA compliance (`ProcessoConformidade`, `DocumentoConformidade`, `NotaFiscalPedido`, `GuiaTrafegoLogistica`), transactional orders (`Pedido`, `ItemPedido`, `AlocacaoExemplarPedido`, `Cupom`, `EventoPedido`), and Stripe payments (`Pagamento`, `EventoWebhookPagamento`).
 - **Bootstrap Administrator (`V4`):** Idempotent initial admin `admin@ecommerce-armas.local` with `troca_senha_obrigatoria = true`.

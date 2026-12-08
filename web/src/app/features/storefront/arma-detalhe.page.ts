@@ -140,12 +140,12 @@ import {
               <article class="ed-card">
                 <h3>
                   {{
-                    avaliacao.titulo || "Avaliação de " + avaliacao.autorNome
+                    avaliacao.titulo || "Avaliação"
                   }}
                 </h3>
                 <p>{{ avaliacao.comentario }}</p>
                 <small
-                  >{{ avaliacao.autorNome }} ·
+                  >Avaliação pública ·
                   {{ formatarDataBr(avaliacao.criadoEm) }} ·
                   {{ avaliacao.nota }} de 5</small
                 >
@@ -179,6 +179,7 @@ import {
               </label>
               <label class="ed-field"
                 >Comentário
+                <small>Comentário público. Use dados fictícios e omita nomes e números de pedido.</small>
                 <textarea
                   class="ed-textarea"
                   formControlName="comentario"

@@ -248,6 +248,7 @@ public final class OperacoesDTOs {
             String arquivoGuiaUrl) {}
 
     public record LiberarLogisticaAdminDTO(
+            @NotNull Long guiaId, @jakarta.validation.constraints.NotEmpty List<@NotBlank String> seriesConferidas,
             String codigoRastreio,
             String observacao) {}
 

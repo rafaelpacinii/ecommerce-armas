@@ -171,8 +171,6 @@ public final class CatalogoDTOs {
     public record AvaliacaoArmaResponseDTO(
             Long id,
             Long armaId,
-            Long pedidoId,
-            String autorNome,
             Integer nota,
             String titulo,
             String comentario,

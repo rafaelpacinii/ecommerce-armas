@@ -10,8 +10,14 @@ import java.util.UUID;
 import br.unitins.tp2.dto.OperacoesDTOs.UploadArquivoResponseDTO;
 import br.unitins.tp2.exception.ResourceNotFoundException;
 import br.unitins.tp2.exception.ValidationException;
+import br.unitins.tp2.repository.PedidoRepository;
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Status;
+import jakarta.transaction.Synchronization;
+import jakarta.transaction.TransactionSynchronizationRegistry;
+import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
@@ -130,6 +136,57 @@ public class ArmazenamentoArquivoService {
         }
     }
 
+    @Inject AuthService auth;
+    @Inject PedidoRepository pedidos;
+    @Inject TransactionSynchronizationRegistry transacao;
+
+    @Transactional
+    public UploadArquivoResponseDTO receber(String destino, Long pedidoId, String nome, byte[] bytes) {
+        if (!"documentos".equals(destino)) {
+            auth.obterAdministradorAutenticado();
+            return salvarArquivoValidado(destino, nome, bytes);
+        }
+        var usuario = auth.obterUsuarioAutenticado();
+        if (pedidoId == null || pedidos.count("id = ?1 and cliente.id = ?2", pedidoId, usuario.getPessoa().getId()) != 1) {
+            throw new ResourceNotFoundException("Pedido não encontrado.");
+        }
+        var salvo = salvarArquivoValidado(destino, nome, bytes);
+        Path arquivo = Path.of(uploadsDiretorio).resolve(salvo.chave());
+        transacao.registerInterposedSynchronization(new Synchronization() {
+            public void beforeCompletion() {}
+
+            public void afterCompletion(int status) {
+                if (status != Status.STATUS_ROLLEDBACK) return;
+                try {
+                    Files.deleteIfExists(arquivo);
+                } catch (IOException ex) {
+                    org.jboss.logging.Logger.getLogger(ArmazenamentoArquivoService.class)
+                            .warn("Rollback left an unreferenced private upload on disk.", ex);
+                }
+            }
+        });
+        pedidos.getEntityManager().createNativeQuery("""
+                INSERT INTO anexo_privado(chave,pedido_id,usuario_id) VALUES (:chave,:pedido,:usuario)
+                """).setParameter("chave", salvo.url()).setParameter("pedido",pedidoId)
+                .setParameter("usuario",usuario.getId()).executeUpdate();
+        return salvo;
+    }
+
+    public boolean pertenceAoPedido(Long pedido, String referencia) {
+        return referencia != null && !pedidos.getEntityManager().createNativeQuery("""
+                SELECT 1 FROM anexo_privado a JOIN pedido p ON p.id=a.pedido_id
+                JOIN usuario u ON u.id=a.usuario_id AND u.pessoa_id=p.cliente_id
+                WHERE a.pedido_id=:pedido AND a.chave=:chave
+                """).setParameter("pedido",pedido).setParameter("chave",referencia).getResultList().isEmpty();
+    }
+
+    public String confirmarVinculo(Long pedido, String referencia) {
+        if (!pertenceAoPedido(pedido, referencia)) {
+            throw new ValidationException("arquivo","Envie um arquivo válido para este pedido.");
+        }
+        return referencia;
+    }
+
     public UploadArquivoResponseDTO salvarArquivoValidado(String destino, String nomeOriginal, byte[] bytes) {
         if (destino == null || !DESTINOS_VALIDOS.contains(destino)) {
             throw new ValidationException("destino", "Destino inválido. Use 'armas', 'marcas' ou 'documentos'.");
@@ -142,10 +199,11 @@ public class ArmazenamentoArquivoService {
         }
 
         FormatoDetectado formato = detectarMagicBytes(bytes, destino.equals("documentos"));
+        if ("documentos".equals(destino)) validarDocumento(bytes, formato);
         String nomeGerado = UUID.randomUUID() + "." + formato.extensao();
         String chave = destino + "/" + nomeGerado;
 
-        if (usaArmazenamentoS3()) {
+        if (!"documentos".equals(destino) && usaArmazenamentoS3()) {
             try {
                 String bucket = r2Bucket.get().strip();
                 S3Client client = obterS3Client();
@@ -191,7 +249,7 @@ public class ArmazenamentoArquivoService {
             throw new ResourceNotFoundException("Arquivo não encontrado.");
         }
 
-        if (usaArmazenamentoS3()) {
+        if (!"documentos".equals(destino) && usaArmazenamentoS3()) {
             String chave = destino + "/" + nome;
             try {
                 ResponseBytes<GetObjectResponse> obj = obterS3Client().getObjectAsBytes(
@@ -246,6 +304,41 @@ public class ArmazenamentoArquivoService {
     public record ArquivoCarregado(byte[] bytes, String mimeType, String nome) {}
     private record FormatoDetectado(String extensao, String mimeType) {}
 
+    private void validarDocumento(byte[] bytes, FormatoDetectado formato) {
+        try {
+            if ("pdf".equals(formato.extensao())) {
+                try (var input = new org.apache.pdfbox.io.RandomAccessReadBuffer(bytes);
+                     var doc = new org.apache.pdfbox.pdfparser.PDFParser(input).parse(false)) {
+                    if (doc.isEncrypted() || doc.getNumberOfPages() < 1) throw new IOException();
+                }
+            } else {
+                if ("webp".equals(formato.extensao())) throw new IOException();
+                if ("jpg".equals(formato.extensao())
+                        && (bytes[bytes.length - 2] != (byte) 0xff || bytes[bytes.length - 1] != (byte) 0xd9)) {
+                    throw new IOException();
+                }
+                // A PNG ends with a zero-length IEND chunk and its fixed CRC.
+                if ("png".equals(formato.extensao()) && (bytes.length < 12
+                        || java.nio.ByteBuffer.wrap(bytes, bytes.length - 12, 12).getLong() != 0x49454e44L
+                        || java.nio.ByteBuffer.wrap(bytes, bytes.length - 4, 4).getInt() != 0xae426082)) {
+                    throw new IOException();
+                }
+                try (var input = new javax.imageio.stream.MemoryCacheImageInputStream(new java.io.ByteArrayInputStream(bytes))) {
+                    var readers = javax.imageio.ImageIO.getImageReaders(input);
+                    if (!readers.hasNext()) throw new IOException();
+                    var reader = readers.next();
+                    try {
+                        reader.setInput(input);
+                        if ((long) reader.getWidth(0) * reader.getHeight(0) > 16_000_000) throw new IOException();
+                        reader.read(0);
+                    } finally { reader.dispose(); }
+                }
+            }
+        } catch (IOException | RuntimeException ex) {
+            throw new ValidationException("arquivo", "Envie um PDF, PNG ou JPEG legível de demonstração.");
+        }
+    }
+
     private FormatoDetectado detectarMagicBytes(byte[] b, boolean permitirPdf) {
         if (b.length >= 8 && (b[0] & 0xFF) == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47) {
             return new FormatoDetectado("png", "image/png");
@@ -262,7 +355,7 @@ public class ArmazenamentoArquivoService {
         }
         throw new ValidationException("arquivo",
                 permitirPdf
-                        ? "Formato binário não suportado. Envie PNG, JPEG, WEBP ou PDF válido."
+                        ? "Formato binário não suportado. Envie um documento PNG, JPEG ou PDF válido."
                         : "Formato de imagem não suportado. Envie PNG, JPEG ou WEBP válido.");
     }
 }

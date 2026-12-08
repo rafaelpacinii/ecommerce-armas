@@ -15,6 +15,7 @@ import {
 import { ClienteResponseDTO } from "../../../models/api.models";
 
 const RECUSADO = 4;
+const FORMATO_CONFERIDO = 3;
 
 @Component({
   selector: "app-admin-clientes-page",
@@ -126,12 +127,18 @@ const RECUSADO = 4;
                             >
                             @if (cred.statusValidacao.id !== recusado) {
                               <div class="acoes">
+                                @if (cred.statusValidacao.id === 2) {
+                                  <button type="button" class="ed-btn ed-btn-sm ed-btn-outline"
+                                    [disabled]="salvando()" (click)="registrarRevisao(cliente.id, cred.id, true)">
+                                    Confirmar formato acadêmico
+                                  </button>
+                                }
                                 @if (confirmacao() === cred.id) {
                                   <button
                                     type="button"
                                     class="ed-btn ed-btn-sm ed-btn-danger"
                                     [disabled]="salvando()"
-                                    (click)="recusar(cliente.id, cred.id)"
+                                    (click)="registrarRevisao(cliente.id, cred.id, false)"
                                   >
                                     Confirmar reprovação
                                   </button>
@@ -260,15 +267,15 @@ export class AdminClientesPageComponent {
     }
   }
 
-  async recusar(clienteId: number, credId: number): Promise<void> {
-    if (this.confirmacao() !== credId || this.salvando() || this.carregando())
+  async registrarRevisao(clienteId: number, credId: number, aprovado: boolean): Promise<void> {
+    if ((!aprovado && this.confirmacao() !== credId) || this.salvando() || this.carregando())
       return;
     this.salvando.set(true);
     this.erro.set("");
     this.aviso.set("");
     try {
       const atualizada = await this.api.validarCredencial(clienteId, credId, {
-        statusValidacaoId: RECUSADO,
+        statusValidacaoId: aprovado ? FORMATO_CONFERIDO : RECUSADO,
       });
       this.clientes.update((clientes) =>
         clientes.map((cliente) =>
@@ -283,10 +290,10 @@ export class AdminClientesPageComponent {
         ),
       );
       this.confirmacao.set(null);
-      this.aviso.set("Credencial reprovada.");
+      this.aviso.set(aprovado ? "Formato acadêmico conferido." : "Credencial reprovada.");
     } catch (erro) {
       this.erro.set(
-        extrairMensagemErro(erro, "Não foi possível reprovar a credencial."),
+        extrairMensagemErro(erro, "Não foi possível registrar a conferência."),
       );
     } finally {
       this.salvando.set(false);

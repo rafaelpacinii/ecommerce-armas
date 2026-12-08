@@ -51,12 +51,6 @@ public class KeycloakIdentityService {
     @ConfigProperty(name = "keycloak.client-secret")
     Optional<String> clientSecret = Optional.empty();
 
-    @ConfigProperty(name = "keycloak.admin-username")
-    Optional<String> adminUsername = Optional.empty();
-
-    @ConfigProperty(name = "keycloak.admin-password")
-    Optional<String> adminPassword = Optional.empty();
-
     @ConfigProperty(name = "keycloak.timeout-seconds", defaultValue = "10")
     int timeoutSeconds = 10;
 
@@ -142,6 +136,10 @@ public class KeycloakIdentityService {
     }
 
     public String criarUsuarioCliente(String nomeCompleto, String email, String senha) {
+        return criarUsuario(nomeCompleto, email, senha, "CLIENTE");
+    }
+
+    String criarUsuario(String nomeCompleto, String email, String senha, String perfil) {
         String adminToken = obterTokenAdministrativo();
         String[] nomes = separarNome(nomeCompleto);
 
@@ -151,7 +149,7 @@ public class KeycloakIdentityService {
         payload.put("firstName", nomes[0]);
         payload.put("lastName", nomes[1]);
         payload.put("enabled", true);
-        payload.put("emailVerified", true);
+        payload.put("emailVerified", false);
         payload.put("requiredActions", List.of());
         payload.put("credentials", List.of(Map.of(
                 "type", "password",
@@ -166,7 +164,7 @@ public class KeycloakIdentityService {
             throw new ValidationException("senha", "A senha não atende aos requisitos de segurança do Keycloak.");
         }
         if (resp.statusCode() != 201) {
-            LOG.warnf("Keycloak user creation returned HTTP %d: %s", resp.statusCode(), resp.body());
+            LOG.warnf("Keycloak user creation returned HTTP %d", resp.statusCode());
             throw provedorIndisponivel();
         }
 
@@ -178,7 +176,7 @@ public class KeycloakIdentityService {
         }
 
         try {
-            atribuirRoleRealm(adminToken, userId, "CLIENTE");
+            atribuirRoleRealm(adminToken, userId, perfil);
             return userId;
         } catch (RuntimeException e) {
             removerUsuarioComToken(adminToken, userId);
@@ -260,22 +258,10 @@ public class KeycloakIdentityService {
         if (secret != null) {
             Map<String, String> form = new LinkedHashMap<>();
             form.put("grant_type", "client_credentials");
+            form.put("scope", "kc-admin-api");
             form.put("client_id", clientId.strip());
             form.put("client_secret", secret);
             HttpResponse<String> resp = enviarForm(tokenEndpoint(realm), form);
-            if (resp.statusCode() == 200) {
-                return extrairTokenSet(resp.body()).accessToken();
-            }
-        }
-        String admUser = adminUsername.map(String::strip).filter(s -> !s.isEmpty()).orElse(null);
-        String admPass = adminPassword.map(String::strip).filter(s -> !s.isEmpty()).orElse(null);
-        if (admUser != null && admPass != null) {
-            Map<String, String> form = new LinkedHashMap<>();
-            form.put("grant_type", "password");
-            form.put("client_id", "admin-cli");
-            form.put("username", admUser);
-            form.put("password", admPass);
-            HttpResponse<String> resp = enviarForm(tokenEndpoint("master"), form);
             if (resp.statusCode() == 200) {
                 return extrairTokenSet(resp.body()).accessToken();
             }

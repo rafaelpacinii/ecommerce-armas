@@ -21,9 +21,9 @@ This document is the **single authoritative catalog of business rules** for the 
 | ID | Rule & Enforcement |
 | :--- | :--- |
 | **`BR-IAM-01`** | **Single-Store Scope:** Unified single-store inventory; never introduce `tenant_id`. |
-| **`BR-IAM-02`** | **3NF Person & User Hierarchy:** `Pessoa` (`@Inheritance(JOINED)`) is specialized into `Cliente` and `Administrador` and associated `1:1` with `Usuario` (`emailLogin`, `senhaHash` via `PBKDF2WithHmacSHA256` 600,000 iterations, `statusConta`, `trocaSenhaObrigatoria`, `Set<PerfilUsuario>`). |
-| **`BR-IAM-03`** | **Asymmetric JWT RSA PKCS#8:** Access tokens are signed with RSA 2048 private key and verified with public key (`/run/secrets/` in VPS Docker; ephemeral dev/test fallback). Self-registration (`POST /auth/cadastro`) assigns `PerfilUsuario.CLIENTE (3)` only. |
-| **`BR-IAM-04`** | **Bootstrap Administrator & Mandatory Password Rotation:** Migration `V4` idempotently seeds `admin@ecommerce-armas.local` (`ADMINISTRADOR` + `ARMEIRO_COMPLIANCE`) with `troca_senha_obrigatoria = true` and `PUT /auth/alterar-senha` support. |
+| **`BR-IAM-02`** | **3NF Person & User Hierarchy:** `Pessoa` (`@Inheritance(JOINED)`) is specialized into `Cliente` and `Administrador` and associated `1:1` with `Usuario` (`emailLogin`, immutable OIDC subject, `statusConta`, `trocaSenhaObrigatoria`, `Set<PerfilUsuario>`). |
+| **`BR-IAM-03`** | **Asymmetric JWT RSA PKCS#8:** Keycloak signs access tokens and the API validates the configured realm keys, issuer and audience. Self-registration (`POST /auth/cadastro`) assigns `PerfilUsuario.CLIENTE (3)` only. |
+| **`BR-IAM-04`** | Installation-specific first administrator. Existing administrators invite staff using single-use expiring codes. Staff choose a permanent password during enrollment. |
 | **`BR-IAM-05`** | **Strict Subject Ownership:** Customer endpoints (`/clientes/me`, `/pedidos`, `/pedidos/me`, `/desejos`) resolve the authenticated `Usuario`/`Cliente` strictly from JWT `sub`/`upn`, rejecting cross-user IDOR with `403`/`404`. |
 
 ---
@@ -59,4 +59,6 @@ This document is the **single authoritative catalog of business rules** for the 
 | **`BR-CMP-01`** | **Mandatory Two-Stage Compliance Before Release:** No firearm may transition to `PRONTO_PARA_RETIRADA` or `EM_TRANSITO_PCE` without: (Stage 1) approved `Pagamento` + approved `AUTORIZACAO_AQUISICAO` -> (Invoicing) allocated `ExemplarArma` serial number + `NotaFiscalPedido` (44-digit NF-e) + 48h sale notification timestamp -> (Stage 2) approved `CERTIFICADO_REGISTRO_CRAF` + valid `GuiaTrafegoLogistica` matching the allocated serial number and unloaded (`armaDesmuniciadaConfirmada = true`) declaration. |
 | **`BR-CMP-02`** | **Titular-Only Handover:** Final transition to `ENTREGUE_AO_TITULAR` requires recording `recebedorNomeTitular` and `recebedorCpfVerificado` matching `Cliente.cpf`. |
 | **`BR-PAY-01`** | **Authoritative BigDecimal & Stripe Cents:** Server computes `subtotal`, `valorDesconto`, `frete`, `valorSeguroPce`, and `total` using `BigDecimal(scale=2, HALF_UP)` and converts to exact integer `valorCentavos` for Stripe `PaymentIntent`. |
-| **`BR-PAY-02`** | **Zero Card Data on Server & Signed Webhooks:** Card details stay inside browser Stripe Elements; `/webhooks/stripe` verifies `Stripe-Signature` HMAC-SHA256 and deduplicates `(provedor, evento_externo_id)` in `evento_webhook_pagamento`. Unpaid orders past `expiraPagamentoEm` restore `Arma.quantidadeEstoque` exactly once. |
+| **`BR-PAY-02`** | **Zero Card Data on Server & Signed Webhooks:** The academic profile uses a provider-supplied test payment method and accepts no card data. `/webhooks/stripe` verifies `Stripe-Signature` HMAC-SHA256 and deduplicates `(provedor, evento_externo_id)` in `evento_webhook_pagamento`. Unpaid orders past `expiraPagamentoEm` restore `Arma.quantidadeEstoque` exactly once. |
+
+Academic presentations use fictitious records. Document review establishes file format, record consistency and dates. Payment settlement is limited to signed Stripe sandbox events.

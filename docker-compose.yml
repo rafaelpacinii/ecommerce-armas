@@ -36,7 +36,7 @@ services:
       retries: 20
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.1.4
+    build: ./deploy/keycloak
     restart: unless-stopped
     command: ["start-dev", "--import-realm", "--health-enabled=true"]
     environment:
@@ -64,7 +64,7 @@ services:
       retries: 40
 
   minio:
-    image: pgsty/minio:latest
+    image: pgsty/silo@sha256:03a0c8c46c8d171499b7a7765aaea4e868b1efa6c2706b792f863ceffcf3a293
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -75,13 +75,13 @@ services:
     networks:
       - db_private_net
     healthcheck:
-      test: ["CMD", "curl", "-sf", "http://127.0.0.1:9000/minio/health/live"]
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/9000; printf 'GET /minio/health/live HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3; read -r proto status rest <&3; test \"$$status\" = 200"]
       interval: 5s
       timeout: 3s
       retries: 20
 
   minio-init:
-    image: pgsty/mc:latest
+    image: pgsty/mc@sha256:a06865b0188e26e91e710f38ade6025c71de209a90035607822f1518f949e6b9
     restart: "no"
     depends_on:
       minio:
@@ -116,15 +116,12 @@ services:
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-ecommerce-armas}
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-ecommerce-armas-backend}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Run sh deploy/scripts/setup-vps.sh first}
-      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Run sh deploy/scripts/setup-vps.sh first}
       AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
       SWAGGER_UI_ENABLED: ${SWAGGER_UI_ENABLED:-true}
       UPLOADS_DIR: ${UPLOADS_DIR:-/var/lib/ecommerce-armas/uploads}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
-      PAYMENT_SIMULATOR_ENABLED: ${PAYMENT_SIMULATOR_ENABLED:-true}
       R2_ENABLED: ${R2_ENABLED:-true}
       R2_ENDPOINT: ${R2_ENDPOINT:-http://minio:9000}
       R2_BUCKET: ${R2_BUCKET:-ecommerce-armas-media}
