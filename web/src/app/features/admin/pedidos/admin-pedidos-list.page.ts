@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { filtroAdmin, slugAdmin, usarUrlListaAdmin } from "../../../shared/admin/admin-list-url";
+import { AdminEditLinkComponent } from "../../../shared/admin/admin-edit-link.component";
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { AdminApiService } from '../../../core/api/admin-api.service';
 import {
   badgeClasseStatusPedido,
@@ -8,31 +9,49 @@ import {
   formatarBrl,
   formatarCpf,
   formatarDataHoraBr,
+  slugify,
 } from '../../../core/utils/formatters';
 import { PedidoResponseDTO } from '../../../models/api.models';
+import { AdminPageHeaderComponent } from '../../../shared/admin/admin-page-header.component';
+import { AdminPaginationComponent } from '../../../shared/admin/admin-pagination.component';
 
 @Component({
   selector: 'app-admin-pedidos-list-page',
-  imports: [FormsModule, RouterLink],
+  imports: [AdminEditLinkComponent, FormsModule, AdminPageHeaderComponent, AdminPaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="admin-head">
-      <div>
-        <span class="ed-eyebrow">Mesa do Armeiro · Compliance SINARM / SIGMA</span>
-        <h1>Fila de Pedidos e Dossiês</h1>
-      </div>
-      <div class="search-wrap">
+    <app-admin-page-header
+      eyebrow="Mesa do Armeiro · Compliance SINARM / SIGMA"
+      title="Fila de Pedidos e Dossiês"
+      subtitle="Filtre por status, busque por código/cliente/CPF e inspecione dossiês."
+    />
+
+    <section class="ed-card">
+      <form class="search-form" (submit)="$event.preventDefault(); aplicarBusca()">
         <input
           class="ed-input"
           type="search"
+          name="busca"
           [ngModel]="busca()"
           (ngModelChange)="busca.set($event)"
           placeholder="Buscar código, cliente ou CPF..."
         />
-      </div>
-    </div>
+        <select
+          class="ed-select"
+          name="ordenar"
+          [ngModel]="ordenar()"
+          (ngModelChange)="ordenar.set($event); aplicarBusca()"
+          aria-label="Ordenar pedidos"
+        >
+          <option value="recentes">Mais recentes</option>
+          <option value="antigos">Mais antigos</option>
+          <option value="maior-valor">Maior valor</option>
+          <option value="menor-valor">Menor valor</option>
+        </select>
+        <button type="submit" class="ed-btn ed-btn-outline">Buscar</button>
+      </form>
 
-    <div class="filter-bar">
+      <div class="filter-bar">
       @for (f of filtros; track f.id) {
         <button
           type="button"
@@ -62,11 +81,11 @@ import { PedidoResponseDTO } from '../../../models/api.models';
               <th>Modalidade</th>
               <th>Total</th>
               <th>Criado em</th>
-              <th>Ação</th>
+              <th scope="col">Ações</th>
             </tr>
           </thead>
           <tbody>
-            @for (p of pedidosFiltrados(); track p.id) {
+            @for (p of pedidos(); track p.id) {
               <tr>
                 <td>
                   <strong class="ed-mono">{{ p.codigoPedido }}</strong>
@@ -84,9 +103,8 @@ import { PedidoResponseDTO } from '../../../models/api.models';
                 </td>
                 <td>{{ formatarDataHoraBr(p.criadoEm) }}</td>
                 <td>
-                  <a [routerLink]="['/admin/pedidos', p.id]" class="ed-btn ed-btn-primary ed-btn-sm">
-                    Inspecionar
-                  </a>
+                  <app-admin-edit-link [rota]="['/admin/pedidos', slugAdmin(p.codigoPedido, p.id)]"
+                    [rotulo]="'Editar pedido ' + p.codigoPedido" />
                 </td>
               </tr>
             } @empty {
@@ -97,7 +115,18 @@ import { PedidoResponseDTO } from '../../../models/api.models';
           </tbody>
         </table>
       </div>
+      <app-admin-pagination
+        label="Páginas de pedidos"
+        [page]="pagina()"
+        [size]="tamanhoPagina()"
+        [totalPages]="totalPaginas()"
+        [totalElements]="totalElementos()"
+        [disabled]="carregando()"
+        (pageChange)="urlLista.paginar($event)"
+        (sizeChange)="urlLista.limitar($event)"
+      />
     }
+    </section>
   `,
   styles: `
     .admin-head {
@@ -112,8 +141,29 @@ import { PedidoResponseDTO } from '../../../models/api.models';
       margin: 6px 0 0;
       font-size: 28px;
     }
-    .search-wrap {
-      width: min(320px, 100%);
+    .ed-card {
+      display: grid;
+      gap: 1rem;
+    }
+    .search-form {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+    .search-form .ed-input {
+      flex: 1 1 16rem;
+      max-width: 26rem;
+    }
+    .search-form .ed-select {
+      flex: 0 1 13rem;
+      min-width: 11rem;
+    }
+    .paginacao {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
     }
     .filter-bar {
       display: flex;
@@ -152,7 +202,7 @@ import { PedidoResponseDTO } from '../../../models/api.models';
     }
   `,
 })
-export class AdminPedidosListPageComponent implements OnInit {
+export class AdminPedidosListPageComponent {
   private readonly adminApi = inject(AdminApiService);
 
   protected readonly formatarBrl = formatarBrl;
@@ -175,37 +225,60 @@ export class AdminPedidosListPageComponent implements OnInit {
   protected readonly pedidos = signal<PedidoResponseDTO[]>([]);
   protected readonly statusFiltro = signal<number | null>(null);
   protected readonly busca = signal('');
+  protected readonly ordenar = signal('recentes');
+  protected readonly pagina = signal(0);
+  protected readonly tamanhoPagina = signal(20);
+  protected readonly totalPaginas = signal(0);
+  protected readonly totalElementos = signal(0);
   protected readonly erro = signal<string | null>(null);
+  private consulta = 0;
+  protected readonly urlLista = usarUrlListaAdmin();
+  protected readonly slugAdmin = slugAdmin;
 
-  protected readonly pedidosFiltrados = computed(() => {
-    const q = this.busca().trim().toLowerCase();
-    if (!q) return this.pedidos();
-    return this.pedidos().filter(
-      (p) =>
-        p.codigoPedido.toLowerCase().includes(q) ||
-        p.clienteNome.toLowerCase().includes(q) ||
-        p.clienteCpf.includes(q.replace(/\D/g, '')),
-    );
-  });
-
-  async ngOnInit(): Promise<void> {
-    await this.carregar(null);
+  constructor() {
+    this.urlLista.observar((params, pagina, tamanho) => {
+      const status = params.get('status');
+      this.statusFiltro.set(this.filtros.find((filtro) => slugify(filtro.label) === status)?.id ?? null);
+      this.ordenar.set(filtroAdmin(params, 'ordenar', 'recentes', ['recentes', 'antigos', 'maior-valor', 'menor-valor']));
+      this.tamanhoPagina.set(tamanho);
+      void this.carregar(pagina);
+    });
   }
 
-  protected async filtrarStatus(id: number | null): Promise<void> {
-    this.statusFiltro.set(id);
-    await this.carregar(id);
+  protected aplicarBusca(): void {
+    void this.urlLista.filtrar({ ordenar: this.ordenar() === 'recentes' ? null : this.ordenar() })
+      .then((navegou) => { if (!navegou) void this.carregar(0); });
   }
 
-  private async carregar(statusId: number | null): Promise<void> {
+  protected filtrarStatus(id: number | null): void {
+    const label = this.filtros.find((filtro) => filtro.id === id)?.label;
+    void this.urlLista.filtrar({ status: id !== null && label ? slugify(label) : null });
+  }
+
+  protected async carregar(page = this.pagina()): Promise<void> {
+    const token = ++this.consulta;
     this.carregando.set(true);
     this.erro.set(null);
     try {
-      this.pedidos.set(await this.adminApi.listarPedidos(statusId));
+      const res = await this.adminApi.paginaPedidos(
+        this.busca().trim(),
+        this.statusFiltro(),
+        this.ordenar(),
+        page,
+        this.tamanhoPagina(),
+      );
+      if (token !== this.consulta) return;
+      this.pedidos.set(res.content);
+      this.pagina.set(res.page);
+      void this.urlLista.corrigir(page, res.page);
+      this.totalPaginas.set(res.totalPages);
+      this.totalElementos.set(res.totalElements);
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Falha ao carregar pedidos.'));
+      if (token === this.consulta) {
+        this.erro.set(extrairMensagemErro(e, 'Falha ao carregar pedidos.'));
+      }
     } finally {
-      this.carregando.set(false);
+      if (token === this.consulta) this.carregando.set(false);
     }
   }
 }

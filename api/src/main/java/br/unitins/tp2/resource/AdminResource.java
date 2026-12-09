@@ -18,8 +18,46 @@ import jakarta.ws.rs.core.Response;
 @RolesAllowed({"ADMINISTRADOR", "ARMEIRO_COMPLIANCE"})
 public class AdminResource {
 
+    @Inject br.unitins.tp2.service.ImagemPublicaService imagens;
+
+    @GET @Path("/armas/{produto}/imagens/{imagem}/original")
+    @Produces({"image/jpeg", "image/png", "image/webp"})
+    public Response baixarOriginal(@PathParam("produto") long produto, @PathParam("imagem") long imagem) {
+        var arquivo = imagens.original(produto, imagem);
+        return Response.ok(arquivo.bytes(), arquivo.mimeType())
+                .header("Content-Disposition", "attachment; filename=\"" + arquivo.nome() + "\"")
+                .header("Cache-Control", "private, no-store")
+                .header("X-Content-Type-Options", "nosniff").build();
+    }
+
+    @GET @Path("/midia/orfas/{destino}") @RolesAllowed("ADMINISTRADOR")
+    public Response imagensOrfas(@PathParam("destino") String destino, @QueryParam("cursor") String cursor,
+            @QueryParam("size") @DefaultValue("20") int size) {
+        return Response.ok(imagens.listar(destino, cursor, size)).build();
+    }
+
+    @DELETE @Path("/midia/orfas/{destino}/{nome}") @RolesAllowed("ADMINISTRADOR")
+    public Response excluirImagemOrfa(@PathParam("destino") String destino, @PathParam("nome") String nome) {
+        imagens.excluir(destino, nome);
+        return Response.noContent().build();
+    }
+
     @Inject AdminDominioService adminService;
+    @Inject br.unitins.tp2.service.ClientePortalService clientePortalService;
     @Inject PedidoComplianceService pedidoService;
+
+    @PATCH @Path("/{colecao}/{id}/ativo")
+    public Response atualizarAtivo(@PathParam("colecao") String colecao, @PathParam("id") Long id,
+            @NotNull @Valid AtualizarAtivoDTO dto) {
+        adminService.atualizarAtivo(colecao, id, dto);
+        return Response.noContent().build();
+    }
+
+    @PATCH @Path("/clientes/{id}/ativo") @RolesAllowed("ADMINISTRADOR")
+    public Response atualizarClienteAtivo(@PathParam("id") Long id, @NotNull @Valid AtualizarAtivoDTO dto) {
+        adminService.atualizarClienteAtivo(id, dto);
+        return Response.noContent().build();
+    }
 
     @GET @Path("/dashboard/resumo")
     public Response resumoDashboard() {
@@ -107,6 +145,14 @@ public class AdminResource {
     }
 
     @GET @Path("/armas") public Response armas() { return Response.ok(adminService.listarTodasArmasAdmin()).build(); }
+    @GET @Path("/armas/pagina") public Response armasPagina(
+            @QueryParam("busca") @DefaultValue("") String busca,
+            @QueryParam("ativo") Boolean ativo,
+            @QueryParam("ordenar") @DefaultValue("nome") String ordenar,
+            @QueryParam("page") @DefaultValue("0") int page,
+            @QueryParam("size") @DefaultValue("20") int size) {
+        return Response.ok(adminService.paginaArmasAdmin(busca, ativo, ordenar, page, size)).build();
+    }
     @GET @Path("/armas/{id}") public Response detalheArma(@PathParam("id") Long id) {
         return Response.ok(adminService.buscarArmaAdmin(id)).build();
     }
@@ -124,6 +170,15 @@ public class AdminResource {
     @GET @Path("/exemplares") public Response exemplares(@QueryParam("armaId") Long armaId) {
         return Response.ok(adminService.listarExemplares(armaId)).build();
     }
+    @GET @Path("/exemplares/pagina") public Response exemplaresPagina(
+            @QueryParam("armaId") Long armaId,
+            @QueryParam("busca") @DefaultValue("") String busca,
+            @QueryParam("statusId") Integer statusId,
+            @QueryParam("ordenar") @DefaultValue("recentes") String ordenar,
+            @QueryParam("page") @DefaultValue("0") int page,
+            @QueryParam("size") @DefaultValue("20") int size) {
+        return Response.ok(adminService.paginaExemplares(armaId, busca, statusId, ordenar, page, size)).build();
+    }
     @POST @Path("/exemplares") public Response criarExemplar(@NotNull @Valid ExemplarArmaDTO dto) {
         return Response.status(Response.Status.CREATED).entity(adminService.salvarExemplar(null, dto)).build();
     }
@@ -133,6 +188,14 @@ public class AdminResource {
 
     @GET @Path("/transportadoras-pce") public Response transportadoras() {
         return Response.ok(adminService.listarTransportadoras()).build();
+    }
+    @GET @Path("/transportadoras-pce/pagina") public Response transportadorasPagina(
+            @QueryParam("busca") @DefaultValue("") String busca,
+            @QueryParam("ativo") Boolean ativo,
+            @QueryParam("ordenar") @DefaultValue("nome") String ordenar,
+            @QueryParam("page") @DefaultValue("0") int page,
+            @QueryParam("size") @DefaultValue("20") int size) {
+        return Response.ok(adminService.paginaTransportadoras(busca, ativo, ordenar, page, size)).build();
     }
     @POST @Path("/transportadoras-pce") public Response criarTransportadora(@NotNull @Valid TransportadoraPceDTO dto) {
         return Response.status(Response.Status.CREATED).entity(adminService.salvarTransportadora(null, dto)).build();
@@ -148,6 +211,14 @@ public class AdminResource {
     @GET @Path("/unidades-retirada") public Response unidades() {
         return Response.ok(adminService.listarUnidades()).build();
     }
+    @GET @Path("/unidades-retirada/pagina") public Response unidadesPagina(
+            @QueryParam("busca") @DefaultValue("") String busca,
+            @QueryParam("ativo") Boolean ativo,
+            @QueryParam("ordenar") @DefaultValue("nome") String ordenar,
+            @QueryParam("page") @DefaultValue("0") int page,
+            @QueryParam("size") @DefaultValue("20") int size) {
+        return Response.ok(adminService.paginaUnidades(busca, ativo, ordenar, page, size)).build();
+    }
     @POST @Path("/unidades-retirada") public Response criarUnidade(@NotNull @Valid UnidadeRetiradaDTO dto) {
         return Response.status(Response.Status.CREATED).entity(adminService.salvarUnidade(null, dto)).build();
     }
@@ -161,6 +232,14 @@ public class AdminResource {
 
     @GET @Path("/cupons") public Response cupons() {
         return Response.ok(adminService.listarCupons()).build();
+    }
+    @GET @Path("/cupons/pagina") public Response cuponsPagina(
+            @QueryParam("busca") @DefaultValue("") String busca,
+            @QueryParam("ativo") Boolean ativo,
+            @QueryParam("ordenar") @DefaultValue("recentes") String ordenar,
+            @QueryParam("page") @DefaultValue("0") int page,
+            @QueryParam("size") @DefaultValue("20") int size) {
+        return Response.ok(adminService.paginaCupons(busca, ativo, ordenar, page, size)).build();
     }
     @POST @Path("/cupons") public Response criarCupom(@NotNull @Valid CupomDTO dto) {
         return Response.status(Response.Status.CREATED).entity(adminService.salvarCupom(null, dto)).build();
@@ -176,6 +255,23 @@ public class AdminResource {
     @GET @Path("/clientes") public Response clientes() {
         return Response.ok(adminService.listarClientesAdmin()).build();
     }
+    @GET @Path("/clientes/pagina")
+    public Response clientesPagina(@QueryParam("busca") @DefaultValue("") String busca,
+            @QueryParam("ordenar") @DefaultValue("nome") String ordenar,
+            @QueryParam("page") @DefaultValue("0") int page, @QueryParam("size") @DefaultValue("20") int size) {
+        return Response.ok(adminService.pesquisarClientes(busca, ordenar, page, size)).build();
+    }
+
+    @GET @Path("/clientes/{id}")
+    public Response detalheCliente(@PathParam("id") Long id) {
+        return Response.ok(adminService.detalheCliente(id)).build();
+    }
+
+    @PUT @Path("/clientes/{id}/contatos") @RolesAllowed("ADMINISTRADOR")
+    public Response contatosCliente(@PathParam("id") Long id, @NotNull @Valid ContatosClienteDTO dto) {
+        return Response.ok(clientePortalService.atualizarContatosAdmin(id, dto)).build();
+    }
+
     @PATCH @Path("/clientes/{clienteId}/credenciais/{credId}/validacao")
     public Response validarCredencial(@PathParam("clienteId") Long clienteId, @PathParam("credId") Long credId,
             @NotNull @Valid ValidarCredencialAdminDTO dto) {
@@ -184,6 +280,14 @@ public class AdminResource {
 
     @GET @Path("/pedidos") public Response pedidos(@QueryParam("statusId") Integer statusId) {
         return Response.ok(pedidoService.listarPedidosAdmin(statusId)).build();
+    }
+    @GET @Path("/pedidos/pagina") public Response pedidosPagina(
+            @QueryParam("busca") @DefaultValue("") String busca,
+            @QueryParam("statusId") Integer statusId,
+            @QueryParam("ordenar") @DefaultValue("recentes") String ordenar,
+            @QueryParam("page") @DefaultValue("0") int page,
+            @QueryParam("size") @DefaultValue("20") int size) {
+        return Response.ok(pedidoService.paginaPedidosAdmin(busca, statusId, ordenar, page, size)).build();
     }
 
     @GET @Path("/pedidos/{id}") public Response detalhePedido(@PathParam("id") Long id) {

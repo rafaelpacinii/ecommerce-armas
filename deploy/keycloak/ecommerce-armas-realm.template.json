@@ -57,6 +57,27 @@
       }
     ]
   },
+  "identityProviders": [
+    {
+      "alias": "ecommerce-email",
+      "displayName": "Arsenal Legal email login",
+      "providerId": "jwt-authorization-grant",
+      "enabled": true,
+      "hideOnLogin": true,
+      "trustEmail": false,
+      "storeToken": false,
+      "config": {
+        "issuer": "http://api:8080/auth/email",
+        "useJwksUrl": "true",
+        "jwksUrl": "http://api:8080/auth/email/jwks",
+        "jwtAuthorizationGrantEnabled": "true",
+        "jwtAuthorizationGrantAssertionSignatureAlg": "RS256",
+        "jwtAuthorizationGrantAssertionReuseAllowed": "false",
+        "jwtAuthorizationGrantMaxAllowedAssertionExpiration": "60",
+        "jwtAuthorizationGrantLimitAccessTokenExp": "false"
+      }
+    }
+  ],
   "clients": [
     {
       "clientId": "ecommerce-armas-api",
@@ -80,6 +101,10 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": true,
+      "attributes": {
+        "oauth2.jwt.authorization.grant.enabled": "true",
+        "oauth2.jwt.authorization.grant.idp": "ecommerce-email"
+      },
       "optionalClientScopes": ["kc-admin-api"],
       "defaultClientScopes": [
         "basic",

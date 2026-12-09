@@ -1,359 +1,210 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  signal,
-} from "@angular/core";
+import { ativoDaUrl, ativoNaUrl, filtroAdmin, slugAdmin, usarUrlListaAdmin } from "../../../shared/admin/admin-list-url";
+import { AdminEditLinkComponent } from "../../../shared/admin/admin-edit-link.component";
+import { AdminActiveToggleComponent } from "../../../shared/admin/admin-active-toggle.component";
+import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
+import { RouterLink } from "@angular/router";
 import { AdminApiService } from "../../../core/api/admin-api.service";
-import { extrairMensagemErro } from "../../../core/utils/formatters";
+import { extrairMensagemErro, formatarBrl } from "../../../core/utils/formatters";
 import { ArmaResponseDTO } from "../../../models/api.models";
+import { AdminPageHeaderComponent } from "../../../shared/admin/admin-page-header.component";
+import { AdminPaginationComponent } from "../../../shared/admin/admin-pagination.component";
 
 @Component({
   selector: "app-admin-armas-page",
+  imports: [AdminActiveToggleComponent, AdminEditLinkComponent, RouterLink, AdminPageHeaderComponent, AdminPaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="painel">
-      <h1>Modelos do acervo</h1>
-      <section class="ed-card" aria-label="Modelos cadastrados">
-        <div class="filtros">
-          <label class="ed-field" for="acervo-busca"
-            >Buscar
-            <input
-              id="acervo-busca"
-              class="ed-input"
-              type="search"
-              placeholder="Nome, modelo ou SKU"
-              [value]="busca()"
-              (input)="buscar($event)"
-            />
-          </label>
-          <div class="ed-field">
-            <label for="acervo-marca">Marca</label>
-            <select
-              id="acervo-marca"
-              class="ed-select"
-              (change)="marca.set(valor($event))"
-            >
-              <option value="">Todas</option>
-              @for (item of marcas(); track item.id) {
-                <option [value]="item.id">{{ item.nome }}</option>
-              }
-            </select>
-          </div>
-          <div class="ed-field">
-            <label for="acervo-classificacao">Classificação</label>
-            <select
-              id="acervo-classificacao"
-              class="ed-select"
-              (change)="classificacao.set(valor($event))"
-            >
-              <option value="">Todas</option>
-              @for (item of classes(); track item.id) {
-                <option [value]="item.id">{{ item.label }}</option>
-              }
-            </select>
-          </div>
-          <div class="ed-field">
-            <label for="acervo-situacao">Situação</label>
-            <select
-              id="acervo-situacao"
-              class="ed-select"
-              (change)="situacao.set(valor($event))"
-            >
-              <option value="">Todas</option>
-              <option value="ativo">Ativo</option>
-              <option value="inativo">Inativo</option>
-            </select>
-          </div>
-        </div>
-        @if (carregando()) {
-          <p role="status">Carregando modelos…</p>
-        }
-        @if (erro()) {
-          <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
-          <button
-            type="button"
-            class="ed-btn ed-btn-outline ed-btn-sm"
-            (click)="carregar()"
+    <app-admin-page-header
+      eyebrow="Catálogo Bélico 3NF · Acervo"
+      title="Modelos do acervo"
+      subtitle="Pesquise, ordene, cadastre, edite ou inative modelos do catálogo."
+    >
+      <a routerLink="/admin/armas/novo" class="ed-btn ed-btn-primary ed-btn-sm">+ Novo modelo</a>
+    </app-admin-page-header>
+
+    <section class="ed-card" aria-label="Modelos cadastrados">
+      <form class="filtros" (submit)="$event.preventDefault(); aplicar()">
+        <label class="ed-field busca">
+          Buscar
+          <input
+            id="acervo-busca"
+            class="ed-input"
+            type="search"
+            placeholder="Nome, modelo, marca ou SKU"
+            [value]="busca()"
+            (input)="busca.set($any($event.target).value)"
+          />
+        </label>
+        <label class="ed-field">
+          Situação
+          <select
+            id="acervo-situacao"
+            class="ed-select"
+            [value]="ativoFiltro()"
+            (change)="ativoFiltro.set($any($event.target).value); aplicar()"
           >
-            Recarregar modelos
-          </button>
-        }
-        @if (mensagem()) {
-          <p class="ed-alert ed-alert-success" role="status">
-            {{ mensagem() }}
-          </p>
-        }
-        @if (filtradas().length) {
-          <div class="ed-table-wrap">
-            <table class="ed-table" aria-label="Modelos do acervo">
-              <thead>
+            <option value="">Todas</option>
+            <option value="true">Ativo</option>
+            <option value="false">Inativo</option>
+          </select>
+        </label>
+        <label class="ed-field">
+          Ordenar
+          <select
+            class="ed-select"
+            [value]="ordenar()"
+            (change)="ordenar.set($any($event.target).value); aplicar()"
+          >
+            <option value="nome">Nome (A–Z)</option>
+            <option value="nome-desc">Nome (Z–A)</option>
+            <option value="menor-preco">Menor preço</option>
+            <option value="maior-preco">Maior preço</option>
+            <option value="recentes">Mais recentes</option>
+          </select>
+        </label>
+        <button type="submit" class="ed-btn ed-btn-outline" [disabled]="carregando()">Buscar</button>
+      </form>
+
+      @if (carregando()) {
+        <p role="status">Carregando modelos…</p>
+      }
+      @if (erro()) {
+        <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+        <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" (click)="carregar()">
+          Recarregar dados atuais
+        </button>
+      }
+      @if (armas().length) {
+        <div class="ed-table-wrap">
+          <table class="ed-table" aria-label="Modelos do acervo">
+            <thead>
+              <tr>
+                <th scope="col">Prévia</th>
+                <th scope="col">Modelo</th>
+                <th scope="col">Marca</th>
+                <th scope="col">Calibre</th>
+                <th scope="col">Preço / Estoque</th>
+                <th scope="col">Ativo?</th>
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (arma of armas(); track arma.id) {
                 <tr>
-                  <th scope="col">Modelo</th>
-                  <th scope="col">Marca</th>
-                  <th scope="col">Calibre</th>
-                  <th scope="col">Classificação</th>
-                  <th scope="col">Situação</th>
-                  <th scope="col">Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (arma of filtradas(); track arma.id) {
-                  <tr>
-                    <th scope="row">
-                      {{ arma.nome }}
-                      <small class="ed-mono">{{ arma.sku }}</small>
-                    </th>
-                    <td>{{ arma.marca.nome }}</td>
-                    <td>{{ arma.calibre.codigoNominal }}</td>
-                    <td>
-                      <span
-                        class="ed-badge"
-                        [class.ed-badge-terracotta]="
-                          arma.classificacaoLegal.id === 2
-                        "
-                        [class.ed-badge-forest]="
-                          arma.classificacaoLegal.id !== 2
-                        "
-                        >{{ arma.classificacaoLegal.label }}</span
-                      >
-                    </td>
-                    <td>
-                      <span
-                        class="ed-badge"
-                        [class.ed-badge-success]="arma.ativo"
-                        [class.ed-badge-warning]="!arma.ativo"
-                        >{{ arma.ativo ? "Ativo" : "Inativo" }}</span
-                      >
-                    </td>
-                    <td>
-                      <div class="acoes">
-                        <button
-                          type="button"
-                          class="ed-btn ed-btn-sm ed-btn-outline"
-                          [attr.aria-expanded]="selecionada() === arma.id"
-                          (click)="
-                            selecionada.set(
-                              selecionada() === arma.id ? null : arma.id
-                            )
-                          "
-                        >
-                          Ficha
-                        </button>
-                        @if (arma.ativo) {
-                          @if (confirmando() === arma.id) {
-                            <button
-                              type="button"
-                              class="ed-btn ed-btn-sm ed-btn-danger"
-                              [disabled]="atualizando()"
-                              (click)="inativar(arma.id)"
-                            >
-                              Confirmar inativação
-                            </button>
-                            <button
-                              type="button"
-                              class="ed-btn ed-btn-sm ed-btn-outline"
-                              [disabled]="atualizando()"
-                              (click)="confirmando.set(null)"
-                            >
-                              Cancelar
-                            </button>
-                          } @else {
-                            <button
-                              type="button"
-                              class="ed-btn ed-btn-sm ed-btn-outline"
-                              [disabled]="atualizando()"
-                              (click)="confirmando.set(arma.id)"
-                            >
-                              Inativar
-                            </button>
-                          }
-                        }
+                  <td>
+                    @if (capa(arma); as img) {
+                      <div class="thumb-cell">
+                        <img [src]="img.url" [alt]="img.textoAlternativo || arma.nome" class="thumb" width="56" height="42" loading="lazy" />
                       </div>
-                    </td>
-                  </tr>
-                  @if (selecionada() === arma.id) {
-                    <tr>
-                      <td colspan="6">
-                        <dl class="ficha">
-                          <div>
-                            <dt>Categoria</dt>
-                            <dd>{{ arma.categoria.nome }}</dd>
-                          </div>
-                          <div>
-                            <dt>País de fabricação</dt>
-                            <dd>{{ arma.paisFabricacao.nome }}</dd>
-                          </div>
-                          <div>
-                            <dt>Material da armação</dt>
-                            <dd>{{ arma.materialArmacao.nome }}</dd>
-                          </div>
-                          <div>
-                            <dt>Material do cano e ferrolho</dt>
-                            <dd>{{ arma.materialCanoFerrolho.nome }}</dd>
-                          </div>
-                          <div>
-                            <dt>Acabamento</dt>
-                            <dd>{{ arma.acabamento.nome }}</dd>
-                          </div>
-                          <div>
-                            <dt>Sistema de mira</dt>
-                            <dd>{{ arma.sistemaMira?.modelo || "—" }}</dd>
-                          </div>
-                        </dl>
-                      </td>
-                    </tr>
-                  }
-                }
-              </tbody>
-            </table>
-          </div>
-        } @else if (!carregando() && !erro()) {
-          <p>Nenhum modelo corresponde aos filtros.</p>
-        }
-      </section>
-    </div>
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </td>
+                  <th scope="row">
+                    {{ arma.nome }}
+                    <small class="ed-mono">{{ arma.sku }}</small>
+                  </th>
+                  <td>{{ arma.marca.nome }}</td>
+                  <td>{{ arma.calibre.codigoNominal }}</td>
+                  <td>{{ formatarBrl(arma.preco) }} · {{ arma.quantidadeEstoque }} un.</td>
+                  <td>
+                    <app-admin-active-toggle colecao="armas" [id]="arma.id" [nome]="arma.nome"
+                      [ativo]="arma.ativo" [versao]="arma.versao" [desabilitado]="carregando()"
+                      (atualizado)="carregar()" />
+                  </td>
+                  <td>
+                    <app-admin-edit-link [rota]="['/admin/armas', slugAdmin(arma.nome, arma.id)]"
+                      [rotulo]="'Editar ' + arma.nome" />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (!carregando() && !erro()) {
+        <p>Nenhum modelo encontrado.</p>
+      }
+      @if (!carregando()) {
+        <app-admin-pagination
+          label="Páginas de modelos"
+          [page]="pagina()"
+          [size]="tamanhoPagina()"
+          [totalPages]="totalPaginas()"
+          [totalElements]="totalElementos()"
+          [disabled]="carregando()"
+          (pageChange)="urlLista.paginar($event)"
+          (sizeChange)="urlLista.limitar($event)"
+        />
+      }
+    </section>
   `,
   styles: `
-    :host {
-      display: block;
-      min-width: 0;
-      background: var(--bg-stone);
-    }
-    h1 {
-      font-size: clamp(2rem, 4vw, 3rem);
-      margin-top: 0;
-    }
-    .filtros {
-      display: grid;
-      grid-template-columns: 1.35fr repeat(3, minmax(0, 1fr));
-      gap: 0.85rem;
-      margin-bottom: 1rem;
-    }
-    .acoes {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem;
-    }
-    small {
-      display: block;
-      color: var(--ink-muted);
-    }
-    .ficha {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.75rem;
-      margin: 0;
-    }
-    dt {
-      color: var(--ink-muted);
-    }
-    dd {
-      margin: 0;
-    }
-    @media (max-width: 820px) {
-      .filtros,
-      .ficha {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-    @media (max-width: 475px) {
-      .filtros,
-      .ficha {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
+    .ed-card { display: grid; gap: 1rem; }
+    .filtros { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
+    .filtros .ed-field { margin: 0; }
+    .busca { flex: 1 1 16rem; max-width: 24rem; }
+    small { display: block; color: var(--ink-muted); font-size: 0.82rem; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .thumb { width: 56px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-subtle); display: block; }
+    .muted { color: var(--ink-muted); }
   `,
 })
 export class AdminArmasPageComponent {
   private readonly api = inject(AdminApiService);
-  private readonly armas = signal<ArmaResponseDTO[]>([]);
-  readonly carregando = signal(false);
-  readonly atualizando = signal(false);
-  readonly erro = signal("");
-  readonly mensagem = signal("");
+  readonly armas = signal<ArmaResponseDTO[]>([]);
   readonly busca = signal("");
-  readonly marca = signal("");
-  readonly classificacao = signal("");
-  readonly situacao = signal("");
-  readonly selecionada = signal<number | null>(null);
-  readonly confirmando = signal<number | null>(null);
-  readonly marcas = computed(() =>
-    [
-      ...new Map(this.armas().map(({ marca }) => [marca.id, marca])).values(),
-    ].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
-  );
-  readonly classes = computed(() => [
-    ...new Map(
-      this.armas().map(({ classificacaoLegal }) => [
-        classificacaoLegal.id,
-        classificacaoLegal,
-      ]),
-    ).values(),
-  ]);
-  readonly filtradas = computed(() => {
-    const busca = this.busca().trim().toLocaleLowerCase("pt-BR");
-    return this.armas().filter(
-      (arma) =>
-        (!busca ||
-          [arma.nome, arma.modeloComercial, arma.sku].some((valor) =>
-            valor.toLocaleLowerCase("pt-BR").includes(busca),
-          )) &&
-        (!this.marca() || String(arma.marca.id) === this.marca()) &&
-        (!this.classificacao() ||
-          String(arma.classificacaoLegal.id) === this.classificacao()) &&
-        (!this.situacao() || arma.ativo === (this.situacao() === "ativo")),
-    );
-  });
+  readonly ativoFiltro = signal("");
+  readonly ordenar = signal("nome");
+  readonly pagina = signal(0);
+  readonly tamanhoPagina = signal(20);
+  readonly totalPaginas = signal(0);
+  readonly totalElementos = signal(0);
+  readonly carregando = signal(false);
+  readonly erro = signal("");
+  readonly urlLista = usarUrlListaAdmin(20);
+  readonly slugAdmin = slugAdmin;
+  readonly formatarBrl = formatarBrl;
+
+  private consulta = 0;
 
   constructor() {
-    void this.carregar();
+    this.urlLista.observar((params, pagina, tamanho) => {
+      this.busca.set(params.get("busca") ?? "");
+      this.ativoFiltro.set(ativoDaUrl(params));
+      this.ordenar.set(filtroAdmin(params, "ordenar", "nome", ["nome", "nome-desc", "menor-preco", "maior-preco", "recentes"]));
+      this.tamanhoPagina.set(tamanho);
+      void this.carregar(pagina);
+    });
   }
 
-  valor(evento: Event): string {
-    return (evento.target as HTMLSelectElement).value;
-  }
-  buscar(evento: Event): void {
-    this.busca.set((evento.target as HTMLInputElement).value);
+  aplicar(): void {
+    void this.urlLista.filtrar({
+      busca: this.busca().trim() || null, ativo: ativoNaUrl(this.ativoFiltro()),
+      ordenar: this.ordenar() === "nome" ? null : this.ordenar(),
+    }).then((navegou) => { if (!navegou) void this.carregar(0); });
   }
 
-  async carregar(): Promise<void> {
-    if (this.carregando() || this.atualizando()) return;
+  capa(arma: ArmaResponseDTO) {
+    return arma.imagens.find((i) => i.capa) ?? arma.imagens[0] ?? null;
+  }
+
+  async carregar(page = this.pagina()): Promise<void> {
+    const consulta = ++this.consulta;
     this.carregando.set(true);
     this.erro.set("");
     try {
-      this.armas.set(await this.api.listarArmas());
+      const ativo = this.ativoFiltro() === "" ? null : this.ativoFiltro() === "true";
+      const res = await this.api.paginaArmas(this.busca().trim(), ativo, this.ordenar(), page, this.tamanhoPagina());
+      if (consulta !== this.consulta) return;
+      this.armas.set(res.content);
+      void this.urlLista.corrigir(page, res.page);
+      this.pagina.set(res.page);
+      this.totalPaginas.set(res.totalPages);
+      this.totalElementos.set(res.totalElements);
     } catch (erro) {
-      this.erro.set(
-        extrairMensagemErro(erro, "Não foi possível consultar o acervo."),
-      );
+      if (consulta === this.consulta) this.erro.set(extrairMensagemErro(erro, "Não foi possível consultar os modelos."));
     } finally {
-      this.carregando.set(false);
-    }
-  }
-
-  async inativar(id: number): Promise<void> {
-    if (this.atualizando() || this.carregando() || this.confirmando() !== id)
-      return;
-    this.atualizando.set(true);
-    this.erro.set("");
-    this.mensagem.set("");
-    try {
-      await this.api.inativarArma(id);
-      this.armas.update((armas) =>
-        armas.map((arma) =>
-          arma.id === id ? { ...arma, ativo: false } : arma,
-        ),
-      );
-      this.confirmando.set(null);
-      this.mensagem.set("Modelo inativado.");
-    } catch (erro) {
-      this.erro.set(
-        extrairMensagemErro(erro, "Não foi possível inativar o modelo."),
-      );
-    } finally {
-      this.atualizando.set(false);
+      if (consulta === this.consulta) this.carregando.set(false);
     }
   }
 }

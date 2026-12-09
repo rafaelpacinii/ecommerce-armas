@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import br.unitins.tp2.dto.CatalogoDTOs.ArmaResponseDTO;
 import br.unitins.tp2.dto.OperacoesDTOs.*;
+import br.unitins.tp2.dto.PageResponse;
 import br.unitins.tp2.exception.ConflitoNegocioException;
 import br.unitins.tp2.exception.ResourceNotFoundException;
 import br.unitins.tp2.exception.ValidationException;
@@ -20,6 +21,7 @@ import jakarta.transaction.Transactional;
 public class ClientePortalService {
 
     @Inject AuthService authService;
+    @Inject ClienteRepository clienteRepository;
     @Inject EstadoRepository estadoRepository;
     @Inject MunicipioRepository municipioRepository;
     @Inject CredencialHabilitacaoRepository credencialRepository;
@@ -57,6 +59,7 @@ public class ClientePortalService {
     @Transactional
     public ClienteResponseDTO atualizarMeuPerfil(ClientePerfilDTO dto) {
         Cliente cliente = authService.obterClienteAutenticado();
+        bloquearPerfil(cliente, dto.versao());
         if (!java.util.Objects.equals(cliente.getDataNascimento(), dto.dataNascimento())
                 || cliente.getCategoriaAdquirente() != CategoriaAdquirente.valueOf(dto.categoriaAdquirenteId())
                 || !cliente.getNomeCompleto().equals(dto.nomeCompleto().strip())) {
@@ -80,25 +83,65 @@ public class ClientePortalService {
             throw new ValidationException("dataNascimento", "Idade mínima legal para aquisição de arma não atendida.");
         }
 
-        if (dto.telefones() != null) {
-            cliente.getTelefones().clear();
-            boolean algumPrincipal = false;
-            for (TelefoneDTO tDto : dto.telefones()) {
-                TelefonePessoa tp = new TelefonePessoa();
-                tp.setPessoa(cliente);
-                tp.setDdd(tDto.ddd().replaceAll("\\D", ""));
-                tp.setNumero(tDto.numero().replaceAll("\\D", ""));
-                tp.setTipoTelefone(TipoTelefone.valueOf(tDto.tipoTelefoneId()));
-                boolean princ = Boolean.TRUE.equals(tDto.principal()) && !algumPrincipal;
-                tp.setPrincipal(princ);
-                if (princ) algumPrincipal = true;
-                cliente.getTelefones().add(tp);
-            }
-            if (!cliente.getTelefones().isEmpty() && !algumPrincipal) {
-                cliente.getTelefones().get(0).setPrincipal(true);
-            }
-        }
+        if (dto.telefones() != null) substituirTelefones(cliente, dto.telefones());
+        clienteRepository.flush();
         return ResponseMappers.toCliente(cliente);
+    }
+
+    @Transactional
+    public ClienteResponseDTO atualizarMeusContatos(ContatosClienteDTO dto) {
+        return salvarContatos(authService.obterClienteAutenticado(), dto);
+    }
+
+    @Transactional
+    public ClienteResponseDTO atualizarContatosAdmin(Long id, ContatosClienteDTO dto) {
+        return salvarContatos(clienteRepository.findByIdOptional(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado.")), dto);
+    }
+
+    private ClienteResponseDTO salvarContatos(Cliente cliente, ContatosClienteDTO dto) {
+        bloquearPerfil(cliente, dto.versao());
+        cliente.setOcupacaoLicita(dto.ocupacaoLicita());
+        substituirTelefones(cliente, dto.telefones());
+        clienteRepository.flush();
+        return ResponseMappers.toCliente(cliente);
+    }
+
+    private void bloquearPerfil(Cliente cliente, Long versao) {
+        clienteRepository.getEntityManager().refresh(cliente, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        if (versao != null && !versao.equals(cliente.getVersao())) {
+            throw new ConflitoNegocioException("O perfil foi alterado. Recarregue os dados antes de salvar.");
+        }
+    }
+
+    private void substituirTelefones(Cliente cliente, List<TelefoneDTO> telefones) {
+        var novos = new java.util.ArrayList<TelefonePessoa>();
+        var numeros = new java.util.HashSet<String>();
+        boolean principal = false;
+        for (TelefoneDTO dto : telefones) {
+            String ddd = dto.ddd().replaceAll("[() -]", "");
+            String numero = dto.numero().replaceAll("[ -]", "");
+            if (!ddd.matches("[0-9]{2}") || !numero.matches("[0-9]{8,9}") || !numeros.add(ddd + numero)) {
+                throw new ValidationException("telefones", "Revise o DDD e o número de cada telefone e remova duplicatas.");
+            }
+            if (dto.tipoTelefoneId() < 1 || dto.tipoTelefoneId() > 3) {
+                throw new ValidationException("telefones", "Tipo de telefone inválido.");
+            }
+            var telefone = new TelefonePessoa();
+            telefone.setPessoa(cliente);
+            telefone.setDdd(ddd);
+            telefone.setNumero(numero);
+            telefone.setTipoTelefone(TipoTelefone.valueOf(dto.tipoTelefoneId()));
+            telefone.setPrincipal(Boolean.TRUE.equals(dto.principal()) && !principal);
+            principal |= telefone.getPrincipal();
+            novos.add(telefone);
+        }
+        if (!principal && !novos.isEmpty()) novos.get(0).setPrincipal(true);
+        cliente.getTelefones().clear();
+        clienteRepository.flush();
+        cliente.getTelefones().addAll(novos);
+        // Changes on the inverse telephone collection alone do not version the parent.
+        cliente.setDataAlteracao(java.time.LocalDateTime.now());
     }
 
     @Transactional
@@ -131,14 +174,19 @@ public class ClientePortalService {
     public void removerCredencial(Long id) {
         Cliente cliente = authService.obterClienteAutenticado();
         CredencialHabilitacao cred = credencialRepository.find("id = ?1 AND cliente.id = ?2", id, cliente.getId())
+                .withLock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
                 .firstResultOptional()
                 .orElseThrow(() -> new ResourceNotFoundException("Credencial não encontrada."));
+        if (cred.getStatusValidacao() != StatusValidacaoDocumento.PENDENTE_ENVIO) {
+            throw new ConflitoNegocioException("Credenciais já submetidas são preservadas no histórico.");
+        }
         credencialRepository.delete(cred);
     }
 
     @Transactional
     public EnderecoResponseDTO criarEndereco(EnderecoDTO dto) {
         Cliente cliente = authService.obterClienteAutenticado();
+        clienteRepository.getEntityManager().refresh(cliente, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
         String cepNorm = validador.normalizarEValidarCep(dto.cep());
         Municipio mun = resolverOuCriarMunicipio(dto);
 
@@ -169,6 +217,7 @@ public class ClientePortalService {
     @Transactional
     public EnderecoResponseDTO atualizarEndereco(Long id, EnderecoDTO dto) {
         Cliente cliente = authService.obterClienteAutenticado();
+        clienteRepository.getEntityManager().refresh(cliente, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
         Endereco e = enderecoRepository.find("id = ?1 AND cliente.id = ?2", id, cliente.getId())
                 .firstResultOptional()
                 .orElseThrow(() -> new ResourceNotFoundException("Endereço não encontrado."));
@@ -251,12 +300,13 @@ public class ClientePortalService {
     @Transactional
     public void removerEndereco(Long id) {
         Cliente cliente = authService.obterClienteAutenticado();
-        if (cliente.getEnderecos().size() <= 1) {
-            throw new ConflitoNegocioException("Não é permitido excluir o único endereço de guarda salvo.");
-        }
+        clienteRepository.getEntityManager().refresh(cliente, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
         Endereco alvo = enderecoRepository.find("id = ?1 AND cliente.id = ?2", id, cliente.getId())
                 .firstResultOptional()
                 .orElseThrow(() -> new ResourceNotFoundException("Endereço não encontrado."));
+        if (cliente.getEnderecos().size() <= 1) {
+            throw new ConflitoNegocioException("Não é permitido excluir o único endereço de guarda salvo.");
+        }
         boolean eraPrincipal = Boolean.TRUE.equals(alvo.getPrincipal());
         cliente.getEnderecos().remove(alvo);
         enderecoRepository.delete(alvo);
@@ -270,6 +320,23 @@ public class ClientePortalService {
         Cliente cliente = authService.obterClienteAutenticado();
         return desejoRepository.find("cliente.id = ?1 ORDER BY id DESC", cliente.getId())
                 .list().stream().map(d -> ResponseMappers.toArma(d.getArma())).toList();
+    }
+
+    public PageResponse<ArmaResponseDTO> paginaDesejos(String ordenar, int page, int size) {
+        PageResponse.validarPagina(page, size);
+        String ordem = switch (ordenar == null || ordenar.isBlank() ? "recentes" : ordenar) {
+            case "recentes" -> "id DESC";
+            case "nome" -> "LOWER(arma.nome) ASC, id DESC";
+            case "menor-preco" -> "arma.preco ASC, id DESC";
+            case "maior-preco" -> "arma.preco DESC, id DESC";
+            default -> throw new ValidationException("ordenar", "Ordenação inválida.");
+        };
+        Cliente cliente = authService.obterClienteAutenticado();
+        var consulta = desejoRepository.find("cliente.id = ?1 ORDER BY " + ordem, cliente.getId());
+        long total = consulta.count();
+        page = PageResponse.limitarPagina(page, size, total);
+        var itens = consulta.page(page, size).list().stream().map(d -> ResponseMappers.toArma(d.getArma())).toList();
+        return PageResponse.of(itens, page, size, total);
     }
 
     @Transactional

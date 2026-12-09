@@ -18,3 +18,26 @@ V7 introduces order-bound private uploads and administrator invitations. Keycloa
 ## Parallel Frontend Track (`web/` UI Screens)
 
 - Full storefront screens (Legal Gate modal, Home, Catalog filters, Weapon detail), Customer Portal (Profile/CR, Safe-Storage Addresses, Checkout + Stripe Elements, Order Compliance Dossier upload), and Admin/Armorer Portal are documented in [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md) for parallel frontend execution.
+
+## Account and media update (8 December 2026)
+
+The customer portal edits occupation and telephone contacts with a version check, paginates the owner's history and removes saved addresses and favorites. The staff customer directory searches and paginates summary rows and loads personal data on demand. Administrators can edit contacts. Submitted credentials are retained. Staff can preview images and download originals by association in the administration area. The administrator media tool lists aged, unreferenced uploads in S3 and reserves their keys before conditional deletion. The original V2 schema provides the reservation table. [HTTP and UI contracts](FRONTEND_HANDOFF.md) · [Storage and concurrency](others/cloudflare-r2.md)
+
+
+Administrative editors, staff invitations, customer addresses and review
+creation have dedicated URLs. Customer data is read on demand by the
+administrative and compliance profiles. Contact changes require the
+administrator role. Numbered list endpoints clamp stale page requests.
+The catalog resolves readable filter slugs and keeps its page and page size in
+the URL. The confidential Keycloak client provisions identities using its
+realm-scoped service account grants.
+
+
+Administrative lists use the available width, restore page and shareable
+filters from the URL, and link to records by readable slugs. Active switches
+check the record version and preserve the existing lifecycle states. Customer
+activation is limited to administrators. [Administrative contracts](FRONTEND_HANDOFF.md#administrative-list-state-and-activation)
+
+## Transactional email and account profiles
+
+The administrator settings include a personal profile at `/admin/perfil`, accessible to the administrator and compliance roles. The application uses a configurable SMTP relay for invitations, sign-in by code or link, recovery and address confirmation. Flyway V8 adds the expiring, single-use challenge records. Keycloak continues to issue user tokens and manage passwords. The local deployment includes the new API and UI. The operator enables real delivery and grants by configuring SMTP and updating an existing realm. [Deployment configuration](DEPLOY_VPS_LOCAL.md#transactional-smtp-and-administrator-profile)

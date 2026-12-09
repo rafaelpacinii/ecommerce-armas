@@ -1,3 +1,4 @@
+import { FORMATO_AUTORIZACAO, FORMATO_CRAF, FORMATO_CREDENCIAL, FORMATO_GUIA } from "../../core/utils/field-formats";
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -154,7 +155,7 @@ import {
                         class="ed-input"
                         name="numDoc"
                         [(ngModel)]="docForm.numeroDocumento"
-                        placeholder="Ex.: AUT-SINARM-2026-8812"
+                        [placeholder]="exemploDocumento()" maxlength="60"
                         required
                       />
                     </div>
@@ -242,7 +243,7 @@ import {
                           class="ed-input"
                           name="numGt"
                           [(ngModel)]="guiaForm.numeroGuia"
-                          placeholder="GT-2026-009182"
+                          placeholder="GT-PF-AAAA-NNNNNN" maxlength="22"
                           required
                         />
                       </div>
@@ -650,7 +651,30 @@ export class PedidoDossiePageComponent implements OnInit {
     this.arquivoSelecionado = input.files?.[0] ?? null;
   }
 
+  protected exemploDocumento(): string {
+    switch (this.docForm.tipoDocumentoId) {
+      case this.TIPO_DOC.CERTIFICADO_REGISTRO_CRAF: return "CRAF-NNNNNNNN";
+      case this.TIPO_DOC.GUIA_TRAFEGO_TRANSITO: return "GT-PF-AAAA-NNNNNN";
+      case this.TIPO_DOC.AUTORIZACAO_AQUISICAO_PCE: return "SINARM-AAAA-NNNNNN";
+      case this.TIPO_DOC.CREDENCIAL_CR_OU_FUNCIONAL: return "Número da credencial";
+      default: return "Número do documento";
+    }
+  }
+
   protected async submeterDocumento(pedidoId: number): Promise<void> {
+    if (this.enviandoDoc()) return;
+    const numero = this.docForm.numeroDocumento.trim();
+    const formatos: Record<number, RegExp> = {
+      [this.TIPO_DOC.AUTORIZACAO_AQUISICAO_PCE]: FORMATO_AUTORIZACAO,
+      [this.TIPO_DOC.CREDENCIAL_CR_OU_FUNCIONAL]: FORMATO_CREDENCIAL,
+      [this.TIPO_DOC.CERTIFICADO_REGISTRO_CRAF]: FORMATO_CRAF,
+      [this.TIPO_DOC.GUIA_TRAFEGO_TRANSITO]: FORMATO_GUIA,
+    };
+    const formato = formatos[this.docForm.tipoDocumentoId];
+    if (!numero || (formato && !formato.test(numero))) {
+      this.erro.set(`Confira o número do documento. Formato esperado: ${this.exemploDocumento()}.`);
+      return;
+    }
     this.erro.set(null);
     this.sucesso.set(null);
     this.enviandoDoc.set(true);
@@ -696,6 +720,11 @@ export class PedidoDossiePageComponent implements OnInit {
   }
 
   protected async enviarGuia(pedidoId: number): Promise<void> {
+    if (this.enviandoGuia()) return;
+    if (!FORMATO_GUIA.test(this.guiaForm.numeroGuia.trim())) {
+      this.erro.set("Confira o número da guia. Use o formato GT-PF-AAAA-NNNNNN.");
+      return;
+    }
     this.erro.set(null);
     this.sucesso.set(null);
     this.enviandoGuia.set(true);

@@ -47,6 +47,15 @@ export function formatarDataHoraBr(iso: string | null | undefined): string {
   }).format(dt);
 }
 
+export function slugify(valor: string): string {
+  return valor
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 export function extrairMensagemErro(err: unknown, fallback = 'Não foi possível concluir a operação.'): string {
   if (err instanceof HttpErrorResponse) {
     const body = err.error as Partial<ProblemDetail> | string | null;

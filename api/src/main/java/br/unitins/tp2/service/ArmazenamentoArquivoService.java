@@ -4,7 +4,12 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Optional;
+import jakarta.ws.rs.ServiceUnavailableException;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
 import java.util.Set;
 import java.util.UUID;
 import br.unitins.tp2.dto.OperacoesDTOs.UploadArquivoResponseDTO;
@@ -64,6 +69,9 @@ public class ArmazenamentoArquivoService {
     @ConfigProperty(name = "storage.r2.public-url")
     Optional<String> r2PublicUrl = Optional.empty();
 
+    @ConfigProperty(name = "catalogo.imagens.diretorio", defaultValue = "../web/public/images/armas")
+    String imagensDiretorio;
+
     private volatile S3Client s3Client;
     private volatile boolean bucketVerificado;
 
@@ -81,6 +89,7 @@ public class ArmazenamentoArquivoService {
                 if (s3Client == null) {
                     s3Client = S3Client.builder()
                             .httpClientBuilder(UrlConnectionHttpClient.builder())
+                            .overrideConfiguration(c -> c.apiCallTimeout(Duration.ofSeconds(15)).apiCallAttemptTimeout(Duration.ofSeconds(6)))
                             .endpointOverride(URI.create(r2Endpoint.get().strip()))
                             .region(Region.US_EAST_1)
                             .credentialsProvider(StaticCredentialsProvider.create(
@@ -243,6 +252,64 @@ public class ArmazenamentoArquivoService {
                 nomeOriginal == null ? nomeGerado : nomeOriginal, formato.mimeType(), bytes.length);
     }
 
+    ArquivoCarregado originalPublico(String url) {
+        if (url != null && url.matches("/images/armas/[a-zA-Z0-9_-]{1,128}\\.(jpg|png|webp)")) {
+            String nome = url.substring("/images/armas/".length());
+            Path arquivo = Path.of(imagensDiretorio).resolve(nome);
+            try {
+                if (!Files.isRegularFile(arquivo, java.nio.file.LinkOption.NOFOLLOW_LINKS) || Files.size(arquivo) > MAX_BYTES)
+                    throw new ResourceNotFoundException("Original indisponível.");
+                byte[] bytes = Files.readAllBytes(arquivo);
+                return new ArquivoCarregado(bytes, detectarMagicBytes(bytes, false).mimeType(), nome);
+            } catch (IOException ex) {
+                throw new ResourceNotFoundException("Original indisponível.");
+            }
+        }
+        String base = r2PublicUrl.map(v -> v.strip().replaceAll("/+$", "") + "/").orElse(null);
+        String chave;
+        if (url != null && url.startsWith("/arquivos/")) chave = url.substring("/arquivos/".length());
+        else if (url != null && url.startsWith("/api/arquivos/")) chave = url.substring("/api/arquivos/".length());
+        else if (base != null && url != null && url.startsWith(base)) chave = url.substring(base.length());
+        else throw new ResourceNotFoundException("Original indisponível.");
+        String[] partes = chave.split("/", -1);
+        if (partes.length != 2 || !Set.of("armas", "marcas").contains(partes[0]) || !ImagemPublicaService.nomeGerenciado(partes[1]))
+            throw new ResourceNotFoundException("Original indisponível.");
+        return carregarArquivoLocal(partes[0], partes[1]);
+    }
+
+    ListObjectsV2Response listarImagens(String destino, String cursor, int size) {
+        try {
+            return obterS3Client().listObjectsV2(r -> r.bucket(r2Bucket.orElseThrow().strip()).prefix(destino + "/")
+                    .continuationToken(cursor).maxKeys(size));
+        } catch (SdkException ex) {
+            throw new ServiceUnavailableException();
+        }
+    }
+
+    HeadObjectResponse metadadosImagem(String chave) {
+        if (!usaArmazenamentoS3()) throw new ServiceUnavailableException();
+        try {
+            return obterS3Client().headObject(r -> r.bucket(r2Bucket.orElseThrow().strip()).key(chave));
+        } catch (S3Exception ex) {
+            if (ex.statusCode() == 404) return null;
+            throw new ServiceUnavailableException();
+        } catch (SdkException ex) {
+            throw new ServiceUnavailableException();
+        }
+    }
+
+    void excluirImagem(String chave, String etag) {
+        try {
+            obterS3Client().deleteObject(r -> r.bucket(r2Bucket.orElseThrow().strip()).key(chave).ifMatch(etag));
+        } catch (S3Exception ex) {
+            if (ex.statusCode() == 404) return;
+            if (ex.statusCode() == 412) throw new br.unitins.tp2.exception.ConflitoNegocioException("O objeto mudou. Recarregue a lista.");
+            throw new ServiceUnavailableException();
+        } catch (SdkException ex) {
+            throw new ServiceUnavailableException();
+        }
+    }
+
     public ArquivoCarregado carregarArquivoLocal(String destino, String nome) {
         if (destino == null || !DESTINOS_VALIDOS.contains(destino)
                 || nome == null || !nome.matches("^[a-zA-Z0-9._-]+$")) {
@@ -258,7 +325,7 @@ public class ArmazenamentoArquivoService {
                                 .key(chave)
                                 .build());
                 byte[] bytes = obj.asByteArray();
-                FormatoDetectado fmt = detectarMagicBytes(bytes, true);
+                FormatoDetectado fmt = detectarMagicBytes(bytes, "documentos".equals(destino));
                 return new ArquivoCarregado(bytes, fmt.mimeType(), nome);
             } catch (NoSuchKeyException e) {
                 throw new ResourceNotFoundException("Arquivo não encontrado no storage S3/MinIO.");
@@ -266,7 +333,9 @@ public class ArmazenamentoArquivoService {
                 if (e.statusCode() == 404) {
                     throw new ResourceNotFoundException("Arquivo não encontrado no storage S3/MinIO.");
                 }
-                throw new IllegalStateException("Falha ao ler arquivo do armazenamento S3/MinIO.", e);
+                throw new ServiceUnavailableException();
+            } catch (SdkException ex) {
+                throw new ServiceUnavailableException();
             }
         }
 
@@ -277,7 +346,7 @@ public class ArmazenamentoArquivoService {
         }
         try {
             byte[] bytes = Files.readAllBytes(arquivo);
-            FormatoDetectado fmt = detectarMagicBytes(bytes, true);
+            FormatoDetectado fmt = detectarMagicBytes(bytes, "documentos".equals(destino));
             return new ArquivoCarregado(bytes, fmt.mimeType(), nome);
         } catch (IOException e) {
             throw new ResourceNotFoundException("Não foi possível ler o arquivo solicitado.");

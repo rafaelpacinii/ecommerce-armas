@@ -81,8 +81,20 @@ public class CatalogoResource {
 
     @GET
     @Path("/catalogo/armas/{id}/avaliacoes")
-    public Response listarAvaliacoes(@PathParam("id") Long id) {
-        return Response.ok(catalogoService.listarAvaliacoesArma(id)).build();
+    public Response listarAvaliacoes(@PathParam("id") Long id,
+            @QueryParam("somenteResumo") @DefaultValue("false") boolean somenteResumo) {
+        return Response.ok(somenteResumo ? catalogoService.resumirAvaliacoesArma(id)
+                : catalogoService.listarAvaliacoesArma(id)).build();
+    }
+
+    @GET
+    @Path("/catalogo/armas/{id}/avaliacoes/pagina")
+    public Response paginaAvaliacoes(
+            @PathParam("id") Long id,
+            @QueryParam("ordenar") @DefaultValue("recentes") String ordenar,
+            @QueryParam("page") @DefaultValue("0") int page,
+            @QueryParam("size") @DefaultValue("10") int size) {
+        return Response.ok(catalogoService.paginaAvaliacoesArma(id, ordenar, page, size)).build();
     }
 
     @POST

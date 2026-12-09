@@ -1,14 +1,16 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   ArmaResponseDTO,
   ClientePerfilDTO,
+  ContatosClienteDTO,
   ClienteResponseDTO,
   CredencialDTO,
   CredencialResponseDTO,
   EnderecoDTO,
   EnderecoResponseDTO,
+  PageResponse,
 } from '../../models/api.models';
 import { RuntimeConfigService } from '../config/runtime-config.service';
 
@@ -21,6 +23,10 @@ export class ClienteApiService {
     return firstValueFrom(
       this.http.get<ClienteResponseDTO>(this.config.buildApiUrl('/clientes/me')),
     );
+  }
+
+  atualizarContatos(dto: ContatosClienteDTO): Promise<ClienteResponseDTO> {
+    return firstValueFrom(this.http.put<ClienteResponseDTO>(this.config.buildApiUrl('/clientes/me/contatos'), dto));
   }
 
   atualizarPerfil(dto: ClientePerfilDTO): Promise<ClienteResponseDTO> {
@@ -79,6 +85,13 @@ export class ClienteApiService {
 
   listarDesejos(): Promise<ArmaResponseDTO[]> {
     return firstValueFrom(this.http.get<ArmaResponseDTO[]>(this.config.buildApiUrl('/desejos')));
+  }
+
+  paginaDesejos(ordenar = 'recentes', page = 0, size = 12): Promise<PageResponse<ArmaResponseDTO>> {
+    const params = new HttpParams().set('ordenar', ordenar).set('page', page).set('size', size);
+    return firstValueFrom(
+      this.http.get<PageResponse<ArmaResponseDTO>>(this.config.buildApiUrl('/desejos/pagina'), { params }),
+    );
   }
 
   favoritar(armaId: number): Promise<void> {

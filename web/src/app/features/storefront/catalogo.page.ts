@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
 } from "@angular/core";
@@ -15,12 +16,13 @@ import {
 } from "../../core/api/catalogo-api.service";
 import { ClienteApiService } from "../../core/api/cliente-api.service";
 import { AuthService } from "../../core/auth/auth.service";
-import { extrairMensagemErro } from "../../core/utils/formatters";
+import { extrairMensagemErro, slugify } from "../../core/utils/formatters";
 import {
   ArmaResponseDTO,
   CatalogoFacetasResponseDTO,
   PageResponse,
 } from "../../models/api.models";
+import { AdminPaginationComponent } from "../../shared/admin/admin-pagination.component";
 
 const FILTROS = [
   "marcaId",
@@ -31,9 +33,20 @@ const FILTROS = [
   "funcionamentoId",
 ] as const;
 
+type FiltroCampo = (typeof FILTROS)[number];
+
+const SLUG_PARAM: Record<FiltroCampo, string> = {
+  marcaId: "marca",
+  categoriaId: "categoria",
+  calibreId: "calibre",
+  especieId: "especie",
+  classificacaoLegalId: "classificacao",
+  funcionamentoId: "funcionamento",
+};
+
 @Component({
   selector: "app-catalogo-page",
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AdminPaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="store-container pagina">
@@ -69,6 +82,33 @@ const FILTROS = [
                   }
                 </select>
               </div>
+            }
+            <label class="ed-field"
+              >Preço mínimo (R$)
+              <input
+                class="ed-input"
+                type="number"
+                min="0"
+                step="0.01"
+                formControlName="precoMin"
+              />
+            </label>
+            <label class="ed-field"
+              >Preço máximo (R$)
+              <input
+                class="ed-input"
+                type="number"
+                min="0"
+                step="0.01"
+                formControlName="precoMax"
+              />
+            </label>
+            <label>
+              <input type="checkbox" formControlName="emEstoque" />
+              Apenas em estoque
+            </label>
+            @if (erroFaixa()) {
+              <p class="ed-alert ed-alert-danger" role="alert">{{ erroFaixa() }}</p>
             }
             <button class="ed-btn ed-btn-primary" type="submit">Buscar</button>
             <button
@@ -107,7 +147,9 @@ const FILTROS = [
                 formControlName="ordenar"
               >
                 <option value="recentes">Mais recentes</option>
-                <option value="nome">Nome</option>
+                <option value="menor-preco">Menor preço</option>
+                <option value="maior-preco">Maior preço</option>
+                <option value="nome">Nome (A–Z)</option>
               </select>
             </div>
           </div>
@@ -185,31 +227,17 @@ const FILTROS = [
             }
           </div>
           @if (resultado(); as pagina) {
-            @if (pagina.totalPages > 1) {
-              <nav class="paginacao" aria-label="Páginas do acervo">
-                <button
-                  type="button"
-                  class="ed-btn ed-btn-outline"
-                  [disabled]="pagina.page <= 0 || carregando()"
-                  (click)="aplicar(pagina.page - 1)"
-                >
-                  Anterior
-                </button>
-                <span
-                  >Página {{ pagina.page + 1 }} de {{ pagina.totalPages }}</span
-                >
-                <button
-                  type="button"
-                  class="ed-btn ed-btn-outline"
-                  [disabled]="
-                    pagina.page + 1 >= pagina.totalPages || carregando()
-                  "
-                  (click)="aplicar(pagina.page + 1)"
-                >
-                  Próxima
-                </button>
-              </nav>
-            }
+            <app-admin-pagination
+              label="Páginas do acervo"
+              [opcoes]="[6, 12, 24, 48]"
+              [page]="pagina.page"
+              [size]="tamanhoPagina()"
+              [totalPages]="pagina.totalPages"
+              [totalElements]="pagina.totalElements"
+              [disabled]="carregando()"
+              (pageChange)="aplicar($event)"
+              (sizeChange)="mudarTamanho($event)"
+            />
           }
         </section>
       </div>
@@ -304,6 +332,7 @@ export class CatalogoPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private requisicao = 0;
+  private facetasCarregamento: Promise<void> | null = null;
 
   readonly form = inject(FormBuilder).group({
     busca: "",
@@ -313,16 +342,21 @@ export class CatalogoPageComponent {
     especieId: null as number | null,
     classificacaoLegalId: null as number | null,
     funcionamentoId: null as number | null,
+    precoMin: null as number | null,
+    precoMax: null as number | null,
+    emEstoque: false,
     ordenar: "recentes",
   });
   readonly carregando = signal(true);
   readonly erro = signal("");
+  readonly erroFaixa = signal("");
   readonly erroFiltros = signal("");
   readonly erroFavoritos = signal("");
   readonly favoritos = signal(new Set<number>());
   readonly pendente = signal(new Set<number>());
   readonly favoritosProntos = signal(false);
   readonly resultado = signal<PageResponse<ArmaResponseDTO> | null>(null);
+  readonly tamanhoPagina = signal(12);
   private readonly facetas = signal<CatalogoFacetasResponseDTO | null>(null);
   readonly filtros = computed(() => {
     const dados = this.facetas();
@@ -336,7 +370,7 @@ export class CatalogoPageComponent {
       {
         campo: FILTROS[1],
         rotulo: "Categoria",
-        opcoes: dados.categorias.map(({ id, nome }) => ({ id, label: nome })),
+        opcoes: dados.categorias.map(({ id, nome, slug }) => ({ id, label: nome, slug })),
       },
       {
         campo: FILTROS[2],
@@ -363,30 +397,39 @@ export class CatalogoPageComponent {
   constructor() {
     merge(
       ...FILTROS.map((campo) => this.form.controls[campo].valueChanges),
+      this.form.controls.emEstoque.valueChanges,
       this.form.controls.ordenar.valueChanges,
     )
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.aplicar());
+    void this.carregarFacetas();
     this.route.queryParamMap
       .pipe(takeUntilDestroyed())
       .subscribe((params) => void this.pesquisar(params));
-    void this.carregarFacetas();
-    if (this.auth.isAuthenticated() && !this.auth.isAdmin()) {
+    effect(() => {
+      const usuario = this.auth.usuario();
+      this.favoritos.set(new Set());
+      this.favoritosProntos.set(false);
+      this.erroFavoritos.set("");
+      if (!usuario || this.auth.isAdmin()) return;
+      const contaId = usuario.usuarioId;
       void this.cliente
         .listarDesejos()
         .then((lista) => {
+          if (this.auth.usuario()?.usuarioId !== contaId) return;
           this.favoritos.set(new Set(lista.map(({ id }) => id)));
           this.favoritosProntos.set(true);
         })
-        .catch((erro: unknown) =>
+        .catch((erro: unknown) => {
+          if (this.auth.usuario()?.usuarioId !== contaId) return;
           this.erroFavoritos.set(
             extrairMensagemErro(
               erro,
               "Não foi possível carregar seus favoritos.",
             ),
-          ),
-        );
-    }
+          );
+        });
+    });
   }
 
   imagem(arma: ArmaResponseDTO) {
@@ -395,30 +438,91 @@ export class CatalogoPageComponent {
 
   async carregarFacetas(): Promise<void> {
     this.erroFiltros.set("");
-    try {
-      this.facetas.set(await this.api.obterFacetas());
-    } catch (erro) {
-      this.erroFiltros.set(
-        extrairMensagemErro(erro, "Não foi possível carregar os filtros."),
-      );
+    this.facetasCarregamento = (async () => {
+      try {
+        this.facetas.set(await this.api.obterFacetas());
+      } catch (erro) {
+        this.erroFiltros.set(
+          extrairMensagemErro(erro, "Não foi possível carregar os filtros."),
+        );
+      }
+    })();
+    await this.facetasCarregamento;
+  }
+
+  private slugs(campo: FiltroCampo): { id: number; slug: string; label: string }[] {
+    const grupo = this.filtros().find((f) => f.campo === campo);
+    const opcoes = grupo?.opcoes.map((opt) => ({
+      ...opt,
+      slug: ("slug" in opt ? opt.slug : slugify(opt.label)) || "item",
+    })) ?? [];
+    const totais = new Map<string, number>();
+    for (const { slug } of opcoes) totais.set(slug, (totais.get(slug) ?? 0) + 1);
+    return opcoes.map((opt) => ({
+      ...opt,
+      slug: campo !== "categoriaId" && ((totais.get(opt.slug) ?? 0) > 1 || opt.slug === "item")
+        ? `${opt.slug}~${opt.id}` : opt.slug,
+    }));
+  }
+
+  private slugParaId(campo: FiltroCampo, slug: string | null, idLegado: string | null): number | null {
+    const opcoes = this.slugs(campo);
+    if (slug) {
+      const atual = opcoes.find((opt) => opt.slug === slug);
+      if (atual) return atual.id;
+      const antigas = opcoes.filter((opt) => slugify(opt.label) === slug);
+      if (antigas.length === 1) return antigas[0].id;
     }
+    const id = Number(slug ?? idLegado);
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+  }
+
+  private idParaSlug(campo: FiltroCampo, id: number | null | undefined): string | null {
+    if (!id) return null;
+    return this.slugs(campo).find((opt) => opt.id === id)?.slug ?? String(id);
+  }
+
+  mudarTamanho(size: number): void {
+    this.tamanhoPagina.set(size);
+    this.aplicar(0);
   }
 
   aplicar(page = 0): void {
-    const { busca, ordenar, ...filtros } = this.form.getRawValue();
+    const { busca, ordenar, precoMin, precoMax, emEstoque, ...filtros } =
+      this.form.getRawValue();
+    const min = precoMin !== null && precoMin !== undefined && String(precoMin) !== "" ? Number(precoMin) : null;
+    const max = precoMax !== null && precoMax !== undefined && String(precoMax) !== "" ? Number(precoMax) : null;
+    if ((min !== null && min < 0) || (max !== null && max < 0) || (min !== null && max !== null && min > max)) {
+      this.erroFaixa.set("Faixa de preço inválida: o mínimo deve ser menor ou igual ao máximo.");
+      return;
+    }
+    this.erroFaixa.set("");
+    const ordemValida =
+      ordenar === "nome" || ordenar === "menor-preco" || ordenar === "maior-preco"
+        ? ordenar
+        : null;
+    const queryParams: Record<string, string | number | null> = {
+      busca: busca?.trim() || null,
+      precoMin: min !== null && Number.isFinite(min) ? min : null,
+      precoMax: max !== null && Number.isFinite(max) ? max : null,
+      emEstoque: emEstoque ? "true" : null,
+      ordenar: ordemValida,
+      pagina: page > 0 ? page + 1 : null,
+      itens: this.tamanhoPagina() !== 12 ? this.tamanhoPagina() : null,
+    };
+    for (const campo of FILTROS) {
+      queryParams[SLUG_PARAM[campo]] = this.idParaSlug(campo, filtros[campo]);
+      queryParams[campo] = null;
+    }
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: {
-        ...filtros,
-        busca: busca?.trim() || null,
-        ordenar: ordenar === "nome" ? ordenar : null,
-        page: page || null,
-      },
+      queryParams,
     });
   }
 
   limpar(): void {
-    this.form.reset({ ordenar: "recentes" }, { emitEvent: false });
+    this.erroFaixa.set("");
+    this.form.reset({ ordenar: "recentes", emEstoque: false }, { emitEvent: false });
     this.aplicar();
   }
 
@@ -458,27 +562,71 @@ export class CatalogoPageComponent {
 
   private async pesquisar(params: ParamMap): Promise<void> {
     const token = ++this.requisicao;
+    if (!this.facetas() && this.facetasCarregamento) {
+      await this.facetasCarregamento;
+      if (token !== this.requisicao) return;
+    }
+    const ordenarParam = params.get("ordenar");
+    const ordenar =
+      ordenarParam === "nome" ||
+      ordenarParam === "menor-preco" ||
+      ordenarParam === "maior-preco"
+        ? ordenarParam
+        : "recentes";
+    const parsePreco = (raw: string | null) => {
+      if (raw === null || raw.trim() === "") return null;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    };
+    const precoMin = parsePreco(params.get("precoMin"));
+    const precoMax = parsePreco(params.get("precoMax"));
+    const emEstoque = params.get("emEstoque") === "true";
+    const tamanhoParam = Number(params.get("itens") ?? params.get("size"));
+    const size =
+      Number.isSafeInteger(tamanhoParam) && tamanhoParam >= 1 && tamanhoParam <= 50
+        ? tamanhoParam
+        : 12;
+    this.tamanhoPagina.set(size);
     const filtro: FiltroCatalogoParams = {
       busca: (params.get("busca") ?? "").trim().slice(0, 120),
-      ordenar: params.get("ordenar") === "nome" ? "nome" : "recentes",
-      size: 12,
+      ordenar,
+      precoMin,
+      precoMax,
+      emEstoque: emEstoque ? true : null,
+      size,
     };
     for (const chave of FILTROS) {
-      const id = Number(params.get(chave));
-      filtro[chave] = Number.isSafeInteger(id) && id > 0 ? id : null;
+      const valorSlug = params.get(SLUG_PARAM[chave]);
+      const valorLegado = params.get(chave);
+      filtro[chave] = this.slugParaId(chave, valorSlug, valorLegado);
     }
-    const pagina = Number(params.get("page"));
+    const pagina = params.has("pagina") ? Number(params.get("pagina")) - 1 : Number(params.get("page"));
     filtro.page =
       Number.isSafeInteger(pagina) && pagina >= 0 && pagina <= 10000
         ? pagina
         : 0;
-    this.form.patchValue(filtro, { emitEvent: false });
+    this.form.patchValue({ ...filtro, emEstoque }, { emitEvent: false });
+    if (precoMin !== null && precoMax !== null && precoMin > precoMax) {
+      this.erroFaixa.set("Faixa de preço inválida: o mínimo deve ser menor ou igual ao máximo.");
+      this.carregando.set(false);
+      return;
+    }
+    this.erroFaixa.set("");
     this.carregando.set(true);
     this.erro.set("");
     this.resultado.set(null);
     try {
       const resultado = await this.api.pesquisarArmas(filtro);
-      if (token === this.requisicao) this.resultado.set(resultado);
+      if (token !== this.requisicao) return;
+      this.resultado.set(resultado);
+      if (resultado.page !== filtro.page) {
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { pagina: resultado.page > 0 ? resultado.page + 1 : null, page: null },
+          queryParamsHandling: "merge",
+          replaceUrl: true,
+        });
+      }
     } catch (erro) {
       if (token === this.requisicao)
         this.erro.set(

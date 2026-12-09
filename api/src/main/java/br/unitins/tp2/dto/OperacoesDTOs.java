@@ -6,7 +6,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -88,16 +90,24 @@ public final class OperacoesDTOs {
             long clientesCadastrados,
             List<PedidoUrgenteResumoDTO> filaPrioritaria) {}
 
-    public record TelefoneDTO(@NotBlank String ddd, @NotBlank String numero,
+    public record TelefoneDTO(@NotBlank @Pattern(regexp = "[0-9]{2}|\\([0-9]{2}\\)") String ddd,
+            @NotBlank @Pattern(regexp = "[0-9]{4,5}-?[0-9]{4}") String numero,
             @NotNull Integer tipoTelefoneId, @NotNull Boolean principal) {}
     public record TelefoneResponseDTO(Long id, String ddd, String numero,
             EnumItemDTO tipoTelefone, Boolean principal) {}
+
+    public record ContatosClienteDTO(@jakarta.validation.constraints.Size(max = 120) String ocupacaoLicita,
+            @NotNull List<@NotNull @Valid TelefoneDTO> telefones, @NotNull Long versao) {}
+    public record ClienteResumoDTO(Long id, String nomeCompleto, Boolean ativo, Long versao) {}
+
+    public record AtualizarAtivoDTO(@NotNull Boolean ativo,
+            @NotNull @jakarta.validation.constraints.PositiveOrZero Long versao) {}
 
     public record ClientePerfilDTO(
             @NotBlank String nomeCompleto, String rgNumero, String rgOrgaoExpedidor,
             String rgUfSigla, @NotNull LocalDate dataNascimento, String nomeMae,
             String ocupacaoLicita, @NotNull Integer categoriaAdquirenteId,
-            List<TelefoneDTO> telefones, Long versao) {}
+            List<@NotNull @Valid TelefoneDTO> telefones, Long versao) {}
 
     public record CredencialDTO(
             @NotNull Integer tipoCredencialId, @NotBlank String numeroCredencial,
@@ -114,7 +124,7 @@ public final class OperacoesDTOs {
     public record EnderecoDTO(
             @NotBlank String apelido, @NotBlank String destinatario, @NotBlank String cep,
             @NotBlank String logradouro, @NotBlank String numero, String complemento,
-            @NotBlank String bairro, String codigoIbge, String uf, String municipioNome,
+            @NotBlank String bairro, @Pattern(regexp = "[0-9]{7}") String codigoIbge, String uf, String municipioNome,
             @NotNull Integer tipoEnderecoId, @NotNull Boolean possuiCofreHomologado,
             @NotNull Boolean principal) {}
 
@@ -151,10 +161,11 @@ public final class OperacoesDTOs {
             Integer prazoMedioDiasUteis, List<String> ufsAtendidas, Boolean ativo, Long versao) {}
 
     public record UnidadeRetiradaDTO(
-            @NotBlank String codigoIbgeMunicipio, @NotBlank String codigoUnidade,
+            @NotBlank @Pattern(regexp = "[0-9]{7}") String codigoIbgeMunicipio, @NotBlank String codigoUnidade,
             @NotBlank String nome, @NotNull Integer tipoUnidadeId, @NotBlank String cnpj,
-            @NotBlank String numeroCrExercito, String siglaIataAeroporto,
-            @NotBlank String telefoneContato, @NotBlank String emailContato,
+            @NotBlank String numeroCrExercito, @Pattern(regexp = "[A-Za-z]{3}") String siglaIataAeroporto,
+            @NotBlank @Pattern(regexp = "[0-9]{10,11}|\\([0-9]{2}\\) [0-9]{4,5}-[0-9]{4}") String telefoneContato,
+            @NotBlank @Email String emailContato,
             @NotBlank String horarioAtendimento, @NotBlank String cep,
             @NotBlank String logradouro, @NotBlank String numero, String complemento,
             @NotBlank String bairro, @NotNull BigDecimal taxaOperacionalRetirada,
@@ -230,7 +241,7 @@ public final class OperacoesDTOs {
             @NotBlank String serieNota,
             @NotBlank String chaveAcessoNfe,
             String codigoAutenticidade,
-            @NotBlank String cfop,
+            @NotBlank @Pattern(regexp = "[0-9]{4}") String cfop,
             String danfeUrl,
             @NotBlank String protocoloComunicacaoVenda48h,
             List<Long> exemplaresIdsOpcional) {}
@@ -282,6 +293,10 @@ public final class OperacoesDTOs {
             EnumItemDTO faseAtual, String protocoloVenda48h, Instant vendaComunicadaEm,
             Instant prazoLimite48h, Instant aprovadoEntregaEm, String parecerGeral,
             List<DocumentoConformidadeResponseDTO> documentos) {}
+
+    public record ItemHistoricoDTO(Long id, String nomeArma, Integer quantidade) {}
+    public record PedidoHistoricoDTO(Long id, String codigoPedido, Instant criadoEm, EnumItemDTO status,
+            List<ItemHistoricoDTO> itens) {}
 
     public record ItemPedidoResponseDTO(
             Long id, Long armaId, String sku, String nomeArma, String modelo,

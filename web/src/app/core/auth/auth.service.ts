@@ -50,11 +50,64 @@ export class AuthService {
   }
 
   emitirConvite(email: string) {
-    return firstValueFrom(this.http.post<{codigo: string}>(this.config.buildApiUrl('/auth/convites'), {email}));
+    return firstValueFrom(this.http.post<{codigo: string | null; emailEnviado: boolean}>(this.config.buildApiUrl('/auth/convites'), {email}));
   }
 
   ativarConvite(dados: {email: string; codigo: string; senha: string; nomeCompleto: string; cpf: string; dataNascimento: string}) {
     return firstValueFrom(this.http.post<void>(this.config.buildApiUrl('/auth/convites/ativar'), dados));
+  }
+
+  disponibilidadeEmail() {
+    return firstValueFrom(this.http.get<{email: boolean; acesso: boolean}>(
+      this.config.buildApiUrl('/auth/email/disponibilidade'),
+    ));
+  }
+
+  solicitarAcessoEmail(email: string) {
+    return this.postEmail<void>('acesso/solicitar', { email });
+  }
+
+  async entrarComEmail(dados: {email: string; codigo: string} | {token: string}) {
+    const caminho = 'token' in dados ? 'acesso/link' : 'acesso/codigo';
+    const sessao = await this.postEmail<SessaoResponseDTO>(caminho, dados);
+    this.salvarSessaoEmMemoria(sessao);
+    return sessao;
+  }
+
+  solicitarRecuperacao(email: string) {
+    return this.postEmail<void>('recuperacao/solicitar', { email });
+  }
+
+  redefinirSenha(token: string, novaSenha: string) {
+    return this.postEmail<void>('recuperacao/concluir', { token, novaSenha });
+  }
+
+  solicitarConfirmacaoEmail(email: string, senhaAtual: string) {
+    return this.postEmail<void>('confirmacao/solicitar', { email, senhaAtual });
+  }
+
+  async confirmarEmail(token: string) {
+    await this.postEmail<void>('confirmacao/concluir', { token });
+    const anterior = this.usuario();
+    if (!anterior) return;
+    const atual = await firstValueFrom(this.http.get<UsuarioLogadoResponseDTO>(this.config.buildApiUrl('/auth/me')))
+      .catch(() => null);
+    if (!atual || atual.email !== anterior.email) {
+      await this.logout();
+      return;
+    }
+    this.usuarioState.set(atual);
+  }
+
+  async atualizarNome(nomeCompleto: string) {
+    const usuario = await firstValueFrom(this.http.patch<UsuarioLogadoResponseDTO>(
+      this.config.buildApiUrl('/auth/perfil'), { nomeCompleto },
+    ));
+    this.usuarioState.set(usuario);
+  }
+
+  private postEmail<T>(caminho: string, dados: object): Promise<T> {
+    return firstValueFrom(this.http.post<T>(this.config.buildApiUrl('/auth/email/' + caminho), dados));
   }
 
   async login(dto: LoginDTO): Promise<SessaoResponseDTO> {

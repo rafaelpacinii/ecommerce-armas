@@ -38,6 +38,15 @@ class ValidadorFormatoSinarmSigmaTest {
     }
 
     @Test
+    void rejectsAlphabeticNoiseBeforeNormalizingDocuments() {
+        assertThrows(ValidationException.class, () -> validador.normalizarEValidarCpf("CPF 52998224725"));
+        assertThrows(ValidationException.class, () -> validador.normalizarEValidarCpf("529982247255"));
+        assertThrows(ValidationException.class, () -> validador.normalizarEValidarCnpj("92A.781.335/0001-02"));
+        assertEquals("77001090", validador.normalizarEValidarCep("77001-090"));
+        assertThrows(ValidationException.class, () -> validador.normalizarEValidarCep("CEP 77001-090"));
+    }
+
+    @Test
     void validaDocumentosSinarmCrafEGuiaDeTrafego() {
         LocalDate hoje = LocalDate.of(2026, 12, 5);
         DocumentoConformidade aut = new DocumentoConformidade();

@@ -1,4 +1,5 @@
 import { AuthService } from "../../../core/auth/auth.service";
+import { AdminPageHeaderComponent } from "../../../shared/admin/admin-page-header.component";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,18 +19,20 @@ import { AdminDashboardResumoResponseDTO } from "../../../models/api.models";
 
 @Component({
   selector: "app-admin-dashboard-page",
-  imports: [RouterLink],
+  imports: [RouterLink, AdminPageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="painel">
-      <h1>Visão geral do dia</h1>
-      @if (auth.usuario()?.perfis?.includes('ADMINISTRADOR')) {
-        <form (submit)="$event.preventDefault(); convidar(email.value)">
-          <label>E-mail do novo administrador <input #email type="email" required maxlength="254"></label>
-          <button type="submit" [disabled]="emitindo()">Gerar convite</button>
-          <p role="status">{{ convite() }}</p>
-        </form>
-      }
+      <app-admin-page-header
+        eyebrow="Painel Operacional · EcommerceArmas"
+        title="Visão geral do dia"
+        subtitle="Indicadores de conformidade, fila prioritária e atalhos administrativos."
+      >
+        @if (auth.usuario()?.perfis?.includes('ADMINISTRADOR')) {
+          <a routerLink="/admin/equipe" class="ed-btn ed-btn-outline ed-btn-sm">Gerenciar equipe</a>
+        }
+        <a routerLink="/admin/pedidos" class="ed-btn ed-btn-primary ed-btn-sm">Fila de pedidos</a>
+      </app-admin-page-header>
       @if (carregando()) {
         <p role="status">Carregando indicadores…</p>
       }
@@ -62,7 +65,7 @@ import { AdminDashboardResumoResponseDTO } from "../../../models/api.models";
                     <tr>
                       <th scope="col">Pedido</th>
                       <th scope="col">Cliente</th>
-                      <th scope="col">Situação</th>
+                      <th scope="col">Status</th>
                       <th scope="col">Prazo</th>
                     </tr>
                   </thead>
@@ -112,11 +115,6 @@ import { AdminDashboardResumoResponseDTO } from "../../../models/api.models";
     :host {
       display: block;
       min-width: 0;
-      background: var(--bg-stone);
-    }
-    h1 {
-      font-size: clamp(2rem, 4vw, 3.1rem);
-      margin: 0 0 1.4rem;
     }
     h2 {
       margin: 0 0 1rem;
@@ -178,19 +176,6 @@ import { AdminDashboardResumoResponseDTO } from "../../../models/api.models";
 })
 export class AdminDashboardPageComponent {
   readonly auth = inject(AuthService);
-  readonly convite = signal("");
-  readonly emitindo = signal(false);
-  async convidar(email: string) {
-    if (this.emitindo()) return;
-    this.emitindo.set(true);
-    this.convite.set("");
-    try {
-      const {codigo} = await this.auth.emitirConvite(email.trim());
-      this.convite.set("Código para " + email + " (válido por 15 minutos): " + codigo);
-    } catch (e) {
-      this.convite.set(extrairMensagemErro(e, "Falha ao gerar convite."));
-    } finally { this.emitindo.set(false); }
-  }
   private readonly api = inject(AdminApiService);
   readonly resumo = signal<AdminDashboardResumoResponseDTO | null>(null);
   readonly carregando = signal(false);

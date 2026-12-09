@@ -118,6 +118,7 @@ export interface UsuarioLogadoResponseDTO {
   perfis: string[];
   categoriaAdquirente: EnumItemDTO | null;
   matriculaAdmin: string | null;
+  emailVerificado?: boolean;
 }
 
 export interface SessaoResponseDTO {
@@ -184,7 +185,7 @@ export interface MarcaResponseDTO {
 
 export interface CategoriaArmaDTO {
   nome: string;
-  slug: string;
+  slug?: string | null;
   descricao?: string | null;
   porteArmaId: number;
   ordemExibicao: number;
@@ -476,6 +477,25 @@ export interface TelefoneResponseDTO {
   tipoTelefone: EnumItemDTO;
   principal: boolean;
 }
+
+export interface ContatosClienteDTO {
+  ocupacaoLicita: string | null;
+  telefones: TelefoneDTO[];
+  versao: number;
+}
+
+export interface PedidoHistoricoDTO {
+  id: number; codigoPedido: string; criadoEm: string; status: EnumItemDTO;
+  itens: { id: number; nomeArma: string; quantidade: number }[];
+}
+
+export interface PaginaMidiaDTO {
+  disponivel: boolean;
+  objetos: { nome: string; alteradoEm: string; bytes: number }[];
+  proximoCursor: string | null;
+}
+
+export interface ClienteResumoDTO { id: number; nomeCompleto: string; ativo: boolean; versao: number }
 
 export interface ClientePerfilDTO {
   nomeCompleto: string;

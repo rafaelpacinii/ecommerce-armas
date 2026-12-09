@@ -52,10 +52,12 @@ const LEGAL_GATE_KEY = 'armas_gate_legal_aceito_v1';
             }
 
             @if (auth.isAuthenticated()) {
-              <a routerLink="/minha-conta" routerLinkActive="active-link" class="nav-link">
-                <span class="material-icons">person_outline</span>
-                {{ primeiroNome() }}
-              </a>
+              @if (!auth.isAdmin()) {
+                <a routerLink="/minha-conta" routerLinkActive="active-link" class="nav-link">
+                  <span class="material-icons">person_outline</span>
+                  {{ primeiroNome() }}
+                </a>
+              }
               <button type="button" class="nav-link btn-reset" (click)="sair()">Sair</button>
             } @else {
               <a routerLink="/login" routerLinkActive="active-link" class="nav-link">
@@ -78,14 +80,14 @@ const LEGAL_GATE_KEY = 'armas_gate_legal_aceito_v1';
         <div class="category-bar">
           <div class="store-container cat-inner">
             <a routerLink="/catalogo" class="cat-link">Todo o Acervo</a>
-            <a routerLink="/catalogo" [queryParams]="{ especieId: 1 }" class="cat-link">Pistolas</a>
-            <a routerLink="/catalogo" [queryParams]="{ especieId: 2 }" class="cat-link">Revólveres</a>
-            <a routerLink="/catalogo" [queryParams]="{ especieId: 3 }" class="cat-link">Carabinas</a>
-            <a routerLink="/catalogo" [queryParams]="{ especieId: 5 }" class="cat-link">Espingardas</a>
-            <a routerLink="/catalogo" [queryParams]="{ classificacaoLegalId: 1 }" class="cat-link">
+            <a routerLink="/catalogo" [queryParams]="{ especie: 'pistola' }" class="cat-link">Pistolas</a>
+            <a routerLink="/catalogo" [queryParams]="{ especie: 'revolver' }" class="cat-link">Revólveres</a>
+            <a routerLink="/catalogo" [queryParams]="{ especie: 'carabina' }" class="cat-link">Carabinas</a>
+            <a routerLink="/catalogo" [queryParams]="{ especie: 'espingarda' }" class="cat-link">Espingardas</a>
+            <a routerLink="/catalogo" [queryParams]="{ classificacao: 'uso-permitido' }" class="cat-link">
               Uso Permitido
             </a>
-            <a routerLink="/catalogo" [queryParams]="{ classificacaoLegalId: 2 }" class="cat-link">
+            <a routerLink="/catalogo" [queryParams]="{ classificacao: 'uso-restrito' }" class="cat-link">
               Uso Restrito (CAC / Forças)
             </a>
           </div>
@@ -145,16 +147,18 @@ const LEGAL_GATE_KEY = 'armas_gate_legal_aceito_v1';
               <h4>Catálogo</h4>
               <ul>
                 <li><a routerLink="/catalogo">Todas as Armas</a></li>
-                <li><a routerLink="/catalogo" [queryParams]="{ especieId: 1 }">Pistolas</a></li>
-                <li><a routerLink="/catalogo" [queryParams]="{ especieId: 2 }">Revólveres</a></li>
-                <li><a routerLink="/catalogo" [queryParams]="{ especieId: 3 }">Carabinas</a></li>
+                <li><a routerLink="/catalogo" [queryParams]="{ especie: 'pistola' }">Pistolas</a></li>
+                <li><a routerLink="/catalogo" [queryParams]="{ especie: 'revolver' }">Revólveres</a></li>
+                <li><a routerLink="/catalogo" [queryParams]="{ especie: 'carabina' }">Carabinas</a></li>
               </ul>
             </div>
             <div>
               <h4>Portal do Adquirente</h4>
               <ul>
-                <li><a routerLink="/minha-conta">Perfil &amp; Credenciais CR</a></li>
-                <li><a routerLink="/checkout">Checkout Regulamentado</a></li>
+                @if (!auth.isAdmin()) {
+                  <li><a routerLink="/minha-conta">Perfil &amp; Credenciais CR</a></li>
+                  <li><a routerLink="/checkout">Checkout Regulamentado</a></li>
+                }
                 <li><a routerLink="/carrinho">Meu Carrinho</a></li>
                 <li><a routerLink="/login">Acessar Conta</a></li>
               </ul>

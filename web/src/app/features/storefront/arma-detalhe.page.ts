@@ -2,13 +2,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
-import { ActivatedRoute, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { CatalogoApiService } from "../../core/api/catalogo-api.service";
+import { ClienteApiService } from "../../core/api/cliente-api.service";
 import { AuthService } from "../../core/auth/auth.service";
 import {
   extrairMensagemErro,
@@ -16,12 +18,14 @@ import {
 } from "../../core/utils/formatters";
 import {
   ArmaResponseDTO,
+  AvaliacaoArmaResponseDTO,
   AvaliacoesArmaResumoResponseDTO,
 } from "../../models/api.models";
+import { AdminPaginationComponent } from "../../shared/admin/admin-pagination.component";
 
 @Component({
   selector: "app-arma-detalhe-page",
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AdminPaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="store-container pagina">
@@ -43,6 +47,57 @@ import {
         </button>
       }
       @if (arma(); as ficha) {
+        @if (novaAvaliacao) {
+          <h1>Nova avaliação</h1>
+          <p>{{ ficha.nome }}</p>
+          <a class="ed-btn ed-btn-outline" [routerLink]="['/armas', ficha.id]" fragment="avaliacoes">Voltar ao item</a>
+            <form
+              class="ed-card-stone"
+              [formGroup]="form"
+              (ngSubmit)="publicar(ficha.id)"
+            >
+              <h3>Escrever avaliação</h3>
+              <label class="ed-field"
+                >Nota
+                <select class="ed-select" formControlName="nota">
+                  @for (nota of [5, 4, 3, 2, 1]; track nota) {
+                    <option [ngValue]="nota">{{ nota }} de 5</option>
+                  }
+                </select>
+              </label>
+              <label class="ed-field"
+                >Título (opcional)
+                <input
+                  class="ed-input"
+                  formControlName="titulo"
+                  maxlength="120"
+                />
+              </label>
+              <label class="ed-field"
+                >Comentário
+                <small>Comentário público. Use dados fictícios e omita nomes e números de pedido.</small>
+                <textarea
+                  class="ed-textarea"
+                  formControlName="comentario"
+                  rows="4"
+                  maxlength="2000"
+                  required
+                ></textarea>
+              </label>
+              @if (erroPublicacao()) {
+                <p class="ed-alert ed-alert-danger" role="alert">
+                  {{ erroPublicacao() }}
+                </p>
+              }
+              <button
+                type="submit"
+                class="ed-btn ed-btn-primary"
+                [disabled]="enviando()"
+              >
+                Publicar avaliação
+              </button>
+            </form>
+        } @else {
         <div class="introducao">
           <section aria-label="Galeria do modelo">
             <div class="foto">
@@ -85,6 +140,22 @@ import {
             >
             <p>{{ ficha.calibre.codigoNominal }} · {{ ficha.especie.label }}</p>
             <p>{{ ficha.descricao }}</p>
+            @if (auth.isAuthenticated() && !auth.isAdmin()) {
+              <div style="margin: 0.75rem 0">
+                <button
+                  type="button"
+                  class="ed-btn ed-btn-outline"
+                  [disabled]="!favoritoPronto() || pendenteFavorito()"
+                  [attr.aria-pressed]="favorito()"
+                  (click)="alternarFavorito(ficha.id)"
+                >
+                  {{ favorito() ? "Salvo nos favoritos" : "Salvar nos favoritos" }}
+                </button>
+                @if (erroFavorito()) {
+                  <p class="ed-alert ed-alert-danger" role="alert">{{ erroFavorito() }}</p>
+                }
+              </div>
+            }
             @if (ficha.perfisHabilitados.length) {
               <section class="ed-card-stone" aria-labelledby="perfis">
                 <h2 id="perfis">Perfis previstos na classificação</h2>
@@ -135,8 +206,21 @@ import {
                 {{ resumo.mediaNotas }} de 5 ·
                 {{ resumo.totalAvaliacoes }} avaliações
               </p>
+              <label class="ed-field" style="max-width: 14rem; margin-bottom: 0.75rem">
+                Ordenar avaliações
+                <select
+                  class="ed-select"
+                  [value]="ordemAvaliacoes()"
+                  [disabled]="carregandoAvaliacoes()"
+                  (change)="mudarOrdemAvaliacoes($any($event.target).value, ficha.id)"
+                >
+                  <option value="recentes">Mais recentes</option>
+                  <option value="maior-nota">Maior nota</option>
+                  <option value="menor-nota">Menor nota</option>
+                </select>
+              </label>
             }
-            @for (avaliacao of resumo.avaliacoes; track avaliacao.id) {
+            @for (avaliacao of avaliacoesLista(); track avaliacao.id) {
               <article class="ed-card">
                 <h3>
                   {{
@@ -153,61 +237,25 @@ import {
             } @empty {
               <p>Ainda não há avaliações deste modelo.</p>
             }
+            @if (resumo.totalAvaliacoes > 0) {
+              <app-admin-pagination
+                label="Páginas de avaliações"
+                [opcoes]="[5, 10, 20]"
+                [page]="paginaAvaliacoes()"
+                [size]="tamanhoAvaliacoes()"
+                [totalPages]="totalPaginasAvaliacoes()"
+                [totalElements]="resumo.totalAvaliacoes"
+                [disabled]="carregandoAvaliacoes()"
+                (pageChange)="carregarAvaliacoes(ficha.id, $event)"
+                (sizeChange)="tamanhoAvaliacoes.set($event); carregarAvaliacoes(ficha.id, 0)"
+              />
+            }
           }
           @if (auth.isAuthenticated() && !auth.isAdmin()) {
-            <form
-              class="ed-card-stone"
-              [formGroup]="form"
-              (ngSubmit)="publicar(ficha.id)"
-            >
-              <h3>Escrever avaliação</h3>
-              <label class="ed-field"
-                >Nota
-                <select class="ed-select" formControlName="nota">
-                  @for (nota of [5, 4, 3, 2, 1]; track nota) {
-                    <option [ngValue]="nota">{{ nota }} de 5</option>
-                  }
-                </select>
-              </label>
-              <label class="ed-field"
-                >Título (opcional)
-                <input
-                  class="ed-input"
-                  formControlName="titulo"
-                  maxlength="120"
-                />
-              </label>
-              <label class="ed-field"
-                >Comentário
-                <small>Comentário público. Use dados fictícios e omita nomes e números de pedido.</small>
-                <textarea
-                  class="ed-textarea"
-                  formControlName="comentario"
-                  rows="4"
-                  maxlength="2000"
-                  required
-                ></textarea>
-              </label>
-              @if (erroPublicacao()) {
-                <p class="ed-alert ed-alert-danger" role="alert">
-                  {{ erroPublicacao() }}
-                </p>
-              }
-              @if (publicada()) {
-                <p class="ed-alert ed-alert-success" role="status">
-                  Avaliação publicada.
-                </p>
-              }
-              <button
-                type="submit"
-                class="ed-btn ed-btn-primary"
-                [disabled]="enviando()"
-              >
-                Publicar avaliação
-              </button>
-            </form>
+            <a class="ed-btn ed-btn-outline" [routerLink]="['/armas', ficha.id, 'avaliacoes', 'novo']">Nova avaliação</a>
           }
         </section>
+        }
       }
     </div>
   `,
@@ -279,15 +327,26 @@ import {
 export class ArmaDetalhePageComponent {
   readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
-  private readonly api = inject(CatalogoApiService);
+  private readonly router = inject(Router);
+  readonly novaAvaliacao = Boolean(this.route.snapshot.data["novaAvaliacao"]);
+  protected readonly api = inject(CatalogoApiService);
+  private readonly cliente = inject(ClienteApiService);
   private consulta = 0;
   private consultaAvaliacoes = 0;
+  readonly favorito = signal(false);
+  readonly favoritoPronto = signal(false);
+  readonly pendenteFavorito = signal(false);
+  readonly erroFavorito = signal("");
   readonly arma = signal<ArmaResponseDTO | null>(null);
   readonly avaliacoes = signal<AvaliacoesArmaResumoResponseDTO | null>(null);
+  readonly avaliacoesLista = signal<AvaliacaoArmaResponseDTO[]>([]);
+  readonly paginaAvaliacoes = signal(0);
+  readonly tamanhoAvaliacoes = signal(10);
+  readonly totalPaginasAvaliacoes = signal(0);
+  readonly ordemAvaliacoes = signal("recentes");
   readonly carregando = signal(true);
   readonly carregandoAvaliacoes = signal(false);
   readonly enviando = signal(false);
-  readonly publicada = signal(false);
   readonly erro = signal("");
   readonly erroAvaliacoes = signal("");
   readonly erroPublicacao = signal("");
@@ -355,19 +414,69 @@ export class ArmaDetalhePageComponent {
     this.route.paramMap
       .pipe(takeUntilDestroyed())
       .subscribe((params) => void this.carregar(Number(params.get("id"))));
+    effect(() => {
+      const usuario = this.auth.usuario();
+      const modelo = this.arma();
+      this.favorito.set(false);
+      this.favoritoPronto.set(false);
+      this.erroFavorito.set("");
+      if (!usuario || this.auth.isAdmin() || !modelo) return;
+      const contaId = usuario.usuarioId;
+      const armaId = modelo.id;
+      void this.cliente
+        .listarDesejos()
+        .then((lista) => {
+          if (this.auth.usuario()?.usuarioId !== contaId || this.arma()?.id !== armaId) return;
+          this.favorito.set(lista.some(({ id }) => id === armaId));
+          this.favoritoPronto.set(true);
+        })
+        .catch((erro: unknown) => {
+          if (this.auth.usuario()?.usuarioId !== contaId || this.arma()?.id !== armaId) return;
+          this.erroFavorito.set(extrairMensagemErro(erro, "Não foi possível verificar seus favoritos."));
+        });
+    });
+  }
+
+  async alternarFavorito(id: number): Promise<void> {
+    if (!this.auth.isAuthenticated() || this.auth.isAdmin() || !this.favoritoPronto() || this.pendenteFavorito()) return;
+    this.pendenteFavorito.set(true);
+    this.erroFavorito.set("");
+    const salvo = this.favorito();
+    try {
+      if (salvo) await this.cliente.desfavoritar(id);
+      else await this.cliente.favoritar(id);
+      this.favorito.set(!salvo);
+    } catch (erro) {
+      this.erroFavorito.set(extrairMensagemErro(erro, "Não foi possível atualizar o favorito."));
+    } finally {
+      this.pendenteFavorito.set(false);
+    }
   }
 
   recarregar(): void {
     void this.carregar(Number(this.route.snapshot.paramMap.get("id")));
   }
 
-  async carregarAvaliacoes(id: number): Promise<void> {
+  mudarOrdemAvaliacoes(ordem: string, id: number): void {
+    this.ordemAvaliacoes.set(ordem);
+    void this.carregarAvaliacoes(id, 0);
+  }
+
+  async carregarAvaliacoes(id: number, page = this.paginaAvaliacoes()): Promise<void> {
     const consulta = ++this.consultaAvaliacoes;
     this.erroAvaliacoes.set("");
     this.carregandoAvaliacoes.set(true);
     try {
-      const avaliacoes = await this.api.listarAvaliacoes(id);
-      if (consulta === this.consultaAvaliacoes) this.avaliacoes.set(avaliacoes);
+      const [resumo, pg] = await Promise.all([
+        this.api.listarAvaliacoes(id, true),
+        this.api.paginaAvaliacoes(id, this.ordemAvaliacoes(), page, this.tamanhoAvaliacoes()),
+      ]);
+      if (consulta === this.consultaAvaliacoes) {
+        this.avaliacoes.set(resumo);
+        this.avaliacoesLista.set(pg.content);
+        this.paginaAvaliacoes.set(pg.page);
+        this.totalPaginasAvaliacoes.set(pg.totalPages);
+      }
     } catch (erro) {
       if (consulta === this.consultaAvaliacoes)
         this.erroAvaliacoes.set(
@@ -389,7 +498,6 @@ export class ArmaDetalhePageComponent {
     }
     const consulta = this.consulta;
     this.enviando.set(true);
-    this.publicada.set(false);
     this.erroPublicacao.set("");
     try {
       await this.api.criarAvaliacao(id, {
@@ -399,8 +507,7 @@ export class ArmaDetalhePageComponent {
       });
       if (consulta !== this.consulta) return;
       this.form.reset();
-      this.publicada.set(true);
-      await this.carregarAvaliacoes(id);
+      await this.router.navigate(["/armas", id], { fragment: "avaliacoes" });
     } catch (erro) {
       if (consulta === this.consulta)
         this.erroPublicacao.set(
@@ -419,7 +526,6 @@ export class ArmaDetalhePageComponent {
     this.erro.set("");
     this.erroAvaliacoes.set("");
     this.erroPublicacao.set("");
-    this.publicada.set(false);
     this.fotoId.set(null);
     this.form.reset();
     this.carregando.set(true);
@@ -432,7 +538,7 @@ export class ArmaDetalhePageComponent {
       const modelo = await this.api.buscarDetalhe(id);
       if (consulta !== this.consulta) return;
       this.arma.set(modelo);
-      void this.carregarAvaliacoes(id);
+      if (!this.novaAvaliacao) void this.carregarAvaliacoes(id);
     } catch (erro) {
       if (consulta === this.consulta)
         this.erro.set(

@@ -1,5 +1,6 @@
 package br.unitins.tp2.service;
 
+import br.unitins.tp2.dto.PageResponse;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
@@ -51,6 +52,7 @@ public class PedidoComplianceService {
     @Inject SimuladorPagamentoGateway simuladorGateway;
     @Inject ValidadorDocumentoLegal validador;
     @Inject ArmazenamentoArquivoService armazenamentoArquivoService;
+    @Inject ImagemPublicaService imagensPublicas;
     @Inject ClienteRepository clienteRepository;
 
     @ConfigProperty(name = "pedidos.prazo-pagamento-minutos", defaultValue = "30")
@@ -493,6 +495,7 @@ public class PedidoComplianceService {
         nf.setValorProdutos(pedido.getSubtotal());
         nf.setValorTotalNota(pedido.getTotal());
         nf.setEmitidaEm(agora);
+        imagensPublicas.verificarVinculo(dto.danfeUrl());
         nf.setDanfeUrl(dto.danfeUrl());
         pedido.setNotaFiscal(nf);
 
@@ -705,6 +708,24 @@ public class PedidoComplianceService {
                 .list().stream().map(ResponseMappers::toPedido).toList();
     }
 
+    public PageResponse<PedidoHistoricoDTO> paginaMeusPedidos(String ordenar, int page, int size) {
+        PageResponse.validarPagina(page, size);
+        String ordem = switch (ordenar) {
+            case "recentes" -> "criadoEm desc, id desc";
+            case "antigos" -> "criadoEm, id";
+            default -> throw new ValidationException("ordenar", "Ordenação inválida.");
+        };
+        var consulta = pedidoRepository.find("cliente.id = ?1 order by " + ordem, authService.obterClienteAutenticado().getId());
+        long total = consulta.count();
+        page = PageResponse.limitarPagina(page, size, total);
+        var pedidos = consulta.page(page, size).list().stream().map(p -> new PedidoHistoricoDTO(
+                p.getId(), p.getCodigoPedido(), p.getCriadoEm(),
+                ResponseMappers.enumDto(p.getStatus().getId(), p.getStatus().name(), p.getStatus().getLabel()),
+                p.getItens().stream().map(i -> new ItemHistoricoDTO(i.getId(), i.getNomeArmaSnapshot(), i.getQuantidade())).toList()
+        )).toList();
+        return PageResponse.of(pedidos, page, size, total);
+    }
+
     public PedidoResponseDTO buscarMeuPedido(Long id) {
         Cliente cliente = authService.obterClienteAutenticado();
         Pedido p = pedidoRepository.find("id = ?1 AND cliente.id = ?2", id, cliente.getId())
@@ -718,6 +739,44 @@ public class PedidoComplianceService {
                 ? pedidoRepository.find("ORDER BY criadoEm DESC").list()
                 : pedidoRepository.find("status = ?1 ORDER BY criadoEm DESC", StatusPedido.valueOf(statusId)).list();
         return list.stream().map(ResponseMappers::toPedido).toList();
+    }
+
+    public PageResponse<PedidoResponseDTO> paginaPedidosAdmin(
+            String busca, Integer statusId, String ordenar, int page, int size) {
+        PageResponse.validarPagina(page, size);
+        String ordem = switch (ordenar == null || ordenar.isBlank() ? "recentes" : ordenar) {
+            case "recentes" -> "p.criadoEm DESC, p.id DESC";
+            case "antigos" -> "p.criadoEm ASC, p.id ASC";
+            case "maior-valor" -> "p.valorTotal DESC, p.id DESC";
+            case "menor-valor" -> "p.valorTotal ASC, p.id ASC";
+            default -> throw new ValidationException("ordenar", "Ordenação inválida.");
+        };
+        StringBuilder jpql = new StringBuilder("FROM Pedido p WHERE 1 = 1");
+        Map<String, Object> params = new java.util.HashMap<>();
+        if (statusId != null) {
+            jpql.append(" AND p.status = :status");
+            params.put("status", StatusPedido.valueOf(statusId));
+        }
+        if (busca != null && !busca.isBlank()) {
+            String termo = "%" + busca.strip().toLowerCase(java.util.Locale.ROOT) + "%";
+            String cpf = busca.strip().replaceAll("[^0-9]", "");
+            jpql.append(" AND (LOWER(p.codigoPedido) LIKE :termo OR LOWER(p.cliente.nomeCompleto) LIKE :termo");
+            params.put("termo", termo);
+            if (!cpf.isEmpty()) {
+                jpql.append(" OR p.cliente.cpf LIKE :cpf");
+                params.put("cpf", "%" + cpf + "%");
+            }
+            jpql.append(")");
+        }
+        long total = pedidoRepository.count(jpql.toString(), params);
+        page = PageResponse.limitarPagina(page, size, total);
+        List<PedidoResponseDTO> itens = pedidoRepository.find("SELECT p " + jpql + " ORDER BY " + ordem, params)
+                .page(page, size)
+                .list()
+                .stream()
+                .map(ResponseMappers::toPedido)
+                .toList();
+        return PageResponse.of(itens, page, size, total);
     }
 
     public PedidoResponseDTO buscarPedidoAdmin(Long id) {

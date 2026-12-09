@@ -1,11 +1,16 @@
 package br.unitins.tp2.service;
 
+import br.unitins.tp2.dto.PageResponse;
+import java.text.Normalizer;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import br.unitins.tp2.dto.CatalogoDTOs.*;
 import br.unitins.tp2.dto.OperacoesDTOs.*;
 import br.unitins.tp2.exception.ConflitoNegocioException;
@@ -35,10 +40,18 @@ public class AdminDominioService {
     @Inject MunicipioRepository municipioRepository;
     @Inject TransportadoraPceRepository transportadoraRepository;
     @Inject UnidadeRetiradaRepository unidadeRepository;
+    @Inject ImagemPublicaService imagensPublicas;
     @Inject ClienteRepository clienteRepository;
     @Inject CredencialHabilitacaoRepository credencialRepository;
     @Inject CupomRepository cupomRepository;
     @Inject ValidadorDocumentoLegal validador;
+    @Inject AuthService authService;
+
+    private static void verificarVersao(Long esperada, Long atual) {
+        if (esperada != null && atual != null && !esperada.equals(atual)) {
+            throw new ConflitoNegocioException("O registro foi alterado por outro operador. Recarregue antes de salvar.");
+        }
+    }
 
     public List<PaisResponseDTO> listarPaises() {
         return paisRepository.find("ORDER BY nome ASC").list().stream().map(ResponseMappers::toPais).toList();
@@ -63,6 +76,7 @@ public class AdminDominioService {
     public MarcaResponseDTO salvarMarca(Long id, MarcaDTO dto) {
         Marca m = id == null ? new Marca() : marcaRepository.findByIdOptional(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Marca não encontrada."));
+        verificarVersao(dto.versao(), m.getVersao());
         Pais pais = paisRepository.findByIdOptional(dto.paisOrigemId())
                 .orElseThrow(() -> new ResourceNotFoundException("País de origem não encontrado."));
         m.setPaisOrigem(pais);
@@ -70,6 +84,8 @@ public class AdminDominioService {
         m.setRazaoSocial(dto.razaoSocial().strip());
         m.setCnpj(dto.cnpj() == null || dto.cnpj().isBlank() ? null : validador.normalizarEValidarCnpj(dto.cnpj()));
         m.setNumeroCrExercito(dto.numeroCrExercito());
+        imagensPublicas.verificarVinculo(dto.logomarcaUrl());
+        imagensPublicas.verificarVinculo(dto.siteOficial());
         m.setLogomarcaUrl(dto.logomarcaUrl());
         m.setDescricao(dto.descricao());
         m.setSiteOficial(dto.siteOficial());
@@ -92,8 +108,19 @@ public class AdminDominioService {
     public CategoriaArmaResponseDTO salvarCategoria(Long id, CategoriaArmaDTO dto) {
         CategoriaArma c = id == null ? new CategoriaArma() : categoriaRepository.findByIdOptional(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada."));
+        verificarVersao(dto.versao(), c.getVersao());
         c.setNome(dto.nome().strip());
-        c.setSlug(dto.slug().strip().toLowerCase(Locale.ROOT));
+        String slug = dto.slug();
+        if (slug == null || slug.isBlank()) {
+            slug = id != null ? c.getSlug() : Normalizer.normalize(c.getNome(), Normalizer.Form.NFD)
+                    .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT)
+                    .replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+        }
+        slug = slug.strip().toLowerCase(Locale.ROOT);
+        if (!slug.matches("[a-z0-9]+(?:-[a-z0-9]+)*") || slug.length() > 120) {
+            throw new ValidationException("slug", "Use um nome que identifique a categoria na URL.");
+        }
+        c.setSlug(slug);
         c.setDescricao(dto.descricao());
         c.setPorteArma(PorteArma.valueOf(dto.porteArmaId()));
         c.setOrdemExibicao(dto.ordemExibicao());
@@ -111,6 +138,7 @@ public class AdminDominioService {
     public CalibreResponseDTO salvarCalibre(Long id, CalibreDTO dto) {
         Calibre c = id == null ? new Calibre() : calibreRepository.findByIdOptional(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Calibre não encontrado."));
+        verificarVersao(dto.versao(), c.getVersao());
         c.setCodigoNominal(dto.codigoNominal().strip());
         c.setNomeComercial(dto.nomeComercial().strip());
         c.setEquivalenciaMetrica(dto.equivalenciaMetrica());
@@ -135,6 +163,7 @@ public class AdminDominioService {
     public MaterialResponseDTO salvarMaterial(Long id, MaterialDTO dto) {
         MaterialConstrucao m = id == null ? new MaterialConstrucao() : materialRepository.findByIdOptional(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Material não encontrado."));
+        verificarVersao(dto.versao(), m.getVersao());
         m.setNome(dto.nome().strip());
         m.setCategoriaMaterial(CategoriaMaterial.valueOf(dto.categoriaMaterialId()));
         m.setResistenciaCorrosaoAlta(dto.resistenciaCorrosaoAlta());
@@ -153,6 +182,7 @@ public class AdminDominioService {
     public AcabamentoResponseDTO salvarAcabamento(Long id, AcabamentoDTO dto) {
         AcabamentoSuperficial a = id == null ? new AcabamentoSuperficial() : acabamentoRepository.findByIdOptional(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Acabamento não encontrado."));
+        verificarVersao(dto.versao(), a.getVersao());
         a.setNome(dto.nome().strip());
         a.setCorPredominante(dto.corPredominante().strip());
         a.setTipoTratamento(dto.tipoTratamento().strip());
@@ -170,6 +200,7 @@ public class AdminDominioService {
     public SistemaMiraResponseDTO salvarMira(Long id, SistemaMiraDTO dto) {
         SistemaMira s = id == null ? new SistemaMira() : miraRepository.findByIdOptional(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Sistema de mira não encontrado."));
+        verificarVersao(dto.versao(), s.getVersao());
         s.setModelo(dto.modelo().strip());
         s.setFabricante(dto.fabricante().strip());
         s.setTipoMira(TipoMira.valueOf(dto.tipoMiraId()));
@@ -188,6 +219,9 @@ public class AdminDominioService {
     public ArmaResponseDTO salvarArma(Long id, ArmaDTO dto) {
         Arma a = id == null ? new Arma() : armaRepository.findByIdOptional(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Arma não encontrada."));
+        if (id != null && dto.versao() != null && !dto.versao().equals(a.getVersao())) {
+            throw new ConflitoNegocioException("O modelo foi alterado por outro operador. Recarregue os dados antes de salvar.");
+        }
         Marca marca = marcaRepository.findByIdOptional(dto.marcaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Marca não encontrada."));
         a.setMarca(marca);
@@ -251,6 +285,7 @@ public class AdminDominioService {
             for (ImagemArmaDTO imgDto : dto.imagens()) {
                 ImagemArma img = new ImagemArma();
                 img.setArma(a);
+                imagensPublicas.verificarVinculo(imgDto.url());
                 img.setUrl(imgDto.url().strip());
                 img.setTextoAlternativo(imgDto.textoAlternativo().strip());
                 img.setOrdem(imgDto.ordem());
@@ -273,6 +308,9 @@ public class AdminDominioService {
     public ExemplarArmaResponseDTO salvarExemplar(Long id, ExemplarArmaDTO dto) {
         ExemplarArma e = id == null ? new ExemplarArma() : exemplarRepository.findByIdOptional(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Exemplar não encontrado."));
+        if (id != null && dto.versao() != null && !dto.versao().equals(e.getVersao())) {
+            throw new ConflitoNegocioException("O exemplar foi alterado por outro operador. Recarregue os dados antes de salvar.");
+        }
         Arma arma = armaRepository.findByIdOptional(dto.armaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Arma não encontrada."));
         e.setArma(arma);
@@ -297,6 +335,9 @@ public class AdminDominioService {
     public TransportadoraPceResponseDTO salvarTransportadora(Long id, TransportadoraPceDTO dto) {
         TransportadoraPce t = id == null ? new TransportadoraPce() : transportadoraRepository.findByIdOptional(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Transportadora PCE não encontrada."));
+        if (id != null && dto.versao() != null && !dto.versao().equals(t.getVersao())) {
+            throw new ConflitoNegocioException("A transportadora foi alterada por outro operador. Recarregue os dados antes de salvar.");
+        }
         t.setRazaoSocial(dto.razaoSocial().strip());
         t.setNomeFantasia(dto.nomeFantasia().strip());
         t.setCnpj(validador.normalizarEValidarCnpj(dto.cnpj()));
@@ -307,6 +348,7 @@ public class AdminDominioService {
         t.setCodigoHomologacaoAnac(dto.codigoHomologacaoAnac());
         t.setPlanoSegurancaAprovado(dto.planoSegurancaAprovado());
         t.setRastreamentoSatelitalAtivo(dto.rastreamentoSatelitalAtivo());
+        imagensPublicas.verificarVinculo(dto.urlRastreioPadrao());
         t.setUrlRastreioPadrao(dto.urlRastreioPadrao());
         t.setValorBaseFrete(dto.valorBaseFrete());
         t.setAliquotaSeguroPercentual(dto.aliquotaSeguroPercentual());
@@ -334,6 +376,9 @@ public class AdminDominioService {
     public UnidadeRetiradaResponseDTO salvarUnidade(Long id, UnidadeRetiradaDTO dto) {
         UnidadeRetirada u = id == null ? new UnidadeRetirada() : unidadeRepository.findByIdOptional(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Unidade de retirada não encontrada."));
+        if (id != null && dto.versao() != null && !dto.versao().equals(u.getVersao())) {
+            throw new ConflitoNegocioException("A unidade foi alterada por outro operador. Recarregue os dados antes de salvar.");
+        }
         Municipio mun = municipioRepository.find("codigoIbge = ?1", dto.codigoIbgeMunicipio().strip())
                 .firstResultOptional()
                 .orElseThrow(() -> new ResourceNotFoundException("Município IBGE não encontrado."));
@@ -364,6 +409,163 @@ public class AdminDominioService {
                 .map(ResponseMappers::toCliente).toList();
     }
 
+    public ClienteResponseDTO detalheCliente(Long id) {
+        return clienteRepository.findByIdOptional(id).map(ResponseMappers::toCliente)
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado."));
+    }
+
+    public PageResponse<ClienteResumoDTO> pesquisarClientes(String busca, String ordenar, int page, int size) {
+        PageResponse.validarPagina(page, size);
+        String ordem = switch (ordenar) {
+            case "nome" -> "lower(nomeCompleto), id";
+            case "nome-desc" -> "lower(nomeCompleto) desc, id";
+            case "recentes" -> "id desc";
+            default -> throw new ValidationException("ordenar", "Ordenação inválida.");
+        };
+        String termo = busca.strip().toLowerCase(Locale.ROOT);
+        String cpf = termo.matches("[0-9. -]+") ? termo.replaceAll("[^0-9]", "") : "";
+        var consulta = clienteRepository.find("locate(?1, lower(nomeCompleto)) > 0 or (?2 <> '' and locate(?2, cpf) > 0) order by " + ordem, termo, cpf);
+        long total = consulta.count();
+        page = PageResponse.limitarPagina(page, size, total);
+        var clientes = consulta.project(ClienteResumoDTO.class).page(page, size).list();
+        return PageResponse.of(clientes, page, size, total);
+    }
+
+    public PageResponse<ArmaResponseDTO> paginaArmasAdmin(
+            String busca, Boolean ativo, String ordenar, int page, int size) {
+        PageResponse.validarPagina(page, size);
+        String ordem = switch (ordenar == null || ordenar.isBlank() ? "nome" : ordenar) {
+            case "nome" -> "LOWER(a.nome) ASC, a.id ASC";
+            case "nome-desc" -> "LOWER(a.nome) DESC, a.id DESC";
+            case "menor-preco" -> "a.preco ASC, a.id ASC";
+            case "maior-preco" -> "a.preco DESC, a.id DESC";
+            case "recentes" -> "a.id DESC";
+            default -> throw new ValidationException("ordenar", "Ordenação inválida.");
+        };
+        StringBuilder jpql = new StringBuilder("FROM Arma a WHERE 1 = 1");
+        java.util.Map<String, Object> params = new java.util.HashMap<>();
+        if (ativo != null) {
+            jpql.append(" AND a.ativo = :ativo");
+            params.put("ativo", ativo);
+        }
+        if (busca != null && !busca.isBlank()) {
+            jpql.append(" AND (LOWER(a.nome) LIKE :q OR LOWER(a.sku) LIKE :q OR LOWER(a.modeloComercial) LIKE :q OR LOWER(a.marca.nome) LIKE :q)");
+            params.put("q", "%" + busca.strip().toLowerCase(Locale.ROOT) + "%");
+        }
+        long total = armaRepository.count(jpql.toString(), params);
+        page = PageResponse.limitarPagina(page, size, total);
+        List<ArmaResponseDTO> itens = armaRepository.find("SELECT a " + jpql + " ORDER BY " + ordem, params)
+                .page(page, size).list().stream().map(ResponseMappers::toArma).toList();
+        return PageResponse.of(itens, page, size, total);
+    }
+
+    public PageResponse<ExemplarArmaResponseDTO> paginaExemplares(
+            Long armaId, String busca, Integer statusId, String ordenar, int page, int size) {
+        PageResponse.validarPagina(page, size);
+        String ordem = switch (ordenar == null || ordenar.isBlank() ? "recentes" : ordenar) {
+            case "recentes" -> "e.id DESC";
+            case "serie" -> "LOWER(e.numeroSerie) ASC, e.id ASC";
+            case "ano-desc" -> "e.anoFabricacao DESC, e.id DESC";
+            default -> throw new ValidationException("ordenar", "Ordenação inválida.");
+        };
+        StringBuilder jpql = new StringBuilder("FROM ExemplarArma e WHERE 1 = 1");
+        java.util.Map<String, Object> params = new java.util.HashMap<>();
+        if (armaId != null) {
+            jpql.append(" AND e.arma.id = :armaId");
+            params.put("armaId", armaId);
+        }
+        if (statusId != null) {
+            jpql.append(" AND e.statusExemplar = :status");
+            params.put("status", StatusExemplarArma.valueOf(statusId));
+        }
+        if (busca != null && !busca.isBlank()) {
+            jpql.append(" AND (LOWER(e.numeroSerie) LIKE :q OR LOWER(e.loteFabricacao) LIKE :q OR LOWER(e.arma.nome) LIKE :q)");
+            params.put("q", "%" + busca.strip().toLowerCase(Locale.ROOT) + "%");
+        }
+        long total = exemplarRepository.count(jpql.toString(), params);
+        page = PageResponse.limitarPagina(page, size, total);
+        List<ExemplarArmaResponseDTO> itens = exemplarRepository.find("SELECT e " + jpql + " ORDER BY " + ordem, params)
+                .page(page, size).list().stream().map(ResponseMappers::toExemplar).toList();
+        return PageResponse.of(itens, page, size, total);
+    }
+
+    public PageResponse<TransportadoraPceResponseDTO> paginaTransportadoras(
+            String busca, Boolean ativo, String ordenar, int page, int size) {
+        PageResponse.validarPagina(page, size);
+        String ordem = switch (ordenar == null || ordenar.isBlank() ? "nome" : ordenar) {
+            case "nome" -> "LOWER(t.nomeFantasia) ASC, t.id ASC";
+            case "recentes" -> "t.id DESC";
+            default -> throw new ValidationException("ordenar", "Ordenação inválida.");
+        };
+        StringBuilder jpql = new StringBuilder("FROM TransportadoraPce t WHERE 1 = 1");
+        java.util.Map<String, Object> params = new java.util.HashMap<>();
+        if (ativo != null) {
+            jpql.append(" AND t.ativo = :ativo");
+            params.put("ativo", ativo);
+        }
+        if (busca != null && !busca.isBlank()) {
+            jpql.append(" AND (LOWER(t.nomeFantasia) LIKE :q OR LOWER(t.razaoSocial) LIKE :q OR t.cnpj LIKE :q OR LOWER(t.numeroCrExercito) LIKE :q)");
+            params.put("q", "%" + busca.strip().toLowerCase(Locale.ROOT) + "%");
+        }
+        long total = transportadoraRepository.count(jpql.toString(), params);
+        page = PageResponse.limitarPagina(page, size, total);
+        List<TransportadoraPceResponseDTO> itens = transportadoraRepository.find("SELECT t " + jpql + " ORDER BY " + ordem, params)
+                .page(page, size).list().stream().map(ResponseMappers::toTransportadora).toList();
+        return PageResponse.of(itens, page, size, total);
+    }
+
+    public PageResponse<UnidadeRetiradaResponseDTO> paginaUnidades(
+            String busca, Boolean ativo, String ordenar, int page, int size) {
+        PageResponse.validarPagina(page, size);
+        String ordem = switch (ordenar == null || ordenar.isBlank() ? "nome" : ordenar) {
+            case "nome" -> "LOWER(u.nome) ASC, u.id ASC";
+            case "recentes" -> "u.id DESC";
+            default -> throw new ValidationException("ordenar", "Ordenação inválida.");
+        };
+        StringBuilder jpql = new StringBuilder("FROM UnidadeRetirada u WHERE 1 = 1");
+        java.util.Map<String, Object> params = new java.util.HashMap<>();
+        if (ativo != null) {
+            jpql.append(" AND u.ativo = :ativo");
+            params.put("ativo", ativo);
+        }
+        if (busca != null && !busca.isBlank()) {
+            jpql.append(" AND (LOWER(u.nome) LIKE :q OR LOWER(u.codigoUnidade) LIKE :q OR LOWER(u.municipio.nome) LIKE :q)");
+            params.put("q", "%" + busca.strip().toLowerCase(Locale.ROOT) + "%");
+        }
+        long total = unidadeRepository.count(jpql.toString(), params);
+        page = PageResponse.limitarPagina(page, size, total);
+        List<UnidadeRetiradaResponseDTO> itens = unidadeRepository.find("SELECT u " + jpql + " ORDER BY " + ordem, params)
+                .page(page, size).list().stream().map(ResponseMappers::toUnidade).toList();
+        return PageResponse.of(itens, page, size, total);
+    }
+
+    public PageResponse<CupomResponseDTO> paginaCupons(
+            String busca, Boolean ativo, String ordenar, int page, int size) {
+        PageResponse.validarPagina(page, size);
+        String ordem = switch (ordenar == null || ordenar.isBlank() ? "recentes" : ordenar) {
+            case "recentes" -> "c.id DESC";
+            case "codigo" -> "LOWER(c.codigo) ASC, c.id ASC";
+            case "validade" -> "c.validoAte ASC, c.id ASC";
+            default -> throw new ValidationException("ordenar", "Ordenação inválida.");
+        };
+        StringBuilder jpql = new StringBuilder("FROM Cupom c WHERE 1 = 1");
+        java.util.Map<String, Object> params = new java.util.HashMap<>();
+        if (ativo != null) {
+            jpql.append(" AND c.ativo = :ativo");
+            params.put("ativo", ativo);
+        }
+        if (busca != null && !busca.isBlank()) {
+            jpql.append(" AND (LOWER(c.codigo) LIKE :q OR LOWER(c.descricao) LIKE :q)");
+            params.put("q", "%" + busca.strip().toLowerCase(Locale.ROOT) + "%");
+        }
+        Instant agora = Instant.now();
+        long total = cupomRepository.count(jpql.toString(), params);
+        page = PageResponse.limitarPagina(page, size, total);
+        List<CupomResponseDTO> itens = cupomRepository.find("SELECT c " + jpql + " ORDER BY " + ordem, params)
+                .page(page, size).list().stream().map(c -> toCupomDto(c, agora)).toList();
+        return PageResponse.of(itens, page, size, total);
+    }
+
     public ArmaResponseDTO buscarArmaAdmin(Long id) {
         Arma a = armaRepository.findByIdOptional(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Arma não encontrada."));
@@ -371,66 +573,93 @@ public class AdminDominioService {
     }
 
     @Transactional
+    public void atualizarAtivo(String colecao, Long id, AtualizarAtivoDTO dto) {
+        definirAtivo(colecao, id, dto.ativo(), dto.versao());
+    }
+
+    @Transactional
+    public void atualizarClienteAtivo(Long id, AtualizarAtivoDTO dto) {
+        authService.obterAdministradorAutenticado();
+        definirAtivo(clienteRepository, id, dto.ativo(), dto.versao(), Cliente::getVersao, Cliente::setAtivo);
+    }
+
+    private void definirAtivo(String colecao, Long id, Boolean ativo, Long versao) {
+        switch (colecao) {
+            case "marcas" -> definirAtivo(marcaRepository, id, ativo, versao,
+                    Marca::getVersao, Marca::setAtivo);
+            case "categorias" -> definirAtivo(categoriaRepository, id, ativo, versao,
+                    CategoriaArma::getVersao, CategoriaArma::setAtivo);
+            case "calibres" -> definirAtivo(calibreRepository, id, ativo, versao,
+                    Calibre::getVersao, Calibre::setAtivo);
+            case "materiais" -> definirAtivo(materialRepository, id, ativo, versao,
+                    MaterialConstrucao::getVersao, MaterialConstrucao::setAtivo);
+            case "acabamentos" -> definirAtivo(acabamentoRepository, id, ativo, versao,
+                    AcabamentoSuperficial::getVersao, AcabamentoSuperficial::setAtivo);
+            case "sistemas-mira" -> definirAtivo(miraRepository, id, ativo, versao,
+                    SistemaMira::getVersao, SistemaMira::setAtivo);
+            case "armas" -> definirAtivo(armaRepository, id, ativo, versao,
+                    Arma::getVersao, Arma::setAtivo);
+            case "transportadoras-pce" -> definirAtivo(transportadoraRepository, id, ativo, versao,
+                    TransportadoraPce::getVersao, TransportadoraPce::setAtivo);
+            case "unidades-retirada" -> definirAtivo(unidadeRepository, id, ativo, versao,
+                    UnidadeRetirada::getVersao, UnidadeRetirada::setAtivo);
+            case "cupons" -> definirAtivo(cupomRepository, id, ativo, versao,
+                    Cupom::getVersao, Cupom::setAtivo);
+            default -> throw new ResourceNotFoundException("Cadastro não encontrado.");
+        }
+    }
+
+    private <T> void definirAtivo(PanacheRepository<T> repositorio, Long id, Boolean ativo, Long versao,
+            Function<T, Long> obterVersao, BiConsumer<T, Boolean> alterarAtivo) {
+        T registro = repositorio.findByIdOptional(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Registro não encontrado."));
+        verificarVersao(versao, obterVersao.apply(registro));
+        alterarAtivo.accept(registro, ativo);
+    }
+
+    @Transactional
     public void inativarMarca(Long id) {
-        Marca m = marcaRepository.findByIdOptional(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Marca não encontrada."));
-        m.setAtivo(false);
+        definirAtivo("marcas", id, false, null);
     }
 
     @Transactional
     public void inativarCategoria(Long id) {
-        CategoriaArma c = categoriaRepository.findByIdOptional(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada."));
-        c.setAtivo(false);
+        definirAtivo("categorias", id, false, null);
     }
 
     @Transactional
     public void inativarCalibre(Long id) {
-        Calibre c = calibreRepository.findByIdOptional(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Calibre não encontrado."));
-        c.setAtivo(false);
+        definirAtivo("calibres", id, false, null);
     }
 
     @Transactional
     public void inativarMaterial(Long id) {
-        MaterialConstrucao m = materialRepository.findByIdOptional(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Material não encontrado."));
-        m.setAtivo(false);
+        definirAtivo("materiais", id, false, null);
     }
 
     @Transactional
     public void inativarAcabamento(Long id) {
-        AcabamentoSuperficial a = acabamentoRepository.findByIdOptional(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Acabamento não encontrado."));
-        a.setAtivo(false);
+        definirAtivo("acabamentos", id, false, null);
     }
 
     @Transactional
     public void inativarMira(Long id) {
-        SistemaMira s = miraRepository.findByIdOptional(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Sistema de mira não encontrado."));
-        s.setAtivo(false);
+        definirAtivo("sistemas-mira", id, false, null);
     }
 
     @Transactional
     public void inativarArma(Long id) {
-        Arma a = armaRepository.findByIdOptional(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Arma não encontrada."));
-        a.setAtivo(false);
+        definirAtivo("armas", id, false, null);
     }
 
     @Transactional
     public void inativarTransportadora(Long id) {
-        TransportadoraPce t = transportadoraRepository.findByIdOptional(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Transportadora PCE não encontrada."));
-        t.setAtivo(false);
+        definirAtivo("transportadoras-pce", id, false, null);
     }
 
     @Transactional
     public void inativarUnidade(Long id) {
-        UnidadeRetirada u = unidadeRepository.findByIdOptional(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Unidade de retirada não encontrada."));
-        u.setAtivo(false);
+        definirAtivo("unidades-retirada", id, false, null);
     }
 
     public List<CupomResponseDTO> listarCupons() {
@@ -448,6 +677,9 @@ public class AdminDominioService {
         String codigoNorm = dto.codigo().strip().toUpperCase(Locale.ROOT);
         Cupom c = id == null ? new Cupom() : cupomRepository.findByIdOptional(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Cupom não encontrado."));
+        if (id != null && dto.versao() != null && !dto.versao().equals(c.getVersao())) {
+            throw new ConflitoNegocioException("O cupom foi alterado por outro operador. Recarregue os dados antes de salvar.");
+        }
         c.setCodigo(codigoNorm);
         c.setDescricao(dto.descricao() == null ? null : dto.descricao().strip());
         c.setTipoDesconto(TipoDesconto.valueOf(dto.tipoDescontoId()));
@@ -466,18 +698,21 @@ public class AdminDominioService {
 
     @Transactional
     public void inativarCupom(Long id) {
-        Cupom c = cupomRepository.findByIdOptional(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Cupom não encontrado."));
-        c.setAtivo(false);
+        definirAtivo("cupons", id, false, null);
     }
 
     @Transactional
     public CredencialResponseDTO validarCredencialAdmin(Long clienteId, Long credId, ValidarCredencialAdminDTO dto) {
         CredencialHabilitacao cred = credencialRepository
                 .find("id = ?1 AND cliente.id = ?2", credId, clienteId)
+                .withLock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
                 .firstResultOptional()
                 .orElseThrow(() -> new ResourceNotFoundException("Credencial não encontrada para este cliente."));
-        cred.setStatusValidacao(StatusValidacaoDocumento.valueOf(dto.statusValidacaoId()));
+        var destino = StatusValidacaoDocumento.valueOf(dto.statusValidacaoId());
+        if (destino == StatusValidacaoDocumento.PENDENTE_ENVIO && cred.getStatusValidacao() != destino) {
+            throw new ConflitoNegocioException("Uma credencial submetida não pode voltar a rascunho.");
+        }
+        cred.setStatusValidacao(destino);
         return ResponseMappers.toCredencial(cred);
     }
 

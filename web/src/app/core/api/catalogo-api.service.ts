@@ -52,6 +52,7 @@ export class CatalogoApiService {
     );
   }
 
+
   listarDestaques(): Promise<ArmaResponseDTO[]> {
     return firstValueFrom(
       this.http.get<ArmaResponseDTO[]>(this.config.buildApiUrl('/catalogo/armas/destaques')),
@@ -76,10 +77,26 @@ export class CatalogoApiService {
     );
   }
 
-  listarAvaliacoes(armaId: number): Promise<AvaliacoesArmaResumoResponseDTO> {
+  listarAvaliacoes(armaId: number, somenteResumo = false): Promise<AvaliacoesArmaResumoResponseDTO> {
     return firstValueFrom(
       this.http.get<AvaliacoesArmaResumoResponseDTO>(
         this.config.buildApiUrl(`/catalogo/armas/${armaId}/avaliacoes`),
+        { params: { somenteResumo } },
+      ),
+    );
+  }
+
+  paginaAvaliacoes(
+    armaId: number,
+    ordenar = 'recentes',
+    page = 0,
+    size = 10,
+  ): Promise<PageResponse<AvaliacaoArmaResponseDTO>> {
+    const params = new HttpParams().set('ordenar', ordenar).set('page', page).set('size', size);
+    return firstValueFrom(
+      this.http.get<PageResponse<AvaliacaoArmaResponseDTO>>(
+        this.config.buildApiUrl(`/catalogo/armas/${armaId}/avaliacoes/pagina`),
+        { params },
       ),
     );
   }

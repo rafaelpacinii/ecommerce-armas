@@ -43,6 +43,14 @@ public class PedidoResource {
     }
 
     @GET
+    @Path("/pedidos/me/pagina")
+    @RolesAllowed({"CLIENTE", "ADMINISTRADOR"})
+    public Response historico(@QueryParam("ordenar") @DefaultValue("recentes") String ordenar,
+            @QueryParam("page") @DefaultValue("0") int page, @QueryParam("size") @DefaultValue("20") int size) {
+        return Response.ok(service.paginaMeusPedidos(ordenar, page, size)).build();
+    }
+
+    @GET
     @Path("/pedidos/me/{id}")
     @RolesAllowed({"CLIENTE", "ADMINISTRADOR"})
     public Response detalheMeuPedido(@PathParam("id") Long id) {
