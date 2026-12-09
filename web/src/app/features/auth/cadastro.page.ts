@@ -1,3 +1,4 @@
+import { cpfValido } from "../../core/utils/field-formats";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,12 +9,13 @@ import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
 import { CatalogoApiService } from "../../core/api/catalogo-api.service";
 import { AuthService } from "../../core/auth/auth.service";
-import { extrairMensagemErro, formatarCpf } from "../../core/utils/formatters";
+import { extrairMensagemErro } from "../../core/utils/formatters";
+import { InputMaskDirective } from "../../shared/directives/input-mask.directive";
 import { EnumItemDTO } from "../../models/api.models";
 
 @Component({
   selector: "app-cadastro-page",
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, InputMaskDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ed-card" aria-labelledby="cadastro-title">
@@ -36,7 +38,7 @@ import { EnumItemDTO } from "../../models/api.models";
             formControlName="cpf"
             inputmode="numeric"
             maxlength="14"
-            (input)="mascararCpf($event)"
+            appMask="cpf"
             required
           />
         </label>
@@ -90,6 +92,7 @@ import { EnumItemDTO } from "../../models/api.models";
           <input
             class="ed-input"
             formControlName="ddd"
+            appMask="ddd"
             inputmode="numeric"
             autocomplete="tel-area-code"
             maxlength="2"
@@ -100,9 +103,10 @@ import { EnumItemDTO } from "../../models/api.models";
           <input
             class="ed-input"
             formControlName="telefone"
+            appMask="telefone"
             inputmode="numeric"
             autocomplete="tel-local"
-            maxlength="9"
+            maxlength="10"
           />
         </label>
         <label class="ed-field"
@@ -188,7 +192,7 @@ export class CadastroPageComponent {
     categoriaAdquirenteId: [0, Validators.min(1)],
     ocupacaoLicita: [""],
     ddd: ["", Validators.pattern(/^\d{2}$/)],
-    telefone: ["", Validators.pattern(/^\d{8,9}$/)],
+    telefone: ["", Validators.pattern(/^\d{4,5}-?\d{4}$/)],
     email: [
       "",
       [Validators.required, Validators.email, Validators.maxLength(254)],
@@ -220,11 +224,6 @@ export class CadastroPageComponent {
     }
   }
 
-  mascararCpf(evento: Event): void {
-    const campo = evento.target as HTMLInputElement;
-    campo.value = formatarCpf(campo.value);
-    this.form.controls.cpf.setValue(campo.value);
-  }
 
   async cadastrar(): Promise<void> {
     if (this.enviando()) return;
@@ -235,6 +234,7 @@ export class CadastroPageComponent {
     if (
       this.form.invalid ||
       !perfil ||
+      !cpfValido(dados.cpf) ||
       dados.nomeCompleto.trim().length < 3 ||
       Boolean(dados.ddd) !== Boolean(dados.telefone)
     ) {
@@ -272,8 +272,8 @@ export class CadastroPageComponent {
         cpf: dados.cpf.replace(/\D/g, ""),
         email: dados.email.trim(),
         ocupacaoLicita: dados.ocupacaoLicita.trim() || null,
-        ddd: dados.ddd || null,
-        telefone: dados.telefone || null,
+        ddd: dados.ddd.replace(/\D/g, "") || null,
+        telefone: dados.telefone.replace(/\D/g, "") || null,
       });
       await this.router.navigateByUrl(
         sessao.trocaSenhaObrigatoria ? "/alterar-senha" : "/minha-conta",

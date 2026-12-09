@@ -1,3 +1,4 @@
+import { AdminPageHeaderComponent } from "../../shared/admin/admin-page-header.component";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,11 +12,18 @@ import { extrairMensagemErro } from "../../core/utils/formatters";
 
 @Component({
   selector: "app-alterar-senha-page",
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [AdminPageHeaderComponent, ReactiveFormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="ed-card" aria-labelledby="senha-title">
-      <h1 id="senha-title">Alterar senha</h1>
+    @if (auth.isAdmin()) {
+      <app-admin-page-header title="Alterar senha">
+        @if (!auth.trocaSenhaObrigatoria()) {
+          <a routerLink="/admin/perfil" class="ed-btn ed-btn-outline">Voltar ao perfil</a>
+        }
+      </app-admin-page-header>
+    }
+    <section class="ed-card" [class.senha-admin]="auth.isAdmin()" aria-label="Alterar senha">
+      @if (!auth.isAdmin()) { <h1>Alterar senha</h1> }
       @if (auth.trocaSenhaObrigatoria()) {
         <p class="ed-alert ed-alert-info">
           Substitua sua senha provisória antes de continuar.
@@ -30,6 +38,7 @@ import { extrairMensagemErro } from "../../core/utils/formatters";
               type="password"
               formControlName="senhaAtual"
               autocomplete="current-password"
+              maxlength="128"
               required
             />
           </label>
@@ -75,11 +84,12 @@ import { extrairMensagemErro } from "../../core/utils/formatters";
     </section>
   `,
   styles: `
-    :host {
-      display: block;
+    :host { display: block; }
+    .ed-card {
       width: min(100% - 2rem, 480px);
       margin: clamp(2rem, 7vw, 6rem) auto;
     }
+    .senha-admin { margin: 0; }
     form {
       display: grid;
       gap: 0.9rem;
@@ -95,7 +105,7 @@ export class AlterarSenhaPageComponent {
   readonly enviando = signal(false);
   readonly erro = signal("");
   readonly form = inject(FormBuilder).nonNullable.group({
-    senhaAtual: ["", Validators.required],
+    senhaAtual: ["", [Validators.required, Validators.maxLength(128)]],
     novaSenha: [
       "",
       [Validators.required, Validators.minLength(8), Validators.maxLength(128)],
@@ -119,10 +129,11 @@ export class AlterarSenhaPageComponent {
     this.enviando.set(true);
     this.erro.set("");
     try {
+      const trocaObrigatoria = this.auth.trocaSenhaObrigatoria();
       await this.auth.alterarSenha({ senhaAtual, novaSenha });
       this.form.reset();
       await this.router.navigateByUrl(
-        this.auth.isAdmin() ? "/admin" : "/minha-conta",
+        this.auth.isAdmin() ? (trocaObrigatoria ? "/admin" : "/admin/perfil") : "/minha-conta",
       );
     } catch (erro) {
       this.erro.set(

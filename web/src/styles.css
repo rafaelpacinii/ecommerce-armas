@@ -306,6 +306,32 @@ a {
   color: var(--ink-secondary);
 }
 
+/* Compact horizontal filter bars and consistent card spacing */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+}
+
+.filtros > .ed-field {
+  flex: 0 1 13rem;
+  min-width: 10rem;
+  margin: 0;
+}
+
+.filtros > .ed-field.busca {
+  flex: 1 1 16rem;
+  max-width: 24rem;
+}
+
+.filtros > .ed-btn,
+.search-form > .ed-btn {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  min-height: 41px;
+}
+
 .ed-alert {
   padding: 14px 16px;
   border-radius: var(--radius-sm);
@@ -341,6 +367,14 @@ a {
 .ed-mono {
   font-family: var(--font-mono);
 }
+
+/* Administrative row actions */
+.ed-btn.ed-icon-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+}
+.ed-icon-btn .material-icons { font-size: 1.1rem; }
 
 /* Clean Editorial Tables */
 .ed-table-wrap {

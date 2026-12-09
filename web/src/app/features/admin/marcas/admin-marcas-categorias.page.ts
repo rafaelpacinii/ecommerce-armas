@@ -1,3 +1,11 @@
+import { idDeSlugAdmin, slugAdmin, usarUrlListaAdmin } from "../../../shared/admin/admin-list-url";
+import { AdminActiveToggleComponent } from "../../../shared/admin/admin-active-toggle.component";
+import { AdminEditLinkComponent } from "../../../shared/admin/admin-edit-link.component";
+import { cnpjValido } from "../../../core/utils/field-formats";
+import { InputMaskDirective } from "../../../shared/directives/input-mask.directive";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { AdminImageActionsComponent } from "../../../shared/admin/admin-image-actions.component";
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -20,6 +28,8 @@ import {
   MarcaResponseDTO,
   PaisResponseDTO,
 } from "../../../models/api.models";
+import { AdminPageHeaderComponent } from "../../../shared/admin/admin-page-header.component";
+import { AdminPaginationComponent } from "../../../shared/admin/admin-pagination.component";
 
 const ABAS = [
   { id: "marcas", titulo: "Marcas / Fabricantes", novo: "Nova marca" },
@@ -30,21 +40,33 @@ type Aba = (typeof ABAS)[number]["id"];
 
 @Component({
   selector: "app-admin-marcas-categorias-page",
-  imports: [ReactiveFormsModule],
+  imports: [AdminActiveToggleComponent, AdminEditLinkComponent, InputMaskDirective, RouterLink, AdminImageActionsComponent, ReactiveFormsModule, AdminPageHeaderComponent, AdminPaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1>Marcas, categorias e países</h1>
+    <app-admin-page-header
+      eyebrow="Catálogo Bélico 3NF · Domínios"
+      title="Marcas, categorias e países"
+      subtitle="Gerencie fabricantes, categorias do acervo e países de origem."
+    />
+    @if (rotaEdicao()) {
+      @if (carregando()) { <p role="status">Carregando registro…</p> }
+      @if (erro()) {
+        <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+        @if (falhaCarga()) {
+          <button type="button" class="ed-btn ed-btn-outline" (click)="carregar()">Tentar novamente</button>
+        }
+        <a class="ed-btn ed-btn-outline" [routerLink]="['/admin', aba()]" queryParamsHandling="preserve">Voltar à lista</a>
+      }
+    } @else {
     <nav class="abas" aria-label="Cadastros do acervo">
       @for (item of abas; track item.id) {
-        <button
+        <a
           class="ed-btn ed-btn-outline"
-          type="button"
           [attr.aria-current]="aba() === item.id ? 'true' : null"
-          [disabled]="salvando()"
-          (click)="abrir(item.id)"
+          [routerLink]="['/admin', item.id]"
         >
           {{ item.titulo }}
-        </button>
+        </a>
       }
     </nav>
 
@@ -64,17 +86,7 @@ type Aba = (typeof ABAS)[number]["id"];
           </button>
         }
       }
-      @if (mensagem()) {
-        <p class="ed-alert ed-alert-success" role="status">{{ mensagem() }}</p>
-      }
-      <button
-        class="ed-btn ed-btn-primary novo"
-        type="button"
-        [disabled]="carregando() || salvando() || falhaCarga()"
-        (click)="editar(null)"
-      >
-        {{ abaAtual().novo }}
-      </button>
+      <a class="ed-btn ed-btn-primary novo" [routerLink]="['/admin', aba(), 'novo']">{{ abaAtual().novo }}</a>
       @if (linhas().length) {
         <div class="ed-table-wrap">
           <table class="ed-table" [attr.aria-label]="abaAtual().titulo">
@@ -82,67 +94,32 @@ type Aba = (typeof ABAS)[number]["id"];
               <tr>
                 <th scope="col">Nome</th>
                 <th scope="col">Referência</th>
-                <th scope="col">Situação</th>
+                @if (aba() !== "paises") { <th scope="col">Ativo?</th> }
                 <th scope="col">Ações</th>
               </tr>
             </thead>
             <tbody>
-              @for (linha of linhas(); track linha.id) {
+              @for (linha of linhasPaginadas(); track linha.id) {
                 <tr>
-                  <th scope="row">{{ linha.nome }}</th>
-                  <td>{{ linha.info }}</td>
-                  <td>
-                    @if (linha.ativo !== null) {
-                      <span
-                        class="ed-badge"
-                        [class.ed-badge-success]="linha.ativo"
-                        [class.ed-badge-warning]="!linha.ativo"
-                        >{{ linha.ativo ? "Ativo" : "Inativo" }}</span
-                      >
-                    } @else {
-                      —
-                    }
-                  </td>
-                  <td>
-                    <div class="acoes">
-                      <button
-                        class="ed-btn ed-btn-sm ed-btn-outline"
-                        type="button"
-                        [disabled]="salvando() || carregando() || falhaCarga()"
-                        (click)="editar(linha.id)"
-                      >
-                        Editar
-                      </button>
-                      @if (linha.ativo) {
-                        @if (confirmacao() === linha.id) {
-                          <button
-                            class="ed-btn ed-btn-sm ed-btn-danger"
-                            type="button"
-                            [disabled]="salvando()"
-                            (click)="inativar(linha.id)"
-                          >
-                            Confirmar inativação
-                          </button>
-                          <button
-                            class="ed-btn ed-btn-sm ed-btn-outline"
-                            type="button"
-                            [disabled]="salvando()"
-                            (click)="confirmacao.set(null)"
-                          >
-                            Cancelar
-                          </button>
-                        } @else {
-                          <button
-                            class="ed-btn ed-btn-sm ed-btn-outline"
-                            type="button"
-                            [disabled]="salvando()"
-                            (click)="confirmacao.set(linha.id)"
-                          >
-                            Inativar
-                          </button>
-                        }
+                  <th scope="row">
+                    <div class="nome-com-previa">
+                      @if (linha.imagemUrl) {
+                        <img [src]="linha.imagemUrl" [alt]="linha.nome" class="thumb-logo" width="44" height="32" loading="lazy" />
                       }
+                      <span>{{ linha.nome }}</span>
                     </div>
+                  </th>
+                  <td>{{ linha.info }}</td>
+                  @if (linha.ativo !== null && linha.versao !== null) {
+                    <td>
+                    <app-admin-active-toggle [colecao]="aba()" [id]="linha.id" [nome]="linha.nome"
+                      [ativo]="linha.ativo" [versao]="linha.versao" [desabilitado]="carregando()"
+                      (atualizado)="carregar()" />
+                  </td>
+                  }
+                  <td>
+                    <app-admin-edit-link [rota]="['/admin', aba(), slugAdmin(linha.nome, linha.id)]"
+                      [rotulo]="'Editar ' + linha.nome" />
                   </td>
                 </tr>
               }
@@ -152,22 +129,28 @@ type Aba = (typeof ABAS)[number]["id"];
       } @else if (!carregando() && !falhaCarga()) {
         <p>Nenhum registro cadastrado.</p>
       }
+      @if (!carregando()) {
+        <app-admin-pagination
+          label="Páginas de cadastros"
+          [page]="pagina()"
+          [size]="tamanhoPagina()"
+          [totalPages]="totalPaginas()"
+          [totalElements]="linhas().length"
+          [disabled]="salvando()"
+          (pageChange)="urlLista.paginar($event)"
+          (sizeChange)="urlLista.limitar($event)"
+        />
+      }
     </section>
 
+    }
     @if (editor(); as edicao) {
       <section class="ed-card editor" aria-labelledby="referencia-edicao">
         <div class="cabecalho">
           <h2 id="referencia-edicao" #tituloEditor tabindex="-1">
             {{ edicao.id === null ? abaAtual().novo : "Editar registro" }}
           </h2>
-          <button
-            class="ed-btn ed-btn-outline ed-btn-sm"
-            type="button"
-            [disabled]="salvando()"
-            (click)="editor.set(null)"
-          >
-            Fechar formulário
-          </button>
+          <a class="ed-btn ed-btn-outline ed-btn-sm" [routerLink]="['/admin', aba()]" queryParamsHandling="preserve">Voltar à lista</a>
         </div>
         @if (erroEditor()) {
           <p class="ed-alert ed-alert-danger" role="alert">
@@ -203,7 +186,7 @@ type Aba = (typeof ABAS)[number]["id"];
               <label class="ed-field"
                 >CNPJ<input
                   class="ed-input"
-                  formControlName="cnpj"
+                  formControlName="cnpj" appMask="cnpj" inputmode="numeric" maxlength="18"
                   inputmode="numeric"
               /></label>
               <label class="ed-field"
@@ -242,7 +225,7 @@ type Aba = (typeof ABAS)[number]["id"];
                 >Telefone de suporte<input
                   class="ed-input"
                   type="tel"
-                  formControlName="telefoneSuporte"
+                  formControlName="telefoneSuporte" appMask="telefone-completo" inputmode="tel" maxlength="15"
               /></label>
               <label class="ed-field largo"
                 >Descrição<textarea
@@ -270,6 +253,7 @@ type Aba = (typeof ABAS)[number]["id"];
                   width="140"
                   height="56"
                 />
+                <app-admin-image-actions class="largo" [url]="marca.controls.logomarcaUrl.value" />
               }
               <label
                 ><input type="checkbox" formControlName="fabricanteNacional" />
@@ -291,12 +275,6 @@ type Aba = (typeof ABAS)[number]["id"];
             <form [formGroup]="categoria" class="grade" (ngSubmit)="salvar()">
               <label class="ed-field"
                 >Nome<input class="ed-input" formControlName="nome" required
-              /></label>
-              <label class="ed-field"
-                >Identificador na URL<input
-                  class="ed-input"
-                  formControlName="slug"
-                  required
               /></label>
               <div class="ed-field">
                 <label for="categoria-porte">Porte</label>
@@ -418,6 +396,20 @@ type Aba = (typeof ABAS)[number]["id"];
       max-width: 100%;
       object-fit: contain;
     }
+    .nome-com-previa {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .thumb-logo {
+      width: 44px;
+      height: 32px;
+      object-fit: contain;
+      border-radius: 4px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-stone);
+      padding: 2px;
+    }
     @media (max-width: 580px) {
       .grade {
         grid-template-columns: minmax(0, 1fr);
@@ -426,6 +418,11 @@ type Aba = (typeof ABAS)[number]["id"];
   `,
 })
 export class AdminMarcasCategoriasPageComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  readonly rotaEdicao = signal(false);
+  private carregado = false;
+  private codigo: string | null = null;
   private readonly api = inject(AdminApiService);
   private readonly injector = inject(Injector);
   private readonly tituloEditor =
@@ -438,19 +435,17 @@ export class AdminMarcasCategoriasPageComponent {
   readonly paises = signal<PaisResponseDTO[]>([]);
   readonly portes = signal<EnumItemDTO[]>([]);
   readonly abas = ABAS;
-  readonly aba = signal<Aba>("marcas");
+  readonly aba = signal<Aba>(this.route.snapshot.data["aba"] ?? "marcas");
   readonly abaAtual = computed(() =>
     ABAS.find((item) => item.id === this.aba())!,
   );
   readonly editor = signal<{ id: number | null; versao?: number } | null>(null);
   readonly logo = signal<File | null>(null);
-  readonly confirmacao = signal<number | null>(null);
   readonly salvando = signal(false);
   readonly carregando = signal(false);
   readonly falhaCarga = signal(false);
   readonly erro = signal("");
   readonly erroEditor = signal("");
-  readonly mensagem = signal("");
   readonly linhas = computed(() => {
     switch (this.aba()) {
       case "marcas":
@@ -459,6 +454,8 @@ export class AdminMarcasCategoriasPageComponent {
           nome: item.nome,
           info: item.paisOrigem.nome,
           ativo: item.ativo,
+          versao: item.versao,
+          imagemUrl: item.logomarcaUrl || null,
         }));
       case "categorias":
         return this.categorias().map((item) => ({
@@ -466,6 +463,8 @@ export class AdminMarcasCategoriasPageComponent {
           nome: item.nome,
           info: item.porteArma.label,
           ativo: item.ativo,
+          versao: item.versao,
+          imagemUrl: null as string | null,
         }));
       case "paises":
         return this.paises().map((item) => ({
@@ -473,20 +472,33 @@ export class AdminMarcasCategoriasPageComponent {
           nome: item.nome,
           info: item.siglaIso,
           ativo: null,
+          versao: null,
+          imagemUrl: null as string | null,
         }));
     }
+  });
+  readonly urlLista = usarUrlListaAdmin(10);
+  readonly slugAdmin = slugAdmin;
+  readonly pagina = signal(0);
+  readonly tamanhoPagina = signal(10);
+  readonly totalPaginas = computed(() =>
+    Math.max(1, Math.ceil(this.linhas().length / this.tamanhoPagina())),
+  );
+  readonly linhasPaginadas = computed(() => {
+    const inicio = this.pagina() * this.tamanhoPagina();
+    return this.linhas().slice(inicio, inicio + this.tamanhoPagina());
   });
   readonly marca = this.fb.group({
     nome: ["", Validators.required],
     razaoSocial: ["", Validators.required],
     paisOrigemId: [0, Validators.min(1)],
-    cnpj: "",
+    cnpj: ["", Validators.pattern(/^(?:\d{14}|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})$/)],
     numeroCrExercito: "",
     logomarcaUrl: "",
     descricao: "",
     siteOficial: "",
     emailSuporte: ["", Validators.email],
-    telefoneSuporte: "",
+    telefoneSuporte: ["", Validators.pattern(/^(?:\d{10,11}|\(\d{2}\) \d{4,5}-\d{4})$/)],
     anoFundacao: this.fb.control<number | null>(null, Validators.min(1)),
     garantiaPadraoMeses: [0, [Validators.required, Validators.min(0)]],
     fabricanteNacional: false,
@@ -494,10 +506,6 @@ export class AdminMarcasCategoriasPageComponent {
   });
   readonly categoria = this.fb.group({
     nome: ["", Validators.required],
-    slug: [
-      "",
-      [Validators.required, Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)],
-    ],
     descricao: "",
     porteArmaId: [0, Validators.min(1)],
     ordemExibicao: [0, [Validators.required, Validators.min(0)]],
@@ -510,20 +518,41 @@ export class AdminMarcasCategoriasPageComponent {
   });
 
   constructor() {
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.codigo = this.route.snapshot.data["novo"] ? "novo" : params.get("slug");
+      this.rotaEdicao.set(this.codigo !== null);
+      if (this.carregado) this.prepararEdicao();
+    });
+    this.urlLista.observar((_params, pagina, tamanho) => {
+      this.pagina.set(pagina);
+      this.tamanhoPagina.set(tamanho);
+      if (this.carregado) this.limitarPagina();
+    });
     void this.carregar();
   }
 
-  abrir(aba: Aba): void {
-    if (this.salvando() || aba === this.aba()) return;
-    this.aba.set(aba);
-    this.editor.set(null);
-    this.confirmacao.set(null);
-    this.mensagem.set("");
+  private limitarPagina(): void {
+    if (this.rotaEdicao()) return;
+    const pedida = this.pagina();
+    const efetiva = Math.min(pedida, this.totalPaginas() - 1);
+    this.pagina.set(efetiva);
+    void this.urlLista.corrigir(pedida, efetiva);
   }
 
-  editar(id: number | null): void {
+  private prepararEdicao(): void {
+    this.editor.set(null);
+    if (this.codigo === null || this.falhaCarga()) return;
+    const id = this.codigo === "novo" ? null : idDeSlugAdmin(this.codigo);
+    if (this.codigo !== "novo" && (id === null || !this.linhas().some((linha) => linha.id === id))) {
+      this.erro.set("Registro não encontrado.");
+      return;
+    }
+    this.erro.set("");
+    this.editar(id);
+  }
+
+  private editar(id: number | null): void {
     if (this.salvando() || this.carregando() || this.falhaCarga()) return;
-    this.confirmacao.set(null);
     this.erroEditor.set("");
     this.logo.set(null);
     const marca = this.marcas().find((item) => item.id === id);
@@ -553,7 +582,6 @@ export class AdminMarcasCategoriasPageComponent {
       this.aba() === "categorias" && categoria
         ? {
             nome: categoria.nome,
-            slug: categoria.slug,
             descricao: categoria.descricao ?? "",
             porteArmaId: categoria.porteArma.id,
             ordemExibicao: categoria.ordemExibicao,
@@ -618,6 +646,7 @@ export class AdminMarcasCategoriasPageComponent {
       this.categorias.set(categorias);
       this.paises.set(paises);
       this.portes.set(dominios["portesArma"] ?? []);
+      this.carregado = true;
     } catch (erro) {
       this.falhaCarga.set(true);
       this.erro.set(
@@ -626,6 +655,8 @@ export class AdminMarcasCategoriasPageComponent {
     } finally {
       this.carregando.set(false);
     }
+    this.limitarPagina();
+    this.prepararEdicao();
   }
 
   async salvar(): Promise<void> {
@@ -633,7 +664,6 @@ export class AdminMarcasCategoriasPageComponent {
     if (!editor || this.salvando()) return;
     this.salvando.set(true);
     this.erroEditor.set("");
-    this.mensagem.set("");
     try {
       switch (this.aba()) {
         case "marcas": {
@@ -647,6 +677,10 @@ export class AdminMarcasCategoriasPageComponent {
             this.erroEditor.set(
               "Revise o nome, a razão social e o país da marca.",
             );
+            return;
+          }
+          if (dados.cnpj && !cnpjValido(dados.cnpj)) {
+            this.erroEditor.set("Informe um CNPJ válido.");
             return;
           }
           const arquivo = this.logo();
@@ -680,13 +714,14 @@ export class AdminMarcasCategoriasPageComponent {
             !this.portes().some(({ id }) => id === dados.porteArmaId)
           ) {
             this.erroEditor.set(
-              "Revise o nome, o identificador na URL e o porte da categoria.",
+              "Revise o nome e o porte da categoria.",
             );
             return;
           }
           const registro = await this.api.salvarCategoria(editor.id, {
             ...dados,
             nome: dados.nome.trim(),
+            slug: null,
             descricao: dados.descricao.trim() || null,
             versao: editor.versao,
           });
@@ -708,8 +743,7 @@ export class AdminMarcasCategoriasPageComponent {
           break;
         }
       }
-      this.editor.set(null);
-      this.mensagem.set("Registro salvo.");
+      await this.router.navigate(["/admin", this.aba()], { queryParamsHandling: "preserve" });
     } catch (erro) {
       this.erroEditor.set(
         extrairMensagemErro(erro, "Não foi possível salvar o registro."),
@@ -717,49 +751,6 @@ export class AdminMarcasCategoriasPageComponent {
     } finally {
       this.salvando.set(false);
     }
-  }
-
-  async inativar(id: number): Promise<void> {
-    const aba = this.aba();
-    if (
-      this.salvando() ||
-      this.carregando() ||
-      this.confirmacao() !== id ||
-      aba === "paises"
-    )
-      return;
-    this.salvando.set(true);
-    this.erro.set("");
-    this.mensagem.set("");
-    let inativado = false;
-    try {
-      if (aba === "marcas") {
-        await this.api.inativarMarca(id);
-        this.marcas.update((itens) =>
-          itens.map((item) =>
-            item.id === id ? { ...item, ativo: false } : item,
-          ),
-        );
-      } else {
-        await this.api.inativarCategoria(id);
-        this.categorias.update((itens) =>
-          itens.map((item) =>
-            item.id === id ? { ...item, ativo: false } : item,
-          ),
-        );
-      }
-      if (this.editor()?.id === id) this.editor.set(null);
-      this.confirmacao.set(null);
-      this.mensagem.set("Registro inativado.");
-      inativado = true;
-    } catch (erro) {
-      this.erro.set(
-        extrairMensagemErro(erro, "Não foi possível inativar o registro."),
-      );
-    } finally {
-      this.salvando.set(false);
-    }
-    if (inativado) await this.carregar();
   }
 
   private inserir<T extends { id: number; nome: string }>(

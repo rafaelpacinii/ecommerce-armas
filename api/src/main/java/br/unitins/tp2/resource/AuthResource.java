@@ -1,7 +1,11 @@
 package br.unitins.tp2.resource;
 
 import br.unitins.tp2.dto.AuthDTOs.*;
+import br.unitins.tp2.exception.ValidationException;
+import br.unitins.tp2.model.DesafioEmail.Finalidade;
+import br.unitins.tp2.service.AssercaoAcessoEmail;
 import br.unitins.tp2.service.AuthService;
+import br.unitins.tp2.service.DesafioEmailService;
 import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
@@ -24,6 +28,8 @@ public class AuthResource {
     AuthService authService;
 
     @Inject br.unitins.tp2.service.ConviteAdministradorService convites;
+    @Inject DesafioEmailService desafiosEmail;
+    @Inject AssercaoAcessoEmail assercaoEmail;
 
     @POST @Path("/etapa") @PermitAll
     public Response etapa(@Valid @NotNull EmailDTO dto) {
@@ -33,7 +39,7 @@ public class AuthResource {
 
     @POST @Path("/convites") @RolesAllowed("ADMINISTRADOR")
     public Response emitir(@Valid @NotNull ConvidarDTO dto) {
-        return Response.ok(java.util.Map.of("codigo", convites.emitir(dto.email())))
+        return Response.ok(convites.emitir(dto.email()))
                 .header(HttpHeaders.CACHE_CONTROL, "no-store").build();
     }
 
@@ -42,6 +48,71 @@ public class AuthResource {
         if (!convites.ativar(dto)) throw new br.unitins.tp2.exception.AutenticacaoException(
                 401,"Acesso negado","Dados de acesso inválidos.");
         return Response.noContent().build();
+    }
+
+    @GET @Path("/email/disponibilidade") @PermitAll
+    public Response disponibilidadeEmail() {
+        return Response.ok(desafiosEmail.disponibilidade()).header(HttpHeaders.CACHE_CONTROL, "no-store").build();
+    }
+
+    @GET @Path("/email/jwks") @PermitAll
+    public Response jwksEmail() {
+        return Response.ok(assercaoEmail.jwks()).header(HttpHeaders.CACHE_CONTROL, "no-store").build();
+    }
+
+    @POST @Path("/email/acesso/solicitar") @PermitAll
+    public Response solicitarAcesso(@Valid @NotNull EmailAutenticacaoDTO dto) {
+        desafiosEmail.solicitar(dto.email(), Finalidade.ACESSO);
+        return Response.accepted().build();
+    }
+
+    @POST @Path("/email/acesso/codigo") @PermitAll
+    public Response acessoComCodigo(@Valid @NotNull CodigoAcessoDTO dto) {
+        var sessao = desafiosEmail.entrarComCodigo(dto.email(), dto.codigo());
+        if (sessao == null) throw new ValidationException("codigo", "Código inválido, expirado ou já utilizado.");
+        return responderComSessao(Response.Status.OK, sessao);
+    }
+
+    @POST @Path("/email/acesso/link") @PermitAll
+    public Response acessoComLink(@Valid @NotNull TokenEmailDTO dto) {
+        var sessao = desafiosEmail.entrarComLink(dto.token());
+        if (sessao == null) throw linkInvalido();
+        return responderComSessao(Response.Status.OK, sessao);
+    }
+
+    @POST @Path("/email/recuperacao/solicitar") @PermitAll
+    public Response solicitarRecuperacao(@Valid @NotNull EmailAutenticacaoDTO dto) {
+        desafiosEmail.solicitar(dto.email(), Finalidade.RECUPERACAO);
+        return Response.accepted().build();
+    }
+
+    @POST @Path("/email/recuperacao/concluir") @PermitAll
+    public Response concluirRecuperacao(@Valid @NotNull RecuperarSenhaDTO dto) {
+        if (!desafiosEmail.recuperarSenha(dto.token(), dto.novaSenha())) throw linkInvalido();
+        return Response.noContent().build();
+    }
+
+    @POST @Path("/email/confirmacao/solicitar")
+    @RolesAllowed({"CLIENTE", "ADMINISTRADOR", "ARMEIRO_COMPLIANCE"})
+    public Response solicitarConfirmacao(@Valid @NotNull ConfirmarEnderecoDTO dto) {
+        desafiosEmail.solicitarConfirmacao(dto);
+        return Response.accepted().build();
+    }
+
+    @POST @Path("/email/confirmacao/concluir") @PermitAll
+    public Response confirmarEmail(@Valid @NotNull TokenEmailDTO dto) {
+        if (!desafiosEmail.confirmarEmail(dto.token())) throw linkInvalido();
+        return Response.noContent().build();
+    }
+
+    @PATCH @Path("/perfil") @RolesAllowed({"ADMINISTRADOR", "ARMEIRO_COMPLIANCE"})
+    public Response atualizarPerfil(@Valid @NotNull AtualizarNomeDTO dto) {
+        return Response.ok(authService.atualizarNomeAdministrador(dto))
+                .header(HttpHeaders.CACHE_CONTROL, "no-store").build();
+    }
+
+    private ValidationException linkInvalido() {
+        return new ValidationException("token", "Link inválido, expirado ou já utilizado.");
     }
 
     @ConfigProperty(name = "auth.cookie.secure", defaultValue = "false")
@@ -105,6 +176,8 @@ public class AuthResource {
         if (resultado.refreshToken() != null && !resultado.refreshToken().isBlank()) {
             long maxAge = Math.max(60L, resultado.refreshExpiresIn());
             builder.header(HttpHeaders.SET_COOKIE, montarCookie(resultado.refreshToken(), maxAge));
+        } else {
+            builder.header(HttpHeaders.SET_COOKIE, montarCookie("", 0));
         }
         return builder.build();
     }

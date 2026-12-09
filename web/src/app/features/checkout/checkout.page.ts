@@ -12,7 +12,6 @@ import {
 } from '../../core/utils/formatters';
 import {
   EnderecoResponseDTO,
-  EstadoResponseDTO,
   MODALIDADE_ENTREGA_PCE,
   OpcoesLogisticaPceResponseDTO,
   RevisaoCheckoutResponseDTO,
@@ -54,21 +53,15 @@ import {
                   <span class="step-tag">Etapa 1</span>
                   <h2>Endereço de Guarda do Acervo (DSA)</h2>
                 </div>
-                <button
-                  type="button"
-                  class="ed-btn ed-btn-outline ed-btn-sm"
-                  (click)="alternarNovoEndereco()"
-                >
-                  {{ mostrandoNovoEndereco() ? 'Cancelar' : '+ Novo Endereço' }}
-                </button>
+                <a routerLink="/minha-conta/enderecos/novo" [queryParams]="{ origem: 'checkout' }"
+                  class="ed-btn ed-btn-outline ed-btn-sm">Novo endereço</a>
               </div>
 
               @if (carregandoInicial()) {
                 <p class="muted">Carregando endereços salvos...</p>
-              } @else if (enderecos().length === 0 && !mostrandoNovoEndereco()) {
+              } @else if (enderecos().length === 0) {
                 <div class="ed-alert ed-alert-warning">
-                  Nenhum endereço de guarda cadastrado. Cadastre um endereço abaixo (com busca
-                  ViaCEP ou preenchimento manual).
+                  Nenhum endereço de guarda cadastrado.
                 </div>
               } @else {
                 <div class="option-list">
@@ -109,185 +102,6 @@ import {
               }
 
               <!-- Inline New Address Form with ViaCEP + Guaranteed Manual Fallback -->
-              @if (mostrandoNovoEndereco()) {
-                <form class="novo-endereco-box" (ngSubmit)="salvarNovoEndereco()">
-                  <h3>Novo Endereço de Guarda Segura</h3>
-                  <p class="muted-sm">
-                    Informe o CEP para preenchimento automático via ViaCEP. Caso o serviço esteja
-                    indisponível ou o CEP não conste na base, todos os campos ficam liberados para
-                    inserção manual.
-                  </p>
-
-                  @if (avisoViaCep()) {
-                    <div
-                      class="ed-alert mb-12"
-                      [class.ed-alert-success]="viaCepEncontrado()"
-                      [class.ed-alert-warning]="!viaCepEncontrado()"
-                    >
-                      {{ avisoViaCep() }}
-                    </div>
-                  }
-
-                  <div class="form-grid-3">
-                    <div class="ed-field">
-                      <label for="cepInput">CEP *</label>
-                      <div class="cep-row">
-                        <input
-                          id="cepInput"
-                          class="ed-input"
-                          name="cep"
-                          [(ngModel)]="novoEnd.cep"
-                          (blur)="consultarViaCep()"
-                          placeholder="00000-000"
-                          maxlength="9"
-                          required
-                        />
-                        <button
-                          type="button"
-                          class="ed-btn ed-btn-outline ed-btn-sm"
-                          [disabled]="consultandoCep()"
-                          (click)="consultarViaCep()"
-                        >
-                          {{ consultandoCep() ? 'Buscando...' : 'Buscar CEP' }}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div class="ed-field">
-                      <label for="apelidoInput">Apelido *</label>
-                      <input
-                        id="apelidoInput"
-                        class="ed-input"
-                        name="apelido"
-                        [(ngModel)]="novoEnd.apelido"
-                        placeholder="Ex.: Residência Principal"
-                        required
-                      />
-                    </div>
-
-                    <div class="ed-field">
-                      <label for="destInput">Destinatário Titular *</label>
-                      <input
-                        id="destInput"
-                        class="ed-input"
-                        name="destinatario"
-                        [(ngModel)]="novoEnd.destinatario"
-                        placeholder="Nome completo do titular"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div class="form-grid-3 mt-12">
-                    <div class="ed-field span-2">
-                      <label for="logrInput">Logradouro *</label>
-                      <input
-                        id="logrInput"
-                        class="ed-input"
-                        name="logradouro"
-                        [(ngModel)]="novoEnd.logradouro"
-                        placeholder="Rua, Avenida, Quadra..."
-                        required
-                      />
-                    </div>
-                    <div class="ed-field">
-                      <label for="numInput">Número *</label>
-                      <input
-                        id="numInput"
-                        class="ed-input"
-                        name="numero"
-                        [(ngModel)]="novoEnd.numero"
-                        placeholder="Ex.: 120 ou S/N"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div class="form-grid-3 mt-12">
-                    <div class="ed-field">
-                      <label for="bairroInput">Bairro *</label>
-                      <input
-                        id="bairroInput"
-                        class="ed-input"
-                        name="bairro"
-                        [(ngModel)]="novoEnd.bairro"
-                        required
-                      />
-                    </div>
-                    <div class="ed-field">
-                      <label for="ufInput">UF *</label>
-                      <select
-                        id="ufInput"
-                        class="ed-select"
-                        name="uf"
-                        [(ngModel)]="novoEnd.uf"
-                        required
-                      >
-                        <option value="">Selecione...</option>
-                        @for (est of estados(); track est.id) {
-                          <option [value]="est.sigla">{{ est.sigla }} — {{ est.nome }}</option>
-                        }
-                      </select>
-                    </div>
-                    <div class="ed-field">
-                      <label for="munInput">Município *</label>
-                      <input
-                        id="munInput"
-                        class="ed-input"
-                        name="municipioNome"
-                        [(ngModel)]="novoEnd.municipioNome"
-                        placeholder="Nome da cidade"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div class="form-grid-2 mt-12">
-                    <div class="ed-field">
-                      <label for="compInput">Complemento</label>
-                      <input
-                        id="compInput"
-                        class="ed-input"
-                        name="complemento"
-                        [(ngModel)]="novoEnd.complemento"
-                        placeholder="Bloco, Sala, Cofre..."
-                      />
-                    </div>
-                    <div class="ed-field">
-                      <label for="tipoEndInput">Tipo de Endereço</label>
-                      <select
-                        id="tipoEndInput"
-                        class="ed-select"
-                        name="tipoEnderecoId"
-                        [(ngModel)]="novoEnd.tipoEnderecoId"
-                      >
-                        <option [ngValue]="1">Residencial / Guarda Principal</option>
-                        <option [ngValue]="2">Local de Guarda do Acervo (CAC)</option>
-                        <option [ngValue]="3">Comercial / Profissional</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <label class="check-row mt-12">
-                    <input
-                      type="checkbox"
-                      name="possuiCofre"
-                      [(ngModel)]="novoEnd.possuiCofreHomologado"
-                    />
-                    <span>Declaro possuir cofre ou lugar seguro para guarda do acervo (DSA)</span>
-                  </label>
-
-                  <div class="mt-16">
-                    <button
-                      type="submit"
-                      class="ed-btn ed-btn-primary ed-btn-sm"
-                      [disabled]="salvandoEndereco()"
-                    >
-                      {{ salvandoEndereco() ? 'Salvando...' : 'Salvar Endereço' }}
-                    </button>
-                  </div>
-                </form>
-              }
             </section>
 
             <!-- STEP 2: Modalidade Logística PCE -->
@@ -623,28 +437,10 @@ import {
       font-weight: 700;
       color: var(--brand-forest);
     }
-    .novo-endereco-box {
-      margin-top: 18px;
-      padding-top: 18px;
-      border-top: 1px solid var(--border-subtle);
-    }
-    .novo-endereco-box h3 {
-      margin: 0 0 4px;
-      font-size: 18px;
-    }
     .muted-sm {
       margin: 0 0 14px;
       font-size: 13px;
       color: var(--ink-muted);
-    }
-    .cep-row {
-      display: flex;
-      gap: 8px;
-    }
-    .form-grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
     }
     .form-grid-2 {
       display: grid;
@@ -812,10 +608,7 @@ import {
         grid-template-columns: 1fr;
       }
       .modality-tabs,
-      .form-grid-3 {
-        grid-template-columns: repeat(2, 1fr);
-      }
-      .span-2 {
+        .span-2 {
         grid-column: span 2;
       }
     }
@@ -834,7 +627,6 @@ export class CheckoutPageComponent implements OnInit {
 
   protected readonly carregandoInicial = signal(true);
   protected readonly enderecos = signal<EnderecoResponseDTO[]>([]);
-  protected readonly estados = signal<EstadoResponseDTO[]>([]);
   protected readonly enderecoSelecionadoId = signal<number | null>(null);
   protected readonly modalidadeId = signal<number>(MODALIDADE_ENTREGA_PCE.RETIRADA_LOJA_MATRIZ_OU_FILIAL);
   protected readonly opcoesLogistica = signal<OpcoesLogisticaPceResponseDTO | null>(null);
@@ -846,30 +638,8 @@ export class CheckoutPageComponent implements OnInit {
   protected readonly termosAceitos = signal(false);
   protected readonly erro = signal<string | null>(null);
 
-  protected readonly mostrandoNovoEndereco = signal(false);
-  protected readonly consultandoCep = signal(false);
-  protected readonly salvandoEndereco = signal(false);
-  protected readonly avisoViaCep = signal<string | null>(null);
-  protected readonly viaCepEncontrado = signal(false);
-
   protected codigoCupom = '';
   private chaveCheckout = this.gerarUuid();
-
-  protected novoEnd = {
-    apelido: 'Residência Principal — Cofre DSA',
-    destinatario: '',
-    cep: '',
-    logradouro: '',
-    numero: '',
-    complemento: '',
-    bairro: '',
-    codigoIbge: '' as string | null,
-    uf: '',
-    municipioNome: '',
-    tipoEnderecoId: 1,
-    possuiCofreHomologado: true,
-    principal: true,
-  };
 
   protected readonly ufSelecionada = computed(() => {
     const id = this.enderecoSelecionadoId();
@@ -905,90 +675,15 @@ export class CheckoutPageComponent implements OnInit {
       return;
     }
     try {
-      const [ends, ests] = await Promise.all([
-        this.clienteApi.listarEnderecos(),
-        this.catalogoApi.listarEstados(),
-      ]);
+      const ends = await this.clienteApi.listarEnderecos();
       this.enderecos.set(ends);
-      this.estados.set(ests);
-      if (ends.length > 0) {
-        const principal = ends.find((e) => e.principal) ?? ends[0];
-        await this.selecionarEndereco(principal.id);
-      } else {
-        this.mostrandoNovoEndereco.set(true);
-      }
+      const novoEnderecoId = history.state?.novoEnderecoId;
+      const endereco = ends.find((e) => e.id === novoEnderecoId) ?? ends.find((e) => e.principal) ?? ends[0];
+      if (endereco) await this.selecionarEndereco(endereco.id);
     } catch (e) {
       this.erro.set(extrairMensagemErro(e, 'Falha ao carregar dados do checkout.'));
     } finally {
       this.carregandoInicial.set(false);
-    }
-  }
-
-  protected alternarNovoEndereco(): void {
-    this.mostrandoNovoEndereco.update((v) => !v);
-    this.avisoViaCep.set(null);
-  }
-
-  protected async consultarViaCep(): Promise<void> {
-    const digitos = this.novoEnd.cep.replace(/\D/g, '');
-    if (digitos.length !== 8) {
-      return;
-    }
-    this.consultandoCep.set(true);
-    this.avisoViaCep.set(null);
-    try {
-      const res = await this.catalogoApi.consultarCep(digitos);
-      this.novoEnd.cep = formatarCep(res.cep);
-      this.viaCepEncontrado.set(res.encontrado);
-      this.avisoViaCep.set(res.mensagem);
-      if (res.encontrado) {
-        this.novoEnd.logradouro = res.logradouro ?? this.novoEnd.logradouro;
-        this.novoEnd.bairro = res.bairro ?? this.novoEnd.bairro;
-        this.novoEnd.complemento = res.complemento ?? this.novoEnd.complemento;
-        this.novoEnd.uf = res.uf ?? this.novoEnd.uf;
-        this.novoEnd.municipioNome = res.municipioNome ?? this.novoEnd.municipioNome;
-        this.novoEnd.codigoIbge = res.codigoIbge;
-      } else {
-        // ViaCEP unavailable or CEP not found: unlock manual entry cleanly
-        this.novoEnd.codigoIbge = null;
-      }
-    } catch {
-      this.viaCepEncontrado.set(false);
-      this.novoEnd.codigoIbge = null;
-      this.avisoViaCep.set(
-        'Serviço ViaCEP indisponível no momento. Preencha UF, município, logradouro e bairro manualmente.',
-      );
-    } finally {
-      this.consultandoCep.set(false);
-    }
-  }
-
-  protected async salvarNovoEndereco(): Promise<void> {
-    this.erro.set(null);
-    this.salvandoEndereco.set(true);
-    try {
-      const criado = await this.clienteApi.criarEndereco({
-        apelido: this.novoEnd.apelido,
-        destinatario: this.novoEnd.destinatario,
-        cep: this.novoEnd.cep,
-        logradouro: this.novoEnd.logradouro,
-        numero: this.novoEnd.numero,
-        complemento: this.novoEnd.complemento || null,
-        bairro: this.novoEnd.bairro,
-        codigoIbge: this.novoEnd.codigoIbge || null,
-        uf: this.novoEnd.uf || null,
-        municipioNome: this.novoEnd.municipioNome || null,
-        tipoEnderecoId: this.novoEnd.tipoEnderecoId,
-        possuiCofreHomologado: this.novoEnd.possuiCofreHomologado,
-        principal: this.novoEnd.principal,
-      });
-      this.enderecos.update((list) => [criado, ...list]);
-      this.mostrandoNovoEndereco.set(false);
-      await this.selecionarEndereco(criado.id);
-    } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Não foi possível salvar o endereço.'));
-    } finally {
-      this.salvandoEndereco.set(false);
     }
   }
 

@@ -1,3 +1,4 @@
+import { cpfValido } from "../../core/utils/field-formats";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,10 +9,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { AuthService } from "../../core/auth/auth.service";
 import { extrairMensagemErro } from "../../core/utils/formatters";
+import { InputMaskDirective } from "../../shared/directives/input-mask.directive";
 
 @Component({
   selector: "app-login-page",
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, InputMaskDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ed-card" aria-labelledby="login-title">
@@ -36,9 +38,9 @@ import { extrairMensagemErro } from "../../core/utils/formatters";
           />
         </label>
         @if (etapa() === 'convite') {
-          <label>Código de acesso <input class="ed-input" inputmode="numeric" maxlength="6" formControlName="codigo" autocomplete="one-time-code"></label>
+          <label>Código de acesso <input class="ed-input" appMask="convite" inputmode="numeric" maxlength="6" formControlName="codigo" autocomplete="one-time-code"></label>
           <label>Nome completo <input class="ed-input" formControlName="nomeCompleto"></label>
-          <label>CPF fictício <input class="ed-input" formControlName="cpf"></label>
+          <label class="ed-field">CPF fictício <input class="ed-input" appMask="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" formControlName="cpf"></label>
           <label>Data de nascimento <input class="ed-input" type="date" formControlName="dataNascimento"></label>
         }
         @if (etapa() !== 'email') {
@@ -59,6 +61,14 @@ import { extrairMensagemErro } from "../../core/utils/formatters";
           {{ enviando() ? "Aguarde…" : etapa() === "email" ? "Continuar" : etapa() === "convite" ? "Ativar conta" : "Entrar" }}
         </button>
       </form>
+      @if (opcoesEmail()?.email && etapa() !== 'convite') {
+        <div class="opcoes-email">
+          @if (opcoesEmail()?.acesso) {
+            <a routerLink="/acesso-email">Entrar por e-mail</a>
+          }
+          <a routerLink="/recuperar-senha">Esqueci minha senha</a>
+        </div>
+      }
       <p>Ainda não tem cadastro? <a routerLink="/cadastro">Criar conta</a></p>
     </section>
   `,
@@ -72,6 +82,7 @@ import { extrairMensagemErro } from "../../core/utils/formatters";
       display: grid;
       gap: 0.8rem;
     }
+    .opcoes-email { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; margin-top: 1rem; }
     a {
       text-decoration: underline;
       color: var(--brand-forest);
@@ -86,6 +97,7 @@ export class LoginPageComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  readonly opcoesEmail = signal<{email: boolean; acesso: boolean} | null>(null);
   readonly etapa = signal<"email" | "senha" | "convite">("email");
   readonly enviando = signal(false);
   readonly erro = signal("");
@@ -97,6 +109,10 @@ export class LoginPageComponent {
       [Validators.required, Validators.minLength(6), Validators.maxLength(128)],
     ],
   });
+
+  ngOnInit(): void {
+    void this.auth.disponibilidadeEmail().then((opcoes) => this.opcoesEmail.set(opcoes)).catch(() => {});
+  }
 
   reiniciar(): void {
     this.form.reset();
@@ -116,7 +132,13 @@ export class LoginPageComponent {
         return;
       }
       if (this.etapa() === "convite") {
-        await this.auth.ativarConvite(this.form.getRawValue());
+        const dados = this.form.getRawValue();
+        if (!/^\d{6}$/.test(dados.codigo) || dados.nomeCompleto.trim().length < 3
+            || !cpfValido(dados.cpf) || !dados.dataNascimento || senha.length < 12) {
+          this.erro.set("Revise o código, o nome, o CPF, a data de nascimento e a senha do convite.");
+          return;
+        }
+        await this.auth.ativarConvite({ ...dados, email: email.trim(), nomeCompleto: dados.nomeCompleto.trim() });
         this.etapa.set("senha");
       }
       if (!this.form.controls.email.valid || !this.form.controls.senha.valid) {
@@ -127,10 +149,10 @@ export class LoginPageComponent {
       const retorno = this.route.snapshot.queryParamMap.get("returnUrl") ?? "";
       const caminho = retorno.split(/[?#]/, 1)[0];
       const retornoValido =
-        /^\/(?:catalogo|armas\/\d+|minha-conta|carrinho)?$/.test(caminho);
+        /^\/(?:catalogo|armas\/\d+(?:\/avaliacoes\/novo)?|minha-conta(?:\/enderecos(?:\/(?:novo|\d+))?|\/credenciais\/novo)?|carrinho|checkout)?$/.test(caminho);
       const destino =
         sessao.trocaSenhaObrigatoria || this.auth.trocaSenhaObrigatoria()
-          ? "/alterar-senha"
+          ? this.auth.isAdmin() ? "/admin/alterar-senha" : "/alterar-senha"
           : this.auth.isAdmin()
             ? "/admin"
             : retornoValido

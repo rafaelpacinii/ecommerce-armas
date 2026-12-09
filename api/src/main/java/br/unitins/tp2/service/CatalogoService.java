@@ -15,6 +15,7 @@ import br.unitins.tp2.dto.OperacoesDTOs.*;
 import br.unitins.tp2.dto.PageResponse;
 import br.unitins.tp2.exception.ConflitoNegocioException;
 import br.unitins.tp2.exception.ResourceNotFoundException;
+import br.unitins.tp2.exception.ValidationException;
 import br.unitins.tp2.mapper.ResponseMappers;
 import br.unitins.tp2.model.*;
 import br.unitins.tp2.repository.*;
@@ -42,8 +43,12 @@ public class CatalogoService {
             BigDecimal precoMin, BigDecimal precoMax, Boolean emEstoque,
             Boolean destaque, String ordenar, int page, int size) {
 
-        int safePage = Math.max(0, page);
-        int safeSize = Math.min(50, Math.max(1, size));
+        PageResponse.validarPagina(page, size);
+        if ((precoMin != null && precoMin.signum() < 0)
+                || (precoMax != null && precoMax.signum() < 0)
+                || (precoMin != null && precoMax != null && precoMin.compareTo(precoMax) > 0)) {
+            throw new ValidationException("preco", "A faixa de preço é inválida (o mínimo não pode superar o máximo).");
+        }
 
         StringBuilder jpql = new StringBuilder(
                 "FROM Arma a WHERE a.ativo = true AND a.marca.ativo = true AND a.categoria.ativo = true AND a.calibre.ativo = true");
@@ -70,22 +75,24 @@ public class CatalogoService {
         if (Boolean.TRUE.equals(emEstoque)) { jpql.append(" AND a.quantidadeEstoque > 0"); }
         if (Boolean.TRUE.equals(destaque)) { jpql.append(" AND a.destaque = true"); }
 
-        String orderClause = switch (ordenar == null ? "recentes" : ordenar) {
+        String orderClause = switch (ordenar == null || ordenar.isBlank() ? "recentes" : ordenar) {
             case "menor-preco" -> " ORDER BY a.preco ASC, a.id DESC";
             case "maior-preco" -> " ORDER BY a.preco DESC, a.id DESC";
             case "nome" -> " ORDER BY a.nome ASC, a.id ASC";
-            default -> " ORDER BY a.destaque DESC, a.ordemDestaque ASC NULLS LAST, a.id DESC";
+            case "recentes" -> " ORDER BY a.destaque DESC, a.ordemDestaque ASC NULLS LAST, a.id DESC";
+            default -> throw new ValidationException("ordenar", "Ordenação inválida.");
         };
 
         long total = armaRepository.count(jpql.toString(), params);
+        page = PageResponse.limitarPagina(page, size, total);
         List<ArmaResponseDTO> itens = armaRepository.find("SELECT a " + jpql + orderClause, params)
-                .page(Page.of(safePage, safeSize))
+                .page(Page.of(page, size))
                 .list()
                 .stream()
                 .map(ResponseMappers::toArma)
                 .toList();
 
-        return PageResponse.of(itens, safePage, safeSize, total);
+        return PageResponse.of(itens, page, size, total);
     }
 
     public List<ArmaResponseDTO> listarDestaques() {
@@ -211,6 +218,42 @@ public class CatalogoService {
                         av.getComentario(), av.getDataCadastro()))
                 .toList();
         return new AvaliacoesArmaResumoResponseDTO(armaId, media, lista.size(), dtos);
+    }
+
+    public AvaliacoesArmaResumoResponseDTO resumirAvaliacoesArma(Long armaId) {
+        armaRepository.findByIdOptional(armaId)
+                .filter(a -> Boolean.TRUE.equals(a.getAtivo()))
+                .orElseThrow(() -> new ResourceNotFoundException("Arma não encontrada no catálogo público."));
+        Object[] totais = avaliacaoRepository.getEntityManager().createQuery(
+                "select avg(a.nota), count(a) from AvaliacaoArma a where a.arma.id = :id and a.visivel = true",
+                Object[].class).setParameter("id", armaId).getSingleResult();
+        Double media = (Double) totais[0];
+        return new AvaliacoesArmaResumoResponseDTO(armaId,
+                media == null ? 0.0 : Math.round(media * 10.0) / 10.0,
+                Math.toIntExact((Long) totais[1]), List.of());
+    }
+
+    public PageResponse<AvaliacaoArmaResponseDTO> paginaAvaliacoesArma(Long armaId, String ordenar, int page, int size) {
+        PageResponse.validarPagina(page, size);
+        String ordem = switch (ordenar == null || ordenar.isBlank() ? "recentes" : ordenar) {
+            case "recentes" -> "id DESC";
+            case "maior-nota" -> "nota DESC, id DESC";
+            case "menor-nota" -> "nota ASC, id DESC";
+            default -> throw new ValidationException("ordenar", "Ordenação inválida.");
+        };
+        armaRepository.findByIdOptional(armaId)
+                .filter(a -> Boolean.TRUE.equals(a.getAtivo()))
+                .orElseThrow(() -> new ResourceNotFoundException("Arma não encontrada no catálogo público."));
+        var consulta = avaliacaoRepository.find("arma.id = ?1 AND visivel = true ORDER BY " + ordem, armaId);
+        long total = consulta.count();
+        page = PageResponse.limitarPagina(page, size, total);
+        var itens = consulta.page(page, size).list().stream()
+                .map(av -> new AvaliacaoArmaResponseDTO(
+                        av.getId(), av.getArma().getId(),
+                        av.getNota(), av.getTitulo(),
+                        av.getComentario(), av.getDataCadastro()))
+                .toList();
+        return PageResponse.of(itens, page, size, total);
     }
 
     @Transactional

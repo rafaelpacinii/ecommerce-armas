@@ -1,12 +1,18 @@
+import { ConfirmarEnderecoComponent } from '../auth/confirmar-endereco.component';
+import { InputMaskDirective } from "../../shared/directives/input-mask.directive";
+import { ContatosComponent } from '../../shared/contatos/contatos.component';
+import { AdminPaginationComponent } from '../../shared/admin/admin-pagination.component';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
+  Signal,
   inject,
   signal,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
-import { RouterLink } from "@angular/router";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { debounceTime, distinctUntilChanged, map, tap } from "rxjs";
 import { CatalogoApiService } from "../../core/api/catalogo-api.service";
 import { ClienteApiService } from "../../core/api/cliente-api.service";
@@ -21,11 +27,12 @@ import {
 import {
   ArmaResponseDTO,
   ClienteResponseDTO,
+  ContatosClienteDTO,
   CredencialResponseDTO,
   EnderecoResponseDTO,
   EnumItemDTO,
   EstadoResponseDTO,
-  PedidoResponseDTO,
+  PedidoHistoricoDTO,
 } from "../../models/api.models";
 
 const SECOES = [
@@ -37,25 +44,45 @@ const SECOES = [
 ] as const;
 type Secao = (typeof SECOES)[number]["id"];
 
+function paginarLocalmente<T>(lista: Signal<T[]>) {
+  const indice = signal(0);
+  const tamanho = signal(10);
+  const total = computed(() => Math.ceil(lista().length / tamanho()));
+  const pagina = computed(() => Math.min(indice(), Math.max(0, total() - 1)));
+  const itens = computed(() => {
+    const inicio = pagina() * tamanho();
+    return lista().slice(inicio, inicio + tamanho());
+  });
+  return {
+    pagina, tamanho, total, itens,
+    mudarPagina: (proxima: number) => indice.set(proxima),
+    mudarTamanho(novo: number) {
+      tamanho.set(novo);
+      indice.set(0);
+    },
+  };
+}
+
 @Component({
-  selector: "app-minha-conta-page",
-  imports: [ReactiveFormsModule, RouterLink],
+  selector: "app-conta-do-titular",
+  imports: [InputMaskDirective, ReactiveFormsModule, RouterLink, ContatosComponent, AdminPaginationComponent, ConfirmarEnderecoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="store-container pagina">
-      <h1>Minha conta</h1>
+      <h1>{{ paginaEndereco() ? (codigoEndereco() === "novo" ? "Novo endereço de guarda" : "Editar endereço de guarda") : "Minha conta" }}</h1>
       @if (auth.usuario(); as usuario) {
         <p>Olá, {{ usuario.nomeCompleto }}.</p>
         <div class="conta">
           <nav class="ed-card-stone" aria-label="Seções da conta">
             @for (item of secoes; track item.id) {
-              <button
-                type="button"
-                [attr.aria-current]="secao() === item.id ? 'true' : null"
-                (click)="abrir(item.id)"
-              >
-                {{ item.nome }}
-              </button>
+              @if (item.id === "enderecos" || paginaEndereco()) {
+                <a [routerLink]="item.id === 'enderecos' ? '/minha-conta/enderecos' : '/minha-conta'"
+                  [queryParams]="item.id === 'enderecos' ? {} : { secao: item.id }"
+                  [attr.aria-current]="secao() === item.id ? 'true' : null">{{ item.nome }}</a>
+              } @else {
+                <button type="button" [attr.aria-current]="secao() === item.id ? 'true' : null"
+                  (click)="abrir(item.id)">{{ item.nome }}</button>
+              }
             }
             <a routerLink="/alterar-senha">Alterar senha</a>
           </nav>
@@ -85,6 +112,12 @@ type Secao = (typeof SECOES)[number]["id"];
             }
             @switch (secao()) {
               @case ("pedidos") {
+                <label class="ed-field">Ordenar histórico
+                  <select #ordem class="ed-input" [value]="ordemPedidos()" [disabled]="carregando().has('pedidos')"
+                    (change)="ordemPedidos.set(ordem.value); mudarPaginaPedidos(0)">
+                    <option value="recentes">Mais recentes</option><option value="antigos">Mais antigos</option>
+                  </select>
+                </label>
                 @for (pedido of pedidos(); track pedido.id) {
                   <details class="ed-card">
                     <summary>
@@ -103,89 +136,38 @@ type Secao = (typeof SECOES)[number]["id"];
                     <p>Nenhum pedido registrado.</p>
                   }
                 }
+                @if (!carregando().has("pedidos")) {
+                  <app-admin-pagination
+                    label="Páginas do histórico"
+                    [opcoes]="[5, 10, 20, 50]"
+                    [page]="paginaPedidos()"
+                    [size]="tamanhoPedidos()"
+                    [totalPages]="totalPaginasPedidos()"
+                    [totalElements]="totalElementosPedidos()"
+                    [disabled]="carregando().has('pedidos')"
+                    (pageChange)="mudarPaginaPedidos($event)"
+                    (sizeChange)="tamanhoPedidos.set($event); mudarPaginaPedidos(0)"
+                  />
+                }
               }
               @case ("perfil") {
+                @if (!usuario.emailVerificado) {
+                  <app-confirmar-endereco [endereco]="usuario.email" />
+                }
                 @if (perfil(); as dados) {
-                  <form
-                    class="ed-card grade"
-                    [formGroup]="formPerfil"
-                    (ngSubmit)="salvarPerfil()"
-                  >
-                    <label class="ed-field wide"
-                      >Nome completo
-                      <input
-                        class="ed-input"
-                        formControlName="nomeCompleto"
-                        autocomplete="name"
-                        required
-                      />
-                    </label>
-                    <label class="ed-field"
-                      >E-mail
-                      <input class="ed-input" [value]="dados.email" readonly />
-                    </label>
-                    <label class="ed-field"
-                      >CPF
-                      <input
-                        class="ed-input"
-                        [value]="formatarCpf(dados.cpf)"
-                        readonly
-                      />
-                    </label>
-                    <label class="ed-field"
-                      >Nascimento
-                      <input
-                        class="ed-input"
-                        type="date"
-                        formControlName="dataNascimento"
-                        required
-                      />
-                    </label>
-                    <label class="ed-field"
-                      >Ocupação
-                      <input
-                        class="ed-input"
-                        formControlName="ocupacaoLicita"
-                      />
-                    </label>
-                    <label class="ed-field"
-                      >RG
-                      <input class="ed-input" formControlName="rgNumero" />
-                    </label>
-                    <label class="ed-field"
-                      >Órgão expedidor
-                      <input
-                        class="ed-input"
-                        formControlName="rgOrgaoExpedidor"
-                      />
-                    </label>
-                    <label class="ed-field"
-                      >UF do RG
-                      <input
-                        class="ed-input"
-                        formControlName="rgUfSigla"
-                        maxlength="2"
-                      />
-                    </label>
-                    <label class="ed-field"
-                      >Nome da mãe
-                      <input class="ed-input" formControlName="nomeMae" />
-                    </label>
-                    <p class="wide">
-                      Perfil cadastrado: {{ dados.categoriaAdquirente.label }}
-                    </p>
-                    <button
-                      type="submit"
-                      class="ed-btn ed-btn-primary wide"
-                      [disabled]="salvando()"
-                    >
-                      Salvar dados
-                    </button>
-                  </form>
+                  <article class="ed-card">
+                    <h3>{{ dados.nomeCompleto }}</h3>
+                    <p>{{ dados.email }} · {{ formatarCpf(dados.cpf) }}</p>
+                    <p>Nascimento {{ dados.dataNascimento }} · {{ dados.categoriaAdquirente.label }}</p>
+                    @if (dados.rgNumero) { <p>RG {{ dados.rgNumero }} {{ dados.rgOrgaoExpedidor }} {{ dados.rgUfSigla }}</p> }
+                    @if (dados.nomeMae) { <p>Nome da mãe · {{ dados.nomeMae }}</p> }
+                  </article>
+                  <app-contatos [perfil]="dados" [ocupado]="salvando() || carregando().has('perfil')" (salvar)="salvarPerfil($event)" />
                 }
               }
               @case ("credenciais") {
-                @for (credencial of credenciais(); track credencial.id) {
+                <div class="acoes"><a routerLink="/minha-conta/credenciais/novo" class="ed-btn ed-btn-primary">Nova credencial</a></div>
+                @for (credencial of paginasCredenciais.itens(); track credencial.id) {
                   <article class="ed-card">
                     <h3>
                       {{ credencial.tipoCredencial.label }} ·
@@ -201,6 +183,7 @@ type Secao = (typeof SECOES)[number]["id"];
                     <span class="ed-badge ed-badge-info">{{
                       credencial.statusValidacao.label
                     }}</span>
+                    @if (credencial.statusValidacao.id === 1) {
                     <div class="acoes">
                       @if (remocao() === credencial.id) {
                         <button
@@ -228,15 +211,25 @@ type Secao = (typeof SECOES)[number]["id"];
                         </button>
                       }
                     </div>
+                    }
                   </article>
                 } @empty {
                   @if (semResultado("credenciais")) {
                     <p>Nenhuma credencial cadastrada.</p>
                   }
                 }
+                @if (!carregando().has("credenciais")) {
+                  <app-admin-pagination label="Páginas de credenciais" [page]="paginasCredenciais.pagina()"
+                    [size]="paginasCredenciais.tamanho()" [totalPages]="paginasCredenciais.total()"
+                    [totalElements]="credenciais().length" [disabled]="salvando()"
+                    (pageChange)="paginasCredenciais.mudarPagina($event)"
+                    (sizeChange)="paginasCredenciais.mudarTamanho($event)" />
+                }
               }
               @case ("enderecos") {
-                @for (endereco of enderecos(); track endereco.id) {
+                @if (!paginaEndereco()) {
+                  <div class="acoes"><a routerLink="/minha-conta/enderecos/novo" class="ed-btn ed-btn-primary">Novo endereço</a></div>
+                @for (endereco of paginasEnderecos.itens(); track endereco.id) {
                   <article class="ed-card">
                     <h3>
                       {{ endereco.apelido }} · {{ endereco.municipio.nome }} /
@@ -246,23 +239,62 @@ type Secao = (typeof SECOES)[number]["id"];
                       {{ endereco.logradouro }}, {{ endereco.numero }} ·
                       {{ endereco.bairro }} · {{ formatarCep(endereco.cep) }}
                     </p>
+                    @if (endereco.principal) { <span class="ed-badge">Principal</span> }
                     @if (endereco.possuiCofreHomologado) {
                       <span class="ed-badge ed-badge-forest"
                         >Cofre declarado</span
                       >
                     }
+                    <div class="acoes">
+                      <a [routerLink]="['/minha-conta/enderecos', endereco.id]"
+                        class="ed-btn ed-btn-outline ed-btn-sm">Editar</a>
+                      @if (!endereco.principal) {
+                        <button
+                          type="button"
+                          class="ed-btn ed-btn-outline ed-btn-sm"
+                          [disabled]="salvando()"
+                          (click)="tornarEnderecoPrincipal(endereco)"
+                        >
+                          Tornar principal
+                        </button>
+                      }
+                      @if (enderecos().length > 1) {
+                        @if (excluirEnderecoId() === endereco.id) {
+                          <button type="button" class="ed-btn ed-btn-danger ed-btn-sm" [disabled]="salvando()" (click)="excluirEndereco(endereco.id)">Confirmar remoção</button>
+                          <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" [disabled]="salvando()" (click)="excluirEnderecoId.set(null)">Cancelar</button>
+                        } @else {
+                          <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" [disabled]="salvando()" (click)="excluirEnderecoId.set(endereco.id)">Remover endereço</button>
+                        }
+                      }
+                    </div>
                   </article>
                 } @empty {
                   @if (semResultado("enderecos")) {
                     <p>Nenhum endereço de guarda registrado.</p>
                   }
                 }
+                @if (!carregando().has("enderecos")) {
+                  <app-admin-pagination label="Páginas de endereços" [page]="paginasEnderecos.pagina()"
+                    [size]="paginasEnderecos.tamanho()" [totalPages]="paginasEnderecos.total()"
+                    [totalElements]="enderecos().length" [disabled]="salvando()"
+                    (pageChange)="paginasEnderecos.mudarPagina($event)"
+                    (sizeChange)="paginasEnderecos.mudarTamanho($event)" />
+                }
+                } @else {
+                  <div class="acoes"><a [routerLink]="listaEnderecos" class="ed-btn ed-btn-outline">Voltar</a></div>
+                  @if (codigoEndereco() === "novo" || editandoEnderecoId()) {
                 <form
                   class="ed-card-stone grade"
                   [formGroup]="formEndereco"
                   (ngSubmit)="salvarEndereco()"
                 >
-                  <h3 class="wide">Cadastrar endereço de guarda</h3>
+                  <h3 class="wide">
+                    {{
+                      editandoEnderecoId()
+                        ? "Editar endereço de guarda"
+                        : "Cadastrar endereço de guarda"
+                    }}
+                  </h3>
                   <label class="ed-field"
                     >Identificação
                     <input
@@ -289,7 +321,7 @@ type Secao = (typeof SECOES)[number]["id"];
                       inputmode="numeric"
                       autocomplete="section-guarda postal-code"
                       maxlength="9"
-                      (input)="mascararCep($event)"
+                      appMask="cep"
                       aria-describedby="cep-retorno"
                       required
                     />
@@ -371,7 +403,7 @@ type Secao = (typeof SECOES)[number]["id"];
                     >Código IBGE (opcional)
                     <input
                       class="ed-input"
-                      formControlName="codigoIbge"
+                      formControlName="codigoIbge" appMask="ibge"
                       inputmode="numeric"
                       maxlength="7"
                     />
@@ -387,26 +419,45 @@ type Secao = (typeof SECOES)[number]["id"];
                     ><input type="checkbox" formControlName="principal" />
                     Definir como endereço principal</label
                   >
-                  <button
-                    type="submit"
-                    class="ed-btn ed-btn-primary wide"
-                    [disabled]="
-                      salvando() ||
-                      consultandoCep() ||
-                      !estados().length ||
-                      !tiposEndereco().length
-                    "
-                  >
-                    Salvar endereço
-                  </button>
+                  <div class="acoes wide">
+                    <button
+                      type="submit"
+                      class="ed-btn ed-btn-primary"
+                      [disabled]="
+                        salvando() ||
+                        consultandoCep() ||
+                        !estados().length ||
+                        !tiposEndereco().length
+                      "
+                    >
+                      {{
+                        editandoEnderecoId()
+                          ? "Salvar alterações"
+                          : "Salvar endereço"
+                      }}
+                    </button>
+                  </div>
                 </form>
+                  }
+                }
               }
               @case ("favoritos") {
+                <label class="ed-field">Ordenar favoritos
+                  <select #ordemFav class="ed-input" [value]="ordemFavoritos()" [disabled]="carregando().has('favoritos')"
+                    (change)="ordemFavoritos.set(ordemFav.value); mudarPaginaFavoritos(0)">
+                    <option value="recentes">Mais recentes</option>
+                    <option value="nome">Nome (A–Z)</option>
+                    <option value="menor-preco">Menor preço</option>
+                    <option value="maior-preco">Maior preço</option>
+                  </select>
+                </label>
                 <ul class="favoritos">
                   @for (arma of favoritos(); track arma.id) {
                     <li>
                       <a [routerLink]="['/armas', arma.id]">{{ arma.nome }}</a>
                       · {{ arma.calibre.codigoNominal }}
+                      <button class="ed-btn ed-btn-outline ed-btn-sm" type="button"
+                        [disabled]="salvando() || carregando().has('favoritos')" (click)="removerFavorito(arma.id)">Remover dos favoritos</button>
                     </li>
                   } @empty {
                     @if (semResultado("favoritos")) {
@@ -414,6 +465,19 @@ type Secao = (typeof SECOES)[number]["id"];
                     }
                   }
                 </ul>
+                @if (!carregando().has("favoritos")) {
+                  <app-admin-pagination
+                    label="Páginas dos favoritos"
+                    [opcoes]="[6, 12, 24, 48]"
+                    [page]="paginaFavoritos()"
+                    [size]="tamanhoFavoritos()"
+                    [totalPages]="totalPaginasFavoritos()"
+                    [totalElements]="totalElementosFavoritos()"
+                    [disabled]="carregando().has('favoritos')"
+                    (pageChange)="mudarPaginaFavoritos($event)"
+                    (sizeChange)="tamanhoFavoritos.set($event); mudarPaginaFavoritos(0)"
+                  />
+                }
               }
             }
           </section>
@@ -504,8 +568,10 @@ type Secao = (typeof SECOES)[number]["id"];
     }
   `,
 })
-export class MinhaContaPageComponent {
+export class ContaDoTitularComponent {
   readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly cliente = inject(ClienteApiService);
   private readonly catalogo = inject(CatalogoApiService);
   private readonly pedidoApi = inject(PedidoApiService);
@@ -514,13 +580,32 @@ export class MinhaContaPageComponent {
   private cepPreenchido = false;
 
   readonly secoes = SECOES;
-  readonly secao = signal<Secao>("pedidos");
+  readonly secao = signal<Secao>(
+    this.route.snapshot.data["enderecos"] ? "enderecos"
+      : SECOES.find(({ id }) => id === this.route.snapshot.queryParamMap.get("secao"))?.id ?? "pedidos",
+  );
+  readonly codigoEndereco = signal<string | null>(null);
+  readonly paginaEndereco = () => this.codigoEndereco() !== null;
+  readonly listaEnderecos = this.route.snapshot.queryParamMap.get("origem") === "checkout"
+    ? "/checkout" : "/minha-conta/enderecos";
   readonly tituloSecao = () =>
     SECOES.find(({ id }) => id === this.secao())?.nome;
   readonly perfil = signal<ClienteResponseDTO | null>(null);
-  readonly pedidos = signal<PedidoResponseDTO[]>([]);
+  readonly paginaPedidos = signal(0);
+  readonly tamanhoPedidos = signal(10);
+  readonly totalPaginasPedidos = signal(0);
+  readonly totalElementosPedidos = signal(0);
+  readonly ordemPedidos = signal("recentes");
+  readonly pedidos = signal<PedidoHistoricoDTO[]>([]);
   readonly credenciais = signal<CredencialResponseDTO[]>([]);
   readonly enderecos = signal<EnderecoResponseDTO[]>([]);
+  readonly paginasCredenciais = paginarLocalmente(this.credenciais);
+  readonly paginasEnderecos = paginarLocalmente(this.enderecos);
+  readonly paginaFavoritos = signal(0);
+  readonly tamanhoFavoritos = signal(12);
+  readonly totalPaginasFavoritos = signal(0);
+  readonly totalElementosFavoritos = signal(0);
+  readonly ordemFavoritos = signal("recentes");
   readonly favoritos = signal<ArmaResponseDTO[]>([]);
   readonly estados = signal<EstadoResponseDTO[]>([]);
   readonly tiposEndereco = signal<EnumItemDTO[]>([]);
@@ -532,23 +617,13 @@ export class MinhaContaPageComponent {
   readonly mensagemCep = signal(
     "Ao informar o CEP, você pode conferir ou completar os dados abaixo.",
   );
+  readonly editandoEnderecoId = signal<number | null>(null);
+  readonly excluirEnderecoId = signal<number | null>(null);
   readonly remocao = signal<number | null>(null);
   readonly formatarDataBr = formatarDataBr;
   readonly formatarCpf = formatarCpf;
   readonly formatarCep = formatarCep;
 
-  readonly formPerfil = this.fb.group({
-    nomeCompleto: [
-      "",
-      [Validators.required, Validators.minLength(3), Validators.maxLength(150)],
-    ],
-    dataNascimento: ["", Validators.required],
-    rgNumero: [""],
-    rgOrgaoExpedidor: [""],
-    rgUfSigla: ["", Validators.pattern(/^[a-z]{2}$/i)],
-    nomeMae: [""],
-    ocupacaoLicita: [""],
-  });
   readonly formEndereco = this.fb.group({
     apelido: ["", Validators.required],
     destinatario: ["", Validators.required],
@@ -595,11 +670,29 @@ export class MinhaContaPageComponent {
       .subscribe((cep) => {
         if (cep.length === 8) void this.preencherCep(cep, this.consultaCep);
       });
-    if (this.auth.isAuthenticated()) void this.carregar("pedidos");
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.codigoEndereco.set(this.route.snapshot.data["novo"] ? "novo" : params.get("id"));
+      if (this.paginaEndereco() && this.enderecos().length) this.prepararEndereco();
+    });
+    if (this.auth.isAuthenticated()) void this.carregar(this.secao());
+  }
+
+  mudarPaginaFavoritos(page: number): void {
+    if (this.carregando().has("favoritos")) return;
+    this.paginaFavoritos.set(page);
+    this.favoritos.set([]);
+    void this.carregar("favoritos");
+  }
+
+  mudarPaginaPedidos(page: number): void {
+    if (this.carregando().has("pedidos")) return;
+    this.paginaPedidos.set(page);
+    this.pedidos.set([]);
+    void this.carregar("pedidos");
   }
 
   abrir(secao: Secao): void {
-    if (this.secao() === secao) return;
+    if (this.secao() === secao || this.salvando()) return;
     this.secao.set(secao);
     this.sucesso.set(null);
     void this.carregar(secao);
@@ -616,10 +709,14 @@ export class MinhaContaPageComponent {
     try {
       switch (secao) {
         case "pedidos":
-          this.pedidos.set(await this.pedidoApi.listarMeusPedidos());
+          const pagina = await this.pedidoApi.paginaMeusPedidos(this.paginaPedidos(), this.ordemPedidos(), this.tamanhoPedidos());
+          this.pedidos.set(pagina.content);
+          this.paginaPedidos.set(pagina.page ?? 0);
+          this.totalPaginasPedidos.set(pagina.totalPages);
+          this.totalElementosPedidos.set(pagina.totalElements ?? pagina.content.length);
           break;
         case "perfil":
-          this.exibirPerfil(await this.cliente.obterPerfil());
+          this.perfil.set(await this.cliente.obterPerfil());
           break;
         case "credenciais":
           this.credenciais.set(await this.cliente.listarCredenciais());
@@ -638,10 +735,23 @@ export class MinhaContaPageComponent {
                 this.tiposEndereco.set(dominios["tiposEndereco"] ?? []),
               ),
           ]);
+          this.prepararEndereco();
           break;
-        case "favoritos":
-          this.favoritos.set(await this.cliente.listarDesejos());
+        case "favoritos": {
+          if (typeof this.cliente.paginaDesejos === "function") {
+            const pg = await this.cliente.paginaDesejos(this.ordemFavoritos(), this.paginaFavoritos(), this.tamanhoFavoritos());
+            this.favoritos.set(pg.content);
+            this.paginaFavoritos.set(pg.page);
+            this.totalPaginasFavoritos.set(pg.totalPages);
+            this.totalElementosFavoritos.set(pg.totalElements ?? pg.content.length);
+          } else {
+            const lista = await this.cliente.listarDesejos();
+            this.favoritos.set(lista);
+            this.totalPaginasFavoritos.set(1);
+            this.totalElementosFavoritos.set(lista.length);
+          }
           break;
+        }
       }
     } catch (erro) {
       this.informarErro(
@@ -655,31 +765,17 @@ export class MinhaContaPageComponent {
     }
   }
 
-  async salvarPerfil(): Promise<void> {
-    const perfil = this.perfil();
-    if (!perfil || this.salvando()) return;
-    const valores = this.formPerfil.getRawValue();
-    if (this.formPerfil.invalid || valores.nomeCompleto.trim().length < 3) {
-      this.informarErro(
-        "perfil",
-        "Revise o nome, a data de nascimento e a UF informada.",
-      );
-      return;
-    }
-    await this.executar("perfil", "Dados pessoais atualizados.", async () => {
-      this.exibirPerfil(
-        await this.cliente.atualizarPerfil({
-          nomeCompleto: valores.nomeCompleto.trim(),
-          dataNascimento: valores.dataNascimento,
-          rgNumero: valores.rgNumero.trim() || null,
-          rgOrgaoExpedidor: valores.rgOrgaoExpedidor.trim() || null,
-          rgUfSigla: valores.rgUfSigla.trim().toUpperCase() || null,
-          nomeMae: valores.nomeMae.trim() || null,
-          ocupacaoLicita: valores.ocupacaoLicita.trim() || null,
-          categoriaAdquirenteId: perfil.categoriaAdquirente.id,
-          versao: perfil.versao,
-        }),
-      );
+  async salvarPerfil(contatos: ContatosClienteDTO): Promise<void> {
+    await this.executar("perfil", "Contatos atualizados.", async () => {
+      this.perfil.set(await this.cliente.atualizarContatos(contatos));
+    });
+  }
+
+  async removerFavorito(id: number): Promise<void> {
+    if (this.carregando().has("favoritos")) return;
+    await this.executar("favoritos", "Favorito removido.", async () => {
+      await this.cliente.desfavoritar(id);
+      this.favoritos.update(lista => lista.filter(item => item.id !== id));
     });
   }
 
@@ -694,18 +790,93 @@ export class MinhaContaPageComponent {
     });
   }
 
-  mascararCep(evento: Event): void {
-    const campo = evento.target as HTMLInputElement;
-    campo.value = formatarCep(campo.value);
-    this.formEndereco.controls.cep.setValue(campo.value);
+  private prepararEndereco(): void {
+    const codigo = this.codigoEndereco();
+    ++this.consultaCep;
+    this.consultandoCep.set(false);
+    this.cepPreenchido = false;
+    this.editandoEnderecoId.set(null);
+    if (codigo === null || codigo === "novo") return;
+    const endereco = /^\d+$/.test(codigo) ? this.enderecos().find(({ id }) => id === Number(codigo)) : undefined;
+    if (endereco) {
+      this.informarErro("enderecos", "");
+      this.editarEndereco(endereco);
+    } else {
+      this.informarErro("enderecos", "Endereço não encontrado.");
+    }
   }
+
+  editarEndereco(endereco: EnderecoResponseDTO): void {
+    if (this.salvando()) return;
+    this.editandoEnderecoId.set(endereco.id);
+    this.excluirEnderecoId.set(null);
+    this.mensagemCep.set("");
+    this.formEndereco.patchValue(
+      {
+        apelido: endereco.apelido,
+        destinatario: endereco.destinatario,
+        cep: formatarCep(endereco.cep),
+        logradouro: endereco.logradouro,
+        numero: endereco.numero,
+        complemento: endereco.complemento ?? "",
+        bairro: endereco.bairro,
+        uf: endereco.municipio.uf,
+        municipioNome: endereco.municipio.nome,
+        codigoIbge: endereco.municipio.codigoIbge ?? "",
+        tipoEnderecoId: endereco.tipoEndereco.id,
+        possuiCofreHomologado: endereco.possuiCofreHomologado,
+        principal: endereco.principal,
+      },
+      { emitEvent: false },
+    );
+  }
+
+  cancelarEdicaoEndereco(): void {
+    this.editandoEnderecoId.set(null);
+    this.mensagemCep.set("");
+    this.formEndereco.reset();
+  }
+
+  async tornarEnderecoPrincipal(endereco: EnderecoResponseDTO): Promise<void> {
+    if (this.salvando() || endereco.principal) return;
+    await this.executar("enderecos", "Endereço principal atualizado.", async () => {
+      await this.cliente.atualizarEndereco(endereco.id, {
+        apelido: endereco.apelido,
+        destinatario: endereco.destinatario,
+        cep: endereco.cep.replace(/\D/g, ""),
+        logradouro: endereco.logradouro,
+        numero: endereco.numero,
+        complemento: endereco.complemento ?? null,
+        bairro: endereco.bairro,
+        uf: endereco.municipio.uf,
+        municipioNome: endereco.municipio.nome,
+        codigoIbge: endereco.municipio.codigoIbge ?? null,
+        tipoEnderecoId: endereco.tipoEndereco.id,
+        possuiCofreHomologado: endereco.possuiCofreHomologado,
+        principal: true,
+      });
+      this.enderecos.set(await this.cliente.listarEnderecos());
+    });
+  }
+
+  async excluirEndereco(id: number): Promise<void> {
+    if (this.excluirEnderecoId() !== id) return;
+    await this.executar("enderecos", "Endereço removido.", async () => {
+      await this.cliente.removerEndereco(id);
+      if (this.editandoEnderecoId() === id) this.cancelarEdicaoEndereco();
+      this.excluirEnderecoId.set(null);
+      this.enderecos.update(lista => lista.filter(e => e.id !== id));
+      this.enderecos.set(await this.cliente.listarEnderecos());
+    });
+  }
+
 
   limparIbge(): void {
     this.formEndereco.controls.codigoIbge.setValue("");
   }
 
   async salvarEndereco(): Promise<void> {
-    if (this.salvando() || this.consultandoCep()) return;
+    if (this.salvando() || this.consultandoCep() || (this.codigoEndereco() !== "novo" && !this.editandoEnderecoId())) return;
     const dados = this.formEndereco.getRawValue();
     const campos = [
       dados.apelido,
@@ -728,30 +899,32 @@ export class MinhaContaPageComponent {
       );
       return;
     }
+    const idEdicao = this.editandoEnderecoId();
+    const payload = {
+      ...dados,
+      apelido: dados.apelido.trim(),
+      destinatario: dados.destinatario.trim(),
+      cep: dados.cep.replace(/\D/g, ""),
+      logradouro: dados.logradouro.trim(),
+      numero: dados.numero.trim(),
+      bairro: dados.bairro.trim(),
+      complemento: dados.complemento.trim() || null,
+      municipioNome: dados.municipioNome.trim(),
+      uf: dados.uf,
+      codigoIbge: dados.codigoIbge.trim() || null,
+    };
     await this.executar(
       "enderecos",
-      "Endereço de guarda cadastrado.",
+      idEdicao
+        ? "Endereço de guarda atualizado."
+        : "Endereço de guarda cadastrado.",
       async () => {
-        const novo = await this.cliente.criarEndereco({
-          ...dados,
-          apelido: dados.apelido.trim(),
-          destinatario: dados.destinatario.trim(),
-          cep: dados.cep.replace(/\D/g, ""),
-          logradouro: dados.logradouro.trim(),
-          numero: dados.numero.trim(),
-          bairro: dados.bairro.trim(),
-          complemento: dados.complemento.trim() || null,
-          municipioNome: dados.municipioNome.trim(),
-          uf: dados.uf,
-          codigoIbge: dados.codigoIbge.trim() || null,
+        const endereco = idEdicao
+          ? await this.cliente.atualizarEndereco(idEdicao, payload)
+          : await this.cliente.criarEndereco(payload);
+        await this.router.navigate([this.listaEnderecos], {
+          state: this.listaEnderecos === "/checkout" ? { novoEnderecoId: endereco.id } : undefined,
         });
-        this.enderecos.update((lista) => [
-          ...lista.map((item) =>
-            novo.principal ? { ...item, principal: false } : item,
-          ),
-          novo,
-        ]);
-        this.formEndereco.reset();
       },
     );
   }
@@ -789,19 +962,6 @@ export class MinhaContaPageComponent {
     }
   }
 
-  private exibirPerfil(perfil: ClienteResponseDTO): void {
-    this.perfil.set(perfil);
-    this.formPerfil.setValue({
-      nomeCompleto: perfil.nomeCompleto,
-      dataNascimento: perfil.dataNascimento,
-      rgNumero: perfil.rgNumero ?? "",
-      rgOrgaoExpedidor: perfil.rgOrgaoExpedidor ?? "",
-      rgUfSigla: perfil.rgUfSigla ?? "",
-      nomeMae: perfil.nomeMae ?? "",
-      ocupacaoLicita: perfil.ocupacaoLicita ?? "",
-    });
-  }
-
   private informarErro(secao: Secao, mensagem: string): void {
     this.erros.update((erros) => ({ ...erros, [secao]: mensagem }));
   }
@@ -824,4 +984,16 @@ export class MinhaContaPageComponent {
       this.salvando.set(false);
     }
   }
+}
+
+@Component({
+  selector: 'app-minha-conta-page',
+  imports: [ContaDoTitularComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `@for (usuario of auth.usuario() ? [auth.usuario()!] : []; track usuario.usuarioId) {
+    <app-conta-do-titular />
+  }`,
+})
+export class MinhaContaPageComponent {
+  protected readonly auth = inject(AuthService);
 }

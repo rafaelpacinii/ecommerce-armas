@@ -6,7 +6,7 @@ import {
   IniciarPagamentoStripeDTO,
   PagamentoConfigResponseDTO,
   PagamentoResponseDTO,
-  PedidoResponseDTO,
+  PedidoResponseDTO, PedidoHistoricoDTO, PageResponse,
   RevisaoCheckoutDTO,
   RevisaoCheckoutResponseDTO,
   SubmeterDocumentoConformidadeDTO,
@@ -55,6 +55,11 @@ export class PedidoApiService {
     return firstValueFrom(
       this.http.post<PedidoResponseDTO>(this.config.buildApiUrl('/pedidos'), dto),
     );
+  }
+
+  paginaMeusPedidos(page: number, ordenar: string, size = 20): Promise<PageResponse<PedidoHistoricoDTO>> {
+    return firstValueFrom(this.http.get<PageResponse<PedidoHistoricoDTO>>(this.config.buildApiUrl('/pedidos/me/pagina'),
+      {params: {page, ordenar, size}}));
   }
 
   listarMeusPedidos(): Promise<PedidoResponseDTO[]> {

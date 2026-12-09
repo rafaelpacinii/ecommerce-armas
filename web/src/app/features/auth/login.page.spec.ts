@@ -7,6 +7,7 @@ import { LoginPageComponent } from './login.page';
 describe('Login em duas etapas', () => {
   async function criarPagina(convite: boolean) {
     const auth = {
+      disponibilidadeEmail: vi.fn().mockResolvedValue({ email: false, acesso: false }),
       etapa: vi.fn().mockResolvedValue({ convite }),
       login: vi.fn().mockRejectedValue(new Error('unauthorized')),
     };

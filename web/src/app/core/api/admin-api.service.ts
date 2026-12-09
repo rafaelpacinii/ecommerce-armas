@@ -11,7 +11,7 @@ import {
   CalibreResponseDTO,
   CategoriaArmaDTO,
   CategoriaArmaResponseDTO,
-  ClienteResponseDTO,
+  PaginaMidiaDTO, ClienteResponseDTO, ClienteResumoDTO, ContatosClienteDTO, PageResponse,
   CredencialResponseDTO,
   CupomDTO,
   CupomResponseDTO,
@@ -67,6 +67,24 @@ export interface ConfirmarEntregaTitularAdminPayload {
 export class AdminApiService {
   private readonly http = inject(HttpClient);
   private readonly config = inject(RuntimeConfigService);
+
+  atualizarAtivo(colecao: string, id: number, ativo: boolean, versao: number): Promise<void> {
+    return firstValueFrom(this.http.patch<void>(
+      this.config.buildApiUrl(`/admin/${colecao}/${id}/ativo`),
+      { ativo, versao },
+    ));
+  }
+
+  originalImagem(produto: number, imagem: number): Promise<Blob> {
+    return firstValueFrom(this.http.get(
+      this.config.buildApiUrl(`/admin/armas/${produto}/imagens/${imagem}/original`),
+      { responseType: 'blob' },
+    ));
+  }
+
+  urlArquivoPublico(destino: string, nome: string): string {
+    return this.config.buildApiUrl(`/arquivos/${destino}/${encodeURIComponent(nome)}`);
+  }
 
   obterDashboardResumo(): Promise<AdminDashboardResumoResponseDTO> {
     return firstValueFrom(
@@ -375,6 +393,66 @@ export class AdminApiService {
   }
   inativarCupom(id: number): Promise<void> {
     return firstValueFrom(this.http.delete<void>(this.config.buildApiUrl(`/admin/cupons/${id}`)));
+  }
+
+  midiaOrfa(destino: string, cursor: string | null, size = 20): Promise<PaginaMidiaDTO> {
+    let params = new HttpParams().set('size', size);
+    if (cursor) params = params.set('cursor', cursor);
+    return firstValueFrom(this.http.get<PaginaMidiaDTO>(this.config.buildApiUrl(`/admin/midia/orfas/${destino}`), {params}));
+  }
+
+  excluirMidia(destino: string, nome: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(this.config.buildApiUrl(`/admin/midia/orfas/${destino}/${encodeURIComponent(nome)}`)));
+  }
+
+  pesquisarClientes(busca: string, ordenar: string, page: number, size = 20): Promise<PageResponse<ClienteResumoDTO>> {
+    return firstValueFrom(this.http.get<PageResponse<ClienteResumoDTO>>(this.config.buildApiUrl('/admin/clientes/pagina'),
+      { params: { busca, ordenar, page, size } }));
+  }
+
+  paginaPedidos(busca: string, statusId: number | null, ordenar: string, page: number, size = 20): Promise<PageResponse<PedidoResponseDTO>> {
+    let params = new HttpParams().set('busca', busca).set('ordenar', ordenar).set('page', page).set('size', size);
+    if (statusId !== null) params = params.set('statusId', statusId);
+    return firstValueFrom(this.http.get<PageResponse<PedidoResponseDTO>>(this.config.buildApiUrl('/admin/pedidos/pagina'), { params }));
+  }
+
+  paginaArmas(busca: string, ativo: boolean | null, ordenar: string, page: number, size = 20): Promise<PageResponse<ArmaResponseDTO>> {
+    let params = new HttpParams().set('busca', busca).set('ordenar', ordenar).set('page', page).set('size', size);
+    if (ativo !== null) params = params.set('ativo', ativo);
+    return firstValueFrom(this.http.get<PageResponse<ArmaResponseDTO>>(this.config.buildApiUrl('/admin/armas/pagina'), { params }));
+  }
+
+  paginaExemplares(armaId: number | null, busca: string, statusId: number | null, ordenar: string, page: number, size = 20): Promise<PageResponse<ExemplarArmaResponseDTO>> {
+    let params = new HttpParams().set('busca', busca).set('ordenar', ordenar).set('page', page).set('size', size);
+    if (armaId !== null) params = params.set('armaId', armaId);
+    if (statusId !== null) params = params.set('statusId', statusId);
+    return firstValueFrom(this.http.get<PageResponse<ExemplarArmaResponseDTO>>(this.config.buildApiUrl('/admin/exemplares/pagina'), { params }));
+  }
+
+  paginaTransportadoras(busca: string, ativo: boolean | null, ordenar: string, page: number, size = 20): Promise<PageResponse<TransportadoraPceResponseDTO>> {
+    let params = new HttpParams().set('busca', busca).set('ordenar', ordenar).set('page', page).set('size', size);
+    if (ativo !== null) params = params.set('ativo', ativo);
+    return firstValueFrom(this.http.get<PageResponse<TransportadoraPceResponseDTO>>(this.config.buildApiUrl('/admin/transportadoras-pce/pagina'), { params }));
+  }
+
+  paginaUnidades(busca: string, ativo: boolean | null, ordenar: string, page: number, size = 20): Promise<PageResponse<UnidadeRetiradaResponseDTO>> {
+    let params = new HttpParams().set('busca', busca).set('ordenar', ordenar).set('page', page).set('size', size);
+    if (ativo !== null) params = params.set('ativo', ativo);
+    return firstValueFrom(this.http.get<PageResponse<UnidadeRetiradaResponseDTO>>(this.config.buildApiUrl('/admin/unidades-retirada/pagina'), { params }));
+  }
+
+  paginaCupons(busca: string, ativo: boolean | null, ordenar: string, page: number, size = 20): Promise<PageResponse<CupomResponseDTO>> {
+    let params = new HttpParams().set('busca', busca).set('ordenar', ordenar).set('page', page).set('size', size);
+    if (ativo !== null) params = params.set('ativo', ativo);
+    return firstValueFrom(this.http.get<PageResponse<CupomResponseDTO>>(this.config.buildApiUrl('/admin/cupons/pagina'), { params }));
+  }
+
+  detalheCliente(id: number): Promise<ClienteResponseDTO> {
+    return firstValueFrom(this.http.get<ClienteResponseDTO>(this.config.buildApiUrl(`/admin/clientes/${id}`)));
+  }
+
+  atualizarContatos(id: number, dto: ContatosClienteDTO): Promise<ClienteResponseDTO> {
+    return firstValueFrom(this.http.put<ClienteResponseDTO>(this.config.buildApiUrl(`/admin/clientes/${id}/contatos`), dto));
   }
 
   listarClientes(): Promise<ClienteResponseDTO[]> {

@@ -26,6 +26,11 @@ public class ClientePortalResource {
         return Response.ok(service.atualizarMeuPerfil(dto)).build();
     }
 
+    @PUT @Path("/clientes/me/contatos")
+    public Response atualizarContatos(@NotNull @Valid ContatosClienteDTO dto) {
+        return Response.ok(service.atualizarMeusContatos(dto)).build();
+    }
+
     @GET @Path("/clientes/me/credenciais")
     public Response listarCredenciais() {
         return Response.ok(service.listarMinhasCredenciais()).build();
@@ -65,6 +70,14 @@ public class ClientePortalResource {
 
     @GET @Path("/desejos")
     public Response listarDesejos() { return Response.ok(service.listarDesejos()).build(); }
+
+    @GET @Path("/desejos/pagina")
+    public Response paginaDesejos(
+            @QueryParam("ordenar") @DefaultValue("recentes") String ordenar,
+            @QueryParam("page") @DefaultValue("0") int page,
+            @QueryParam("size") @DefaultValue("12") int size) {
+        return Response.ok(service.paginaDesejos(ordenar, page, size)).build();
+    }
 
     @PUT @Path("/desejos/{armaId}")
     public Response favoritar(@PathParam("armaId") Long armaId) {

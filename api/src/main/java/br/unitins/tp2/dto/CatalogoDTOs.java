@@ -3,7 +3,9 @@ package br.unitins.tp2.dto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -11,7 +13,8 @@ import jakarta.validation.constraints.PositiveOrZero;
 public final class CatalogoDTOs {
     private CatalogoDTOs() {}
 
-    public record PaisDTO(@NotBlank String nome, @NotBlank String siglaIso, String codigoBacen) {}
+    public record PaisDTO(@NotBlank String nome, @NotBlank @Pattern(regexp = "[A-Za-z]{2}") String siglaIso,
+            @Pattern(regexp = "[0-9]+") String codigoBacen) {}
     public record PaisResponseDTO(Long id, String nome, String siglaIso, String codigoBacen) {}
 
     public record MarcaDTO(
@@ -23,7 +26,7 @@ public final class CatalogoDTOs {
             String logomarcaUrl,
             String descricao,
             String siteOficial,
-            String emailSuporte,
+            @Email String emailSuporte,
             String telefoneSuporte,
             Integer anoFundacao,
             @NotNull @Positive Integer garantiaPadraoMeses,
@@ -39,7 +42,7 @@ public final class CatalogoDTOs {
             Boolean ativo, Long versao) {}
 
     public record CategoriaArmaDTO(
-            @NotBlank String nome, @NotBlank String slug, String descricao,
+            @NotBlank String nome, String slug, String descricao,
             @NotNull Integer porteArmaId, @NotNull Integer ordemExibicao,
             @NotNull Boolean ativo, Long versao) {}
 

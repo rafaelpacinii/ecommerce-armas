@@ -28,7 +28,11 @@ public class ValidadorFormatoSinarmSigma implements ValidadorDocumentoLegal {
         if (cpf == null) {
             throw new ValidationException("cpf", "O CPF é obrigatório.");
         }
-        String digitos = cpf.replaceAll("\\D", "");
+        String valor = cpf.strip();
+        if (!valor.matches("[0-9]{11}|[0-9]{3}\\.[0-9]{3}\\.[0-9]{3}-[0-9]{2}")) {
+            throw new ValidationException("cpf", "Use 11 dígitos ou o formato 000.000.000-00.");
+        }
+        String digitos = valor.replaceAll("[^0-9]", "");
         if (digitos.length() != 11 || digitos.chars().distinct().count() == 1) {
             throw new ValidationException("cpf", "Formato de CPF inválido (deve conter 11 dígitos válidos).");
         }
@@ -54,7 +58,11 @@ public class ValidadorFormatoSinarmSigma implements ValidadorDocumentoLegal {
         if (cnpj == null) {
             throw new ValidationException("cnpj", "O CNPJ é obrigatório.");
         }
-        String d = cnpj.replaceAll("\\D", "");
+        String valor = cnpj.strip();
+        if (!valor.matches("[0-9]{14}|[0-9]{2}\\.[0-9]{3}\\.[0-9]{3}/[0-9]{4}-[0-9]{2}")) {
+            throw new ValidationException("cnpj", "Use 14 dígitos ou o formato 00.000.000/0000-00.");
+        }
+        String d = valor.replaceAll("[^0-9]", "");
         if (d.length() != 14 || d.chars().distinct().count() == 1) {
             throw new ValidationException("cnpj", "Formato de CNPJ inválido (14 dígitos exigidos).");
         }
@@ -81,7 +89,11 @@ public class ValidadorFormatoSinarmSigma implements ValidadorDocumentoLegal {
         if (cep == null) {
             throw new ValidationException("cep", "O CEP é obrigatório.");
         }
-        String d = cep.replaceAll("\\D", "");
+        String valor = cep.strip();
+        if (!valor.matches("[0-9]{5}-?[0-9]{3}")) {
+            throw new ValidationException("cep", "Use 8 dígitos ou o formato 00000-000.");
+        }
+        String d = valor.replaceAll("[^0-9]", "");
         if (d.length() != 8 || d.equals("00000000")) {
             throw new ValidationException("cep", "Formato de CEP inválido (8 dígitos numéricos).");
         }
@@ -93,7 +105,11 @@ public class ValidadorFormatoSinarmSigma implements ValidadorDocumentoLegal {
         if (chave == null) {
             throw new ValidationException("chaveAcessoNfe", "A chave de acesso da NF-e é obrigatória.");
         }
-        String d = chave.replaceAll("\\D", "");
+        String valor = chave.strip();
+        if (!valor.matches("[0-9]{44}")) {
+            throw new ValidationException("chaveAcessoNfe", "A chave NF-e deve possuir exatamente 44 dígitos numéricos.");
+        }
+        String d = valor.replaceAll("[^0-9]", "");
         if (d.length() != 44) {
             throw new ValidationException("chaveAcessoNfe", "A chave NF-e deve possuir exatamente 44 dígitos numéricos.");
         }

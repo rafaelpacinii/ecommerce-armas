@@ -1,3 +1,9 @@
+import { idDeSlugAdmin, slugAdmin, usarUrlListaAdmin } from "../../../shared/admin/admin-list-url";
+import { AdminActiveToggleComponent } from "../../../shared/admin/admin-active-toggle.component";
+import { AdminEditLinkComponent } from "../../../shared/admin/admin-edit-link.component";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { AdminPaginationComponent } from "../../../shared/admin/admin-pagination.component";
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -20,9 +26,10 @@ import {
   MaterialResponseDTO,
   SistemaMiraResponseDTO,
 } from "../../../models/api.models";
+import { AdminPageHeaderComponent } from "../../../shared/admin/admin-page-header.component";
 
 const ABAS = [
-  { id: "calibres", titulo: "Calibres", novo: null },
+  { id: "calibres", titulo: "Calibres", novo: "Novo calibre" },
   { id: "materiais", titulo: "Materiais", novo: "Novo material" },
   { id: "acabamentos", titulo: "Acabamentos", novo: "Novo acabamento" },
   { id: "miras", titulo: "Sistemas de mira", novo: "Novo sistema de mira" },
@@ -31,21 +38,28 @@ type Aba = (typeof ABAS)[number]["id"];
 
 @Component({
   selector: "app-admin-calibres-engenharia-page",
-  imports: [ReactiveFormsModule],
+  imports: [AdminActiveToggleComponent, AdminEditLinkComponent, RouterLink, AdminPaginationComponent, ReactiveFormsModule, AdminPageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1>Calibres e engenharia</h1>
+    <app-admin-page-header
+      eyebrow="Catálogo Bélico 3NF · Engenharia"
+      title="Calibres e engenharia"
+      subtitle="Gerencie calibres, materiais, acabamentos e sistemas de mira."
+    />
+    @if (rotaEdicao()) {
+      @if (carregando()) { <p role="status">Carregando registro…</p> }
+      @if (erro()) {
+        <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+        @if (falhaCarga()) {
+          <button type="button" class="ed-btn ed-btn-outline" (click)="carregar()">Tentar novamente</button>
+        }
+        <a class="ed-btn ed-btn-outline" [routerLink]="['/admin', aba()]" queryParamsHandling="preserve">Voltar à lista</a>
+      }
+    } @else {
     <nav class="abas" aria-label="Cadastros técnicos">
       @for (item of abas; track item.id) {
-        <button
-          class="ed-btn ed-btn-outline"
-          type="button"
-          [attr.aria-current]="aba() === item.id ? 'true' : null"
-          [disabled]="salvando()"
-          (click)="abrir(item.id)"
-        >
-          {{ item.titulo }}
-        </button>
+        <a class="ed-btn ed-btn-outline" [attr.aria-current]="aba() === item.id ? 'true' : null"
+          [routerLink]="['/admin', item.id]">{{ item.titulo }}</a>
       }
     </nav>
     <section class="ed-card" [attr.aria-label]="abaAtual().titulo">
@@ -64,18 +78,8 @@ type Aba = (typeof ABAS)[number]["id"];
           </button>
         }
       }
-      @if (mensagem()) {
-        <p class="ed-alert ed-alert-success" role="status">{{ mensagem() }}</p>
-      }
       @if (abaAtual().novo; as rotulo) {
-        <button
-          class="ed-btn ed-btn-primary novo"
-          type="button"
-          [disabled]="carregando() || salvando() || falhaCarga()"
-          (click)="editar(null)"
-        >
-          {{ rotulo }}
-        </button>
+        <a class="ed-btn ed-btn-primary novo" [routerLink]="['/admin', aba(), 'novo']">{{ rotulo }}</a>
       }
       @if (linhas().length) {
         <div class="ed-table-wrap">
@@ -84,67 +88,23 @@ type Aba = (typeof ABAS)[number]["id"];
               <tr>
                 <th scope="col">Registro</th>
                 <th scope="col">Referência técnica</th>
-                <th scope="col">Situação</th>
+                <th scope="col">Ativo?</th>
                 <th scope="col">Ações</th>
               </tr>
             </thead>
             <tbody>
-              @for (linha of linhas(); track linha.id) {
+              @for (linha of linhasPaginadas(); track linha.id) {
                 <tr>
                   <th scope="row">{{ linha.nome }}</th>
                   <td>{{ linha.info }}</td>
                   <td>
-                    <span
-                      class="ed-badge"
-                      [class.ed-badge-success]="linha.ativo"
-                      [class.ed-badge-warning]="!linha.ativo"
-                      >{{ linha.ativo ? "Ativo" : "Inativo" }}</span
-                    >
+                    <app-admin-active-toggle [colecao]="aba() === 'miras' ? 'sistemas-mira' : aba()" [id]="linha.id" [nome]="linha.nome"
+                      [ativo]="linha.ativo" [versao]="linha.versao" [desabilitado]="carregando()"
+                      (atualizado)="carregar()" />
                   </td>
                   <td>
-                    <div class="acoes">
-                      @if (aba() !== "calibres") {
-                        <button
-                          class="ed-btn ed-btn-outline ed-btn-sm"
-                          type="button"
-                          [disabled]="
-                            salvando() || carregando() || falhaCarga()
-                          "
-                          (click)="editar(linha.id)"
-                        >
-                          Editar
-                        </button>
-                      }
-                      @if (linha.ativo) {
-                        @if (confirmacao() === linha.id) {
-                          <button
-                            class="ed-btn ed-btn-danger ed-btn-sm"
-                            type="button"
-                            [disabled]="salvando()"
-                            (click)="inativar(linha.id)"
-                          >
-                            Confirmar inativação
-                          </button>
-                          <button
-                            class="ed-btn ed-btn-outline ed-btn-sm"
-                            type="button"
-                            [disabled]="salvando()"
-                            (click)="confirmacao.set(null)"
-                          >
-                            Cancelar
-                          </button>
-                        } @else {
-                          <button
-                            class="ed-btn ed-btn-outline ed-btn-sm"
-                            type="button"
-                            [disabled]="salvando()"
-                            (click)="confirmacao.set(linha.id)"
-                          >
-                            Inativar
-                          </button>
-                        }
-                      }
-                    </div>
+                    <app-admin-edit-link [rota]="['/admin', aba(), slugAdmin(linha.nome, linha.id)]"
+                      [rotulo]="'Editar ' + linha.nome" />
                   </td>
                 </tr>
               }
@@ -154,7 +114,13 @@ type Aba = (typeof ABAS)[number]["id"];
       } @else if (!carregando() && !falhaCarga()) {
         <p>Nenhum registro cadastrado.</p>
       }
+      @if (!carregando()) {
+        <app-admin-pagination [page]="pagina()" [size]="tamanhoPagina()"
+          [totalPages]="totalPaginas()" [totalElements]="linhas().length"
+          (pageChange)="urlLista.paginar($event)" (sizeChange)="urlLista.limitar($event)" />
+      }
     </section>
+    }
     @if (editor(); as registro) {
       <section class="ed-card editor" aria-labelledby="engenharia-edicao">
         <div class="cabecalho">
@@ -163,14 +129,7 @@ type Aba = (typeof ABAS)[number]["id"];
               registro.id === null ? abaAtual().novo : "Editar registro técnico"
             }}
           </h2>
-          <button
-            class="ed-btn ed-btn-outline ed-btn-sm"
-            type="button"
-            [disabled]="salvando()"
-            (click)="editor.set(null)"
-          >
-            Fechar formulário
-          </button>
+          <a class="ed-btn ed-btn-outline ed-btn-sm" [routerLink]="['/admin', aba()]" queryParamsHandling="preserve">Voltar à lista</a>
         </div>
         @if (erroEditor()) {
           <p class="ed-alert ed-alert-danger" role="alert">
@@ -178,6 +137,44 @@ type Aba = (typeof ABAS)[number]["id"];
           </p>
         }
         @switch (aba()) {
+          @case ("calibres") {
+            <form class="grade" [formGroup]="calibre" (ngSubmit)="salvar()">
+              <label class="ed-field">Código nominal <input class="ed-input" formControlName="codigoNominal" required /></label>
+              <label class="ed-field">Nome comercial <input class="ed-input" formControlName="nomeComercial" required /></label>
+              <label class="ed-field">Equivalência métrica <input class="ed-input" formControlName="equivalenciaMetrica" /></label>
+              <label class="ed-field">Diâmetro nominal (mm) <input class="ed-input" type="number" step="any" formControlName="diametroNominalMm" required /></label>
+              <label class="ed-field">Comprimento do estojo (mm) <input class="ed-input" type="number" step="any" formControlName="comprimentoEstojoMm" /></label>
+              <label class="ed-field">Energia de referência (J) <input class="ed-input" type="number" min="1" formControlName="energiaReferenciaJoules" required /></label>
+              <label class="ed-field">Velocidade de referência (m/s) <input class="ed-input" type="number" formControlName="velocidadeReferenciaMs" /></label>
+              <label class="ed-field">Ignição
+                <select class="ed-select" formControlName="tipoIgnicaoId">
+                  <option [ngValue]="0">Selecione</option>
+                  @for (opcao of dominios()['tiposIgnicao'] ?? []; track opcao.id) {
+                    <option [ngValue]="opcao.id">{{ opcao.label }}</option>
+                  }
+                </select>
+              </label>
+              <label class="ed-field">Alma compatível
+                <select class="ed-select" formControlName="tipoAlmaCompativelId">
+                  <option [ngValue]="0">Selecione</option>
+                  @for (opcao of dominios()['tiposAlma'] ?? []; track opcao.id) {
+                    <option [ngValue]="opcao.id">{{ opcao.label }}</option>
+                  }
+                </select>
+              </label>
+              <label class="ed-field">Classificação
+                <select class="ed-select" formControlName="classificacaoPadraoId">
+                  <option [ngValue]="0">Selecione</option>
+                  @for (opcao of dominios()['classificacoesLegais'] ?? []; track opcao.id) {
+                    <option [ngValue]="opcao.id">{{ opcao.label }}</option>
+                  }
+                </select>
+              </label>
+              <label class="ed-field largo">Descrição <textarea class="ed-textarea" formControlName="descricao"></textarea></label>
+              <label class="largo"><input type="checkbox" formControlName="ativo" /> Ativo</label>
+              <button class="ed-btn ed-btn-primary largo" type="submit" [disabled]="salvando()">Salvar calibre</button>
+            </form>
+          }
           @case ("materiais") {
             <form class="grade" [formGroup]="material" (ngSubmit)="salvar()">
               <label class="ed-field"
@@ -361,6 +358,11 @@ type Aba = (typeof ABAS)[number]["id"];
   `,
 })
 export class AdminCalibresEngenhariaPageComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  readonly rotaEdicao = signal(false);
+  private carregado = false;
+  private codigo: string | null = null;
   private readonly api = inject(AdminApiService);
   private readonly injector = inject(Injector);
   private readonly tituloEditor =
@@ -371,23 +373,21 @@ export class AdminCalibresEngenhariaPageComponent {
   private readonly materiais = signal<MaterialResponseDTO[]>([]);
   private readonly acabamentos = signal<AcabamentoResponseDTO[]>([]);
   private readonly miras = signal<SistemaMiraResponseDTO[]>([]);
-  private readonly dominios = signal<DominiosCatalogoResponse>({});
+  protected readonly dominios = signal<DominiosCatalogoResponse>({});
   readonly categoriasMaterial = computed(
     () => this.dominios()["categoriasMaterial"] ?? [],
   );
   readonly tiposMira = computed(() => this.dominios()["tiposMira"] ?? []);
   readonly abas = ABAS;
-  readonly aba = signal<Aba>("calibres");
+  readonly aba = signal<Aba>(this.route.snapshot.data["aba"] ?? "calibres");
   readonly abaAtual = computed(() =>
     ABAS.find((item) => item.id === this.aba())!,
   );
-  readonly confirmacao = signal<number | null>(null);
   readonly carregando = signal(false);
   readonly salvando = signal(false);
   readonly falhaCarga = signal(false);
   readonly erro = signal("");
   readonly erroEditor = signal("");
-  readonly mensagem = signal("");
   readonly editor = signal<{ id: number | null; versao?: number } | null>(null);
   readonly linhas = computed(() => {
     switch (this.aba()) {
@@ -397,6 +397,7 @@ export class AdminCalibresEngenhariaPageComponent {
           nome: item.codigoNominal,
           info: `${item.nomeComercial} · ${item.energiaReferenciaJoules} J · ${item.classificacaoPadrao.label}`,
           ativo: item.ativo,
+          versao: item.versao,
         }));
       case "materiais":
         return this.materiais().map((item) => ({
@@ -404,6 +405,7 @@ export class AdminCalibresEngenhariaPageComponent {
           nome: item.nome,
           info: item.categoriaMaterial.label,
           ativo: item.ativo,
+          versao: item.versao,
         }));
       case "acabamentos":
         return this.acabamentos().map((item) => ({
@@ -411,6 +413,7 @@ export class AdminCalibresEngenhariaPageComponent {
           nome: item.nome,
           info: `${item.corPredominante} · ${item.tipoTratamento}`,
           ativo: item.ativo,
+          versao: item.versao,
         }));
       case "miras":
         return this.miras().map((item) => ({
@@ -418,8 +421,34 @@ export class AdminCalibresEngenhariaPageComponent {
           nome: item.modelo,
           info: `${item.fabricante} · ${item.tipoMira.label}`,
           ativo: item.ativo,
+          versao: item.versao,
         }));
     }
+  });
+  readonly urlLista = usarUrlListaAdmin(10);
+  readonly slugAdmin = slugAdmin;
+  readonly pagina = signal(0);
+  readonly tamanhoPagina = signal(10);
+  readonly totalPaginas = computed(() =>
+    Math.max(1, Math.ceil(this.linhas().length / this.tamanhoPagina())),
+  );
+  readonly linhasPaginadas = computed(() => {
+    const inicio = this.pagina() * this.tamanhoPagina();
+    return this.linhas().slice(inicio, inicio + this.tamanhoPagina());
+  });
+  readonly calibre = this.fb.group({
+    codigoNominal: ["", Validators.required],
+    nomeComercial: ["", Validators.required],
+    equivalenciaMetrica: "",
+    diametroNominalMm: [0, [Validators.required, Validators.min(0.001)]],
+    comprimentoEstojoMm: [null as number | null],
+    energiaReferenciaJoules: [0, [Validators.required, Validators.min(1)]],
+    velocidadeReferenciaMs: [null as number | null],
+    tipoIgnicaoId: [0, Validators.min(1)],
+    tipoAlmaCompativelId: [0, Validators.min(1)],
+    classificacaoPadraoId: [0, Validators.min(1)],
+    descricao: "",
+    ativo: true,
   });
   readonly material = this.fb.group({
     nome: ["", Validators.required],
@@ -445,22 +474,51 @@ export class AdminCalibresEngenhariaPageComponent {
   });
 
   constructor() {
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.codigo = this.route.snapshot.data["novo"] ? "novo" : params.get("slug");
+      this.rotaEdicao.set(this.codigo !== null);
+      if (this.carregado) this.prepararEdicao();
+    });
+    this.urlLista.observar((_params, pagina, tamanho) => {
+      this.pagina.set(pagina);
+      this.tamanhoPagina.set(tamanho);
+      if (this.carregado) this.limitarPagina();
+    });
     void this.carregar();
   }
 
-  abrir(aba: Aba): void {
-    if (this.salvando() || aba === this.aba()) return;
-    this.aba.set(aba);
-    this.editor.set(null);
-    this.confirmacao.set(null);
-    this.mensagem.set("");
+  private limitarPagina(): void {
+    if (this.rotaEdicao()) return;
+    const pedida = this.pagina();
+    const efetiva = Math.min(pedida, this.totalPaginas() - 1);
+    this.pagina.set(efetiva);
+    void this.urlLista.corrigir(pedida, efetiva);
   }
 
-  editar(id: number | null): void {
-    if (this.aba() === "calibres" || this.salvando() || this.carregando())
+  private prepararEdicao(): void {
+    this.editor.set(null);
+    if (this.codigo === null || this.falhaCarga()) return;
+    const id = this.codigo === "novo" ? null : idDeSlugAdmin(this.codigo);
+    if (this.codigo !== "novo" && (id === null || !this.linhas().some((linha) => linha.id === id))) {
+      this.erro.set("Registro não encontrado.");
       return;
+    }
+    this.erro.set("");
+    this.editar(id);
+  }
+
+  private editar(id: number | null): void {
+    if (this.salvando() || this.carregando()) return;
     this.erroEditor.set("");
-    this.confirmacao.set(null);
+    const calibre = this.calibres().find((item) => item.id === id);
+    this.calibre.reset(this.aba() === "calibres" && calibre ? {
+      codigoNominal: calibre.codigoNominal, nomeComercial: calibre.nomeComercial,
+      equivalenciaMetrica: calibre.equivalenciaMetrica ?? "", diametroNominalMm: calibre.diametroNominalMm,
+      comprimentoEstojoMm: calibre.comprimentoEstojoMm, energiaReferenciaJoules: calibre.energiaReferenciaJoules,
+      velocidadeReferenciaMs: calibre.velocidadeReferenciaMs, tipoIgnicaoId: calibre.tipoIgnicao.id,
+      tipoAlmaCompativelId: calibre.tipoAlmaCompativel.id, classificacaoPadraoId: calibre.classificacaoPadrao.id,
+      descricao: calibre.descricao ?? "", ativo: calibre.ativo,
+    } : {});
     const material = this.materiais().find((item) => item.id === id);
     const acabamento = this.acabamentos().find((item) => item.id === id);
     const mira = this.miras().find((item) => item.id === id);
@@ -498,12 +556,8 @@ export class AdminCalibresEngenhariaPageComponent {
           }
         : {},
     );
-    const versao =
-      this.aba() === "materiais"
-        ? material?.versao
-        : this.aba() === "acabamentos"
-          ? acabamento?.versao
-          : mira?.versao;
+    const versao = { calibres: calibre?.versao, materiais: material?.versao,
+      acabamentos: acabamento?.versao, miras: mira?.versao }[this.aba()];
     this.editor.set({ id, versao });
     afterNextRender(() => this.tituloEditor()?.nativeElement.focus(), {
       injector: this.injector,
@@ -529,6 +583,7 @@ export class AdminCalibresEngenhariaPageComponent {
       this.acabamentos.set(acabamentos);
       this.miras.set(miras);
       this.dominios.set(dominios);
+      this.carregado = true;
     } catch (erro) {
       this.falhaCarga.set(true);
       this.erro.set(
@@ -540,16 +595,30 @@ export class AdminCalibresEngenhariaPageComponent {
     } finally {
       this.carregando.set(false);
     }
+    this.limitarPagina();
+    this.prepararEdicao();
   }
 
   async salvar(): Promise<void> {
     const editor = this.editor();
-    if (!editor || this.salvando() || this.aba() === "calibres") return;
+    if (!editor || this.salvando()) return;
     this.salvando.set(true);
     this.erroEditor.set("");
-    this.mensagem.set("");
     try {
       switch (this.aba()) {
+        case "calibres": {
+          const dados = this.calibre.getRawValue();
+          if (this.calibre.invalid || !dados.codigoNominal.trim() || !dados.nomeComercial.trim()) {
+            this.erroEditor.set("Revise os campos obrigatórios do calibre.");
+            return;
+          }
+          await this.api.salvarCalibre(editor.id, {
+            ...dados, codigoNominal: dados.codigoNominal.trim(), nomeComercial: dados.nomeComercial.trim(),
+            equivalenciaMetrica: dados.equivalenciaMetrica.trim() || null, descricao: dados.descricao.trim() || null,
+            versao: editor.versao,
+          });
+          break;
+        }
         case "materiais": {
           const dados = this.material.getRawValue();
           if (
@@ -621,8 +690,7 @@ export class AdminCalibresEngenhariaPageComponent {
           break;
         }
       }
-      this.editor.set(null);
-      this.mensagem.set("Registro salvo.");
+      await this.router.navigate(["/admin", this.aba()], { queryParamsHandling: "preserve" });
     } catch (erro) {
       this.erroEditor.set(
         extrairMensagemErro(erro, "Não foi possível salvar o registro."),
@@ -632,59 +700,10 @@ export class AdminCalibresEngenhariaPageComponent {
     }
   }
 
-  async inativar(id: number): Promise<void> {
-    if (this.salvando() || this.carregando() || this.confirmacao() !== id)
-      return;
-    this.salvando.set(true);
-    this.erro.set("");
-    this.mensagem.set("");
-    let inativado = false;
-    try {
-      switch (this.aba()) {
-        case "calibres":
-          await this.api.inativarCalibre(id);
-          this.calibres.update((itens) => this.inativos(itens, id));
-          break;
-        case "materiais":
-          await this.api.inativarMaterial(id);
-          this.materiais.update((itens) => this.inativos(itens, id));
-          break;
-        case "acabamentos":
-          await this.api.inativarAcabamento(id);
-          this.acabamentos.update((itens) => this.inativos(itens, id));
-          break;
-        case "miras":
-          await this.api.inativarMira(id);
-          this.miras.update((itens) => this.inativos(itens, id));
-          break;
-      }
-      if (this.editor()?.id === id) this.editor.set(null);
-      this.confirmacao.set(null);
-      this.mensagem.set("Registro inativado.");
-      inativado = true;
-    } catch (erro) {
-      this.erro.set(
-        extrairMensagemErro(erro, "Não foi possível inativar o registro."),
-      );
-    } finally {
-      this.salvando.set(false);
-    }
-    if (inativado) await this.carregar();
-  }
-
   private inserir<T extends { id: number }>(itens: T[], registro: T): T[] {
     const indice = itens.findIndex(({ id }) => id === registro.id);
     return indice === -1
       ? [...itens, registro]
       : itens.map((item) => (item.id === registro.id ? registro : item));
-  }
-
-  private inativos<T extends { id: number; ativo: boolean }>(
-    itens: T[],
-    id: number,
-  ): T[] {
-    return itens.map((item) =>
-      item.id === id ? { ...item, ativo: false } : item,
-    );
   }
 }

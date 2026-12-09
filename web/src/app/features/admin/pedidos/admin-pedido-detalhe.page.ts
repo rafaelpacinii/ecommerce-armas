@@ -1,3 +1,7 @@
+import { idDeSlugAdmin } from "../../../shared/admin/admin-list-url";
+import { chaveNfeValida, cpfValido, FORMATO_GUIA } from "../../../core/utils/field-formats";
+import { AdminPageHeaderComponent } from "../../../shared/admin/admin-page-header.component";
+import { InputMaskDirective } from "../../../shared/directives/input-mask.directive";
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -16,12 +20,12 @@ import { ORGAO_REGULADOR, PedidoResponseDTO } from '../../../models/api.models';
 
 @Component({
   selector: 'app-admin-pedido-detalhe-page',
-  imports: [FormsModule, RouterLink],
+  imports: [AdminPageHeaderComponent, InputMaskDirective, FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mb-14">
-      <a routerLink="/admin/pedidos" class="back-link">← Voltar para Fila de Pedidos</a>
-    </div>
+    <app-admin-page-header [title]="pedido() ? 'Pedido ' + pedido()?.codigoPedido : 'Detalhes do pedido'">
+      <a routerLink="/admin/pedidos" queryParamsHandling="preserve" class="ed-btn ed-btn-outline ed-btn-sm">Voltar à fila de pedidos</a>
+    </app-admin-page-header>
 
     @if (erro()) {
       <div class="ed-alert ed-alert-danger mb-16">{{ erro() }}</div>
@@ -39,7 +43,6 @@ import { ORGAO_REGULADOR, PedidoResponseDTO } from '../../../models/api.models';
             <span class="ed-eyebrow">
               Mesa de Inspeção do Armeiro · Protocolo {{ p.conformidade?.protocoloInterno }}
             </span>
-            <h1>Pedido {{ p.codigoPedido }}</h1>
             <p class="muted">
               Titular: <strong>{{ p.clienteNome }}</strong> (CPF {{ formatarCpf(p.clienteCpf) }}) ·
               {{ p.modalidadeEntrega.label }}
@@ -134,14 +137,14 @@ import { ORGAO_REGULADOR, PedidoResponseDTO } from '../../../models/api.models';
                   <input
                     class="ed-input ed-mono"
                     name="chaveNf"
-                    [(ngModel)]="nfForm.chaveAcessoNfe"
+                    [(ngModel)]="nfForm.chaveAcessoNfe" appMask="nfe" inputmode="numeric" maxlength="44" pattern="[0-9]{44}"
                     maxlength="44"
                     required
                   />
                 </div>
                 <div class="ed-field">
                   <label>CFOP *</label>
-                  <input class="ed-input" name="cfop" [(ngModel)]="nfForm.cfop" required />
+                  <input class="ed-input" name="cfop" [(ngModel)]="nfForm.cfop" appMask="cfop" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required />
                 </div>
                 <div class="ed-field">
                   <label>Protocolo Comunicação 48h (SINARM/SIGMA) *</label>
@@ -170,7 +173,7 @@ import { ORGAO_REGULADOR, PedidoResponseDTO } from '../../../models/api.models';
                 <form class="form-grid-2 mt-12" (ngSubmit)="registrarGuiaAdmin(p.id)">
                   <div class="ed-field">
                     <label>Número da GT *</label>
-                    <input class="ed-input" name="gtNum" [(ngModel)]="gtForm.numeroGuia" required />
+                    <input class="ed-input" name="gtNum" maxlength="22" placeholder="GT-PF-AAAA-NNNNNN" [(ngModel)]="gtForm.numeroGuia" required />
                   </div>
                   <div class="ed-field">
                     <label>Código de Verificação *</label>
@@ -248,7 +251,7 @@ import { ORGAO_REGULADOR, PedidoResponseDTO } from '../../../models/api.models';
                   <input
                     class="ed-input ed-mono"
                     name="recCpf"
-                    [(ngModel)]="entregaForm.recebedorCpfVerificado"
+                    [(ngModel)]="entregaForm.recebedorCpfVerificado" appMask="cpf" inputmode="numeric" maxlength="14"
                     required
                   />
                 </div>
@@ -440,7 +443,7 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
   };
 
   protected gtForm = {
-    numeroGuia: 'GT-ARM-2026-0041',
+    numeroGuia: '',
     tipoGuiaId: 1,
     orgaoEmissorId: ORGAO_REGULADOR.SINARM_CAC_PF as number,
     codigoVerificacao: 'VERIF-PF-2026',
@@ -464,7 +467,7 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
   };
 
   async ngOnInit(): Promise<void> {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
+    const id = idDeSlugAdmin(this.route.snapshot.paramMap.get('slug'));
     if (!id) {
       this.erro.set('Pedido inválido.');
       this.carregando.set(false);
@@ -507,6 +510,10 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
   }
 
   protected async faturarEAlocar(pedidoId: number): Promise<void> {
+    if (!(chaveNfeValida(this.nfForm.chaveAcessoNfe) && /^[0-9]{4}$/.test(this.nfForm.cfop))) {
+      this.erro.set("Confira a chave da NF-e e o CFOP.");
+      return;
+    }
     await this.executar(async () => {
       const atualizado = await this.adminApi.faturarEAlocar(pedidoId, this.nfForm);
       this.pedido.set(atualizado);
@@ -515,6 +522,10 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
   }
 
   protected async registrarGuiaAdmin(pedidoId: number): Promise<void> {
+    if (!FORMATO_GUIA.test(this.gtForm.numeroGuia.trim())) {
+      this.erro.set("Confira o número da guia.");
+      return;
+    }
     await this.executar(async () => {
       const atualizado = await this.adminApi.registrarGuiaAdmin(pedidoId, this.gtForm);
       this.pedido.set(atualizado);
@@ -536,6 +547,10 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
   }
 
   protected async confirmarEntrega(pedidoId: number): Promise<void> {
+    if (!(cpfValido(this.entregaForm.recebedorCpfVerificado))) {
+      this.erro.set("Confira o CPF do titular.");
+      return;
+    }
     await this.executar(async () => {
       const atualizado = await this.adminApi.confirmarEntrega(pedidoId, this.entregaForm);
       this.pedido.set(atualizado);

@@ -12,11 +12,13 @@ import br.unitins.tp2.exception.ValidationException;
 import br.unitins.tp2.model.*;
 import br.unitins.tp2.repository.AdministradorRepository;
 import br.unitins.tp2.repository.ClienteRepository;
+import br.unitins.tp2.repository.DesafioEmailRepository;
 import br.unitins.tp2.repository.PessoaRepository;
 import br.unitins.tp2.repository.UsuarioRepository;
 import br.unitins.tp2.validation.ValidadorDocumentoLegal;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 
@@ -30,6 +32,7 @@ public class AuthService {
 
     @Inject ConviteAdministradorService convites;
     @Inject UsuarioRepository usuarioRepository;
+    @Inject DesafioEmailRepository desafiosEmail;
     @Inject PessoaRepository pessoaRepository;
     @Inject ClienteRepository clienteRepository;
     @Inject AdministradorRepository administradorRepository;
@@ -42,8 +45,14 @@ public class AuthService {
         String emailNorm = normalizarEmail(dto.email());
         KeycloakIdentityService.TokenSet tokens = keycloakService.autenticar(emailNorm, dto.senha());
 
-        Usuario usuario = buscarUsuarioPorSubject(tokens.subject(), tokens.email());
+        Usuario usuario = buscarUsuarioPorSubject(tokens.subject());
         validarContaAtiva(usuario);
+        if (!Boolean.TRUE.equals(usuario.getEmailVerificado())
+                && "00000000-0000-4000-8000-000000000003".equals(tokens.subject())
+                && tokens.email() != null && !usuario.getEmailLogin().equalsIgnoreCase(tokens.email())) {
+            usuario.setEmailLogin(normalizarEmail(tokens.email()));
+            usuario.setEmailVerificado(false);
+        }
         usuario.setUltimoLoginEm(Instant.now());
 
         return montarResultadoSessao(usuario, tokens);
@@ -76,7 +85,12 @@ public class AuthService {
                     "Idade mínima legal não atingida (25 anos para civis/CACs ou 18 anos para agentes de segurança/militares).");
         }
 
-        if (dto.ddd() != null && !dto.ddd().isBlank() && dto.telefone() != null && !dto.telefone().isBlank()) {
+        boolean temDdd = dto.ddd() != null && !dto.ddd().isBlank();
+        boolean temTelefone = dto.telefone() != null && !dto.telefone().isBlank();
+        if (temDdd != temTelefone) {
+            throw new ValidationException("telefone", "Informe o DDD e o número juntos.");
+        }
+        if (temTelefone) {
             TelefonePessoa tel = new TelefonePessoa();
             tel.setPessoa(cliente);
             tel.setDdd(dto.ddd().replaceAll("\\D", ""));
@@ -115,7 +129,7 @@ public class AuthService {
     @Transactional
     public ResultadoSessao renovarSessao(String refreshToken) {
         KeycloakIdentityService.TokenSet tokens = keycloakService.renovar(refreshToken);
-        Usuario usuario = buscarUsuarioPorSubject(tokens.subject(), tokens.email());
+        Usuario usuario = buscarUsuarioPorSubject(tokens.subject());
         validarContaAtiva(usuario);
         return montarResultadoSessao(usuario, tokens);
     }
@@ -129,7 +143,7 @@ public class AuthService {
         if (jwt == null || jwt.getSubject() == null || jwt.getSubject().isBlank()) {
             throw new AutenticacaoException(401, "Não autenticado", "Token OIDC ausente ou inválido.");
         }
-        Usuario u = buscarUsuarioPorSubject(jwt.getSubject().strip(), null);
+        Usuario u = buscarUsuarioPorSubject(jwt.getSubject().strip());
         validarContaAtiva(u);
         return u;
     }
@@ -157,25 +171,47 @@ public class AuthService {
         if (dto.senhaAtual().equals(dto.novaSenha())) {
             throw new ValidationException("novaSenha", "A nova senha deve ser diferente da senha atual.");
         }
-        Usuario u = obterUsuarioAutenticado();
+        Usuario u = bloquearUsuario(obterUsuarioAutenticado().getId());
+        validarContaAtiva(u);
         if (u.getIdentidadeSubject() == null || u.getIdentidadeSubject().isBlank()) {
             throw new AutenticacaoException(401, "Conta não vinculada", "Conta sem identificador OIDC.");
         }
         keycloakService.alterarSenhaUsuario(
                 u.getIdentidadeSubject(), u.getEmailLogin(), dto.senhaAtual(), dto.novaSenha());
         u.setTrocaSenhaObrigatoria(false);
+        desafiosEmail.update("usadoEm = ?1 where usuarioId = ?2 and usadoEm is null", Instant.now(), u.getId());
     }
 
-    private Usuario buscarUsuarioPorSubject(String sub, String email) {
-        Usuario usuario = usuarioRepository.findBySubject(sub).orElseThrow(() ->
-                new AutenticacaoException(403, "Cadastro local ausente", "Identidade sem vínculo ativo."));
-        if ("00000000-0000-4000-8000-000000000003".equals(sub) && email != null) {
-            usuario.setEmailLogin(normalizarEmail(email));
+    @Transactional
+    public UsuarioLogadoResponseDTO atualizarNomeAdministrador(AtualizarNomeDTO dto) {
+        Administrador administrador = obterAdministradorAutenticado();
+        Usuario usuario = obterUsuarioAutenticado();
+        String nome = dto.nomeCompleto().strip();
+        if (nome.length() < 3 || nome.codePoints().anyMatch(Character::isISOControl)) {
+            throw new ValidationException("nomeCompleto", "Informe um nome válido com pelo menos 3 caracteres.");
         }
+        administrador.setNomeCompleto(nome);
+        return mapearUsuarioLogado(usuario);
+    }
+
+    Usuario bloquearUsuario(Long id) {
+        Usuario usuario = usuarioRepository.findById(id);
+        if (usuario != null) usuarioRepository.getEntityManager().refresh(usuario, LockModeType.PESSIMISTIC_WRITE);
         return usuario;
     }
 
-    private void validarContaAtiva(Usuario u) {
+    ResultadoSessao entrarPorEmail(Usuario usuario, String email) {
+        KeycloakIdentityService.TokenSet tokens = keycloakService.autenticarPorEmail(usuario.getIdentidadeSubject(), email);
+        usuario.setUltimoLoginEm(Instant.now());
+        return montarResultadoSessao(usuario, tokens);
+    }
+
+    private Usuario buscarUsuarioPorSubject(String sub) {
+        return usuarioRepository.findBySubject(sub).orElseThrow(() ->
+                new AutenticacaoException(403, "Cadastro local ausente", "Identidade sem vínculo ativo."));
+    }
+
+    void validarContaAtiva(Usuario u) {
         if (u.getStatusConta() != StatusContaUsuario.ATIVA
                 || !Boolean.TRUE.equals(u.getPessoa().getAtivo())) {
             throw new AutenticacaoException(403, "Conta bloqueada ou inativa",
@@ -206,10 +242,11 @@ public class AuthService {
                 Boolean.TRUE.equals(u.getTrocaSenhaObrigatoria()),
                 u.getPerfis().stream().map(PerfilUsuario::name).sorted().toList(),
                 catDto,
-                adm != null ? adm.getMatriculaInterna() : null);
+                adm != null ? adm.getMatriculaInterna() : null,
+                Boolean.TRUE.equals(u.getEmailVerificado()));
     }
 
-    private String normalizarEmail(String email) {
+    static String normalizarEmail(String email) {
         if (email == null || email.isBlank()) {
             throw new ValidationException("email", "O e-mail é obrigatório.");
         }

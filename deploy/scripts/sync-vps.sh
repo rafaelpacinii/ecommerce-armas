@@ -16,8 +16,10 @@ docker info >/dev/null 2>&1 || {
   exit 1
 }
 
-sh "$ROOT_DIR/deploy/scripts/setup-vps.sh"
-docker compose config -q
+if ! docker compose config -q >/dev/null 2>&1 || [ -z "$(docker compose ps -a -q keycloak)" ]; then
+  sh "$ROOT_DIR/deploy/scripts/setup-vps.sh"
+  docker compose config -q
+fi
 
 detect_services() {
   CHANGED=$(git status --porcelain --untracked-files=all 2>/dev/null | awk '{print $2}')
@@ -70,8 +72,20 @@ if ! docker compose ps --status running --services 2>/dev/null | grep -qx "web";
 fi
 
 echo "[sync-vps] Rebuilding and updating container(s): $SERVICES (PostgreSQL & uploads volumes preserved) ..."
-# shellcheck disable=SC2086
-docker compose up -d --build --wait $SERVICES
+RUNNING_SERVICES=$(docker compose ps --status running --services)
+ALREADY_RUNNING=true
+for dependency in postgres keycloak minio; do
+  if ! printf '%s\n' "$RUNNING_SERVICES" | grep -qx "$dependency"; then
+    ALREADY_RUNNING=false
+  fi
+done
+if [ "$ALREADY_RUNNING" = true ]; then
+  # shellcheck disable=SC2086
+  docker compose up -d --build --wait --no-deps $SERVICES
+else
+  # shellcheck disable=SC2086
+  docker compose up -d --build --wait $SERVICES
+fi
 
 PUBLISHED_PORT=$(docker compose port web 80 2>/dev/null | head -n 1 | awk -F: '{print $NF}' || true)
 HTTP_PORT_VAL=${PUBLISHED_PORT:-80}

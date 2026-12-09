@@ -62,3 +62,19 @@ pagamentos.simulacao.habilitada=${PAYMENT_SIMULATOR_ENABLED:false}
 %test.pagamentos.simulacao.habilitada=true
 pedidos.prazo-pagamento-minutos=30
 pedidos.expiracao.intervalo=60s
+
+# SMTP relay, kept disabled by default.
+auth.email.enabled=${SMTP_ENABLED:false}
+auth.email.login.enabled=${AUTH_EMAIL_LOGIN_ENABLED:false}
+auth.email.public.url=${AUTH_EMAIL_PUBLIC_URL:http://localhost:4200}
+auth.email.secret=${AUTH_EMAIL_SECRET:}
+quarkus.mailer.host=${SMTP_HOST:localhost}
+quarkus.mailer.port=${SMTP_PORT:587}
+quarkus.mailer.username=${SMTP_USERNAME:}
+quarkus.mailer.password=${SMTP_PASSWORD:}
+quarkus.mailer.from=${SMTP_FROM:}
+quarkus.mailer.tls=${SMTP_TLS:false}
+quarkus.mailer.start-tls=${SMTP_START_TLS:REQUIRED}
+quarkus.mailer.auth-methods=${SMTP_AUTH_METHODS:DIGEST-MD5 CRAM-SHA256 CRAM-SHA1 CRAM-MD5 PLAIN LOGIN}
+quarkus.mailer.mock=false
+%test.quarkus.mailer.mock=true

@@ -20,7 +20,8 @@ export const authBearerInterceptor: HttpInterceptorFn = (req, next) => {
     req.url.endsWith('/auth/login') || req.url.endsWith('/auth/convites/ativar') || req.url.endsWith('/auth/etapa') ||
     req.url.endsWith('/auth/cadastro') ||
     req.url.endsWith('/auth/refresh') ||
-    req.url.endsWith('/auth/logout');
+    req.url.endsWith('/auth/logout') ||
+    (req.url.includes('/auth/email/') && !req.url.endsWith('/auth/email/confirmacao/solicitar'));
 
   const token = auth.obterAccessToken();
   const apiReq =

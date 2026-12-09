@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { isActive, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
@@ -17,57 +17,89 @@ import { AuthService } from '../../core/auth/auth.service';
         </div>
 
         <nav class="sidebar-nav" aria-label="Navegação administrativa">
-          <span class="nav-group-label">Operação &amp; Compliance</span>
           <a
             routerLink="/admin"
-            [routerLinkActiveOptions]="{ exact: true }"
+            [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }"
             routerLinkActive="nav-active"
+            ariaCurrentWhenActive="page"
             class="side-link"
           >
-            <span class="material-icons">dashboard</span>
-            Visão Geral
-          </a>
-          <a routerLink="/admin/pedidos" routerLinkActive="nav-active" class="side-link">
-            <span class="material-icons">fact_check</span>
-            Pedidos &amp; Dossiês
-          </a>
-          <a routerLink="/admin/clientes" routerLinkActive="nav-active" class="side-link">
-            <span class="material-icons">badge</span>
-            Clientes &amp; Credenciais
+            <span class="material-icons" aria-hidden="true">dashboard</span>
+            Visão geral
           </a>
 
-          <span class="nav-group-label">Catálogo Bélico 3NF</span>
-          <a routerLink="/admin/armas" routerLinkActive="nav-active" class="side-link">
-            <span class="material-icons">inventory_2</span>
-            Armas do Catálogo
-          </a>
-          <a routerLink="/admin/exemplares" routerLinkActive="nav-active" class="side-link">
-            <span class="material-icons">qr_code_2</span>
-            Cofre (Nº de Série)
-          </a>
-          <a routerLink="/admin/marcas" routerLinkActive="nav-active" class="side-link">
-            <span class="material-icons">factory</span>
-            Marcas &amp; Categorias
-          </a>
-          <a routerLink="/admin/calibres" routerLinkActive="nav-active" class="side-link">
-            <span class="material-icons">tune</span>
-            Calibres &amp; Engenharia
-          </a>
+          <div class="nav-group" role="group" aria-labelledby="admin-nav-operacao">
+            <h2 class="nav-group-label" id="admin-nav-operacao">Operação</h2>
+            <a routerLink="/admin/pedidos" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
+              <span class="material-icons" aria-hidden="true">fact_check</span>
+              Pedidos e dossiês
+            </a>
+            <a routerLink="/admin/clientes" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
+              <span class="material-icons" aria-hidden="true">badge</span>
+              Clientes e credenciais
+            </a>
+          </div>
 
-          <span class="nav-group-label">Logística &amp; Comercial</span>
-          <a routerLink="/admin/logistica" routerLinkActive="nav-active" class="side-link">
-            <span class="material-icons">local_shipping</span>
-            Transportadoras &amp; TECA
-          </a>
-          <a routerLink="/admin/cupons" routerLinkActive="nav-active" class="side-link">
-            <span class="material-icons">confirmation_number</span>
-            Cupons Institucionais
-          </a>
+          <div class="nav-group" role="group" aria-labelledby="admin-nav-catalogo">
+            <h2 class="nav-group-label" id="admin-nav-catalogo">Catálogo e estoque</h2>
+            <a routerLink="/admin/armas" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
+              <span class="material-icons" aria-hidden="true">inventory_2</span>
+              Armas do catálogo
+            </a>
+            <a routerLink="/admin/exemplares" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
+              <span class="material-icons" aria-hidden="true">qr_code_2</span>
+              Cofre de exemplares
+            </a>
+            <a routerLink="/admin/marcas" [class.nav-active]="referenciasAtivas()"
+              [attr.aria-current]="referenciasAtivas() ? 'true' : null" class="side-link">
+              <span class="material-icons" aria-hidden="true">factory</span>
+              Marcas, categorias e países
+            </a>
+            <a routerLink="/admin/calibres" [class.nav-active]="engenhariaAtiva()"
+              [attr.aria-current]="engenhariaAtiva() ? 'true' : null" class="side-link">
+              <span class="material-icons" aria-hidden="true">tune</span>
+              Calibres e engenharia
+            </a>
+          </div>
+
+          <div class="nav-group" role="group" aria-labelledby="admin-nav-logistica">
+            <h2 class="nav-group-label" id="admin-nav-logistica">Logística</h2>
+            <a routerLink="/admin/logistica" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
+              <span class="material-icons" aria-hidden="true">local_shipping</span>
+              Transportadoras e retiradas
+            </a>
+          </div>
+
+          <div class="nav-group" role="group" aria-labelledby="admin-nav-comercial">
+            <h2 class="nav-group-label" id="admin-nav-comercial">Comercial</h2>
+            <a routerLink="/admin/cupons" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
+              <span class="material-icons" aria-hidden="true">confirmation_number</span>
+              Cupons
+            </a>
+          </div>
+
+          <div class="nav-group nav-settings" role="group" aria-labelledby="admin-nav-configuracoes">
+            <h2 class="nav-group-label" id="admin-nav-configuracoes">Configurações</h2>
+            <a routerLink="/admin/perfil" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
+              <span class="material-icons" aria-hidden="true">manage_accounts</span>
+              Perfil
+            </a>
+            @if (auth.usuario()?.perfis?.includes('ADMINISTRADOR')) {
+              <a routerLink="/admin/equipe" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
+                <span class="material-icons" aria-hidden="true">admin_panel_settings</span>
+                Equipe e convites
+              </a>
+              <a routerLink="/admin/midia" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
+                <span class="material-icons" aria-hidden="true">perm_media</span>
+                Imagens sem vínculo
+              </a>
+            }
+          </div>
         </nav>
 
         <div class="sidebar-footer">
           <a routerLink="/" class="side-link">
-            <span class="material-icons">storefront</span>
+            <span class="material-icons" aria-hidden="true">storefront</span>
             Voltar para a Loja
           </a>
         </div>
@@ -80,10 +112,14 @@ import { AuthService } from '../../core/auth/auth.service';
           </div>
           <div class="topbar-right">
             <div class="user-chip">
-              <span class="material-icons">verified_user</span>
+              <span class="material-icons" aria-hidden="true">verified_user</span>
               <div>
                 <strong>{{ auth.usuario()?.nomeCompleto }}</strong>
-                <small>{{ auth.usuario()?.matriculaAdmin ?? 'Armeiro / Admin' }}</small>
+                <div class="account-links">
+                  <small>{{ auth.usuario()?.matriculaAdmin ?? 'Armeiro / Admin' }}</small>
+                  <a routerLink="/admin/alterar-senha" routerLinkActive="account-active"
+                    ariaCurrentWhenActive="page" class="account-link">Alterar senha</a>
+                </div>
               </div>
             </div>
             <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" (click)="sair()">
@@ -102,7 +138,7 @@ import { AuthService } from '../../core/auth/auth.service';
     .admin-layout {
       min-height: 100vh;
       display: grid;
-      grid-template-columns: 260px 1fr;
+      grid-template-columns: 260px minmax(0, 1fr);
       background: var(--bg-stone);
     }
     .admin-sidebar {
@@ -132,17 +168,26 @@ import { AuthService } from '../../core/auth/auth.service';
     .sidebar-nav {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      margin-top: 16px;
+      gap: 0.65rem;
+      margin: 0.85rem 0;
       flex: 1;
     }
+    .nav-group {
+      display: grid;
+      gap: 2px;
+    }
+    .nav-settings {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 0.65rem;
+    }
     .nav-group-label {
-      font-size: 10.5px;
+      margin: 0;
+      font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: #82968b;
-      padding: 14px 10px 6px;
+      padding: 0.35rem 0.75rem 0.2rem;
     }
     .side-link {
       display: flex;
@@ -210,18 +255,53 @@ import { AuthService } from '../../core/auth/auth.service';
       color: var(--ink-muted);
       font-size: 11.5px;
     }
+    .account-links {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.2rem 0.65rem;
+      margin-top: 0.1rem;
+    }
+    .account-link {
+      color: var(--brand-forest);
+      font-size: 12px;
+      text-decoration: underline;
+      text-underline-offset: 0.15em;
+    }
+    .account-active {
+      font-weight: 700;
+    }
     .admin-content {
-      padding: 28px;
-      max-width: 1360px;
+      min-width: 0;
+      padding: clamp(1rem, 3vw, 1.75rem);
       width: 100%;
     }
     @media (max-width: 960px) {
       .admin-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
       .admin-sidebar {
         position: static;
         height: auto;
+      }
+    }
+    @media (max-width: 600px) {
+      .admin-topbar {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+      }
+      .topbar-right {
+        width: 100%;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      .user-chip {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .topbar-left .ed-badge {
+        white-space: normal;
       }
     }
   `,
@@ -229,6 +309,13 @@ import { AuthService } from '../../core/auth/auth.service';
 export class AdminShellComponent {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  protected readonly referenciasAtivas = this.ativarGrupo('marcas', 'categorias', 'paises');
+  protected readonly engenhariaAtiva = this.ativarGrupo('calibres', 'materiais', 'acabamentos', 'miras');
+
+  private ativarGrupo(...caminhos: string[]) {
+    const rotas = caminhos.map((caminho) => isActive(`/admin/${caminho}`, this.router));
+    return computed(() => rotas.some((ativa) => ativa()));
+  }
 
   protected async sair(): Promise<void> {
     await this.auth.logout();

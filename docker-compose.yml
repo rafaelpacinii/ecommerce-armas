@@ -117,7 +117,21 @@ services:
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-ecommerce-armas-backend}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Run sh deploy/scripts/setup-vps.sh first}
       AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_EMAIL_ENABLED: ${SMTP_ENABLED:-false}
+      AUTH_EMAIL_LOGIN_ENABLED: ${AUTH_EMAIL_LOGIN_ENABLED:-false}
+      AUTH_EMAIL_PUBLIC_URL: ${AUTH_EMAIL_PUBLIC_URL:-${PUBLIC_ORIGIN:-http://localhost}}
+      AUTH_EMAIL_SECRET: ${AUTH_EMAIL_SECRET:-}
+      QUARKUS_MAILER_HOST: ${SMTP_HOST:-localhost}
+      QUARKUS_MAILER_PORT: ${SMTP_PORT:-587}
+      QUARKUS_MAILER_USERNAME: ${SMTP_USERNAME:-}
+      QUARKUS_MAILER_PASSWORD: ${SMTP_PASSWORD:-}
+      QUARKUS_MAILER_FROM: ${SMTP_FROM:-}
+      QUARKUS_MAILER_TLS: ${SMTP_TLS:-false}
+      QUARKUS_MAILER_START_TLS: ${SMTP_START_TLS:-REQUIRED}
+      QUARKUS_MAILER_AUTH_METHODS: "${SMTP_AUTH_METHODS:-DIGEST-MD5 CRAM-SHA256 CRAM-SHA1 CRAM-MD5 PLAIN LOGIN}"
+      QUARKUS_MAILER_MOCK: "false"
       SWAGGER_UI_ENABLED: ${SWAGGER_UI_ENABLED:-true}
+      CATALOGO_IMAGENS_DIRETORIO: /opt/catalogo-imagens
       UPLOADS_DIR: ${UPLOADS_DIR:-/var/lib/ecommerce-armas/uploads}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
@@ -129,6 +143,7 @@ services:
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-armas_minio_admin}
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?Run sh deploy/scripts/setup-vps.sh first}
     volumes:
+      - ./web/public/images/armas:/opt/catalogo-imagens:ro
       - uploads_data:/var/lib/ecommerce-armas/uploads
     expose:
       - "8080"

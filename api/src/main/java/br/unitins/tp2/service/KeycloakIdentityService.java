@@ -57,6 +57,8 @@ public class KeycloakIdentityService {
     @Inject
     ObjectMapper mapper;
 
+    @Inject AssercaoAcessoEmail assercaoEmail;
+
     private HttpClient http;
 
     @PostConstruct
@@ -140,6 +142,10 @@ public class KeycloakIdentityService {
     }
 
     String criarUsuario(String nomeCompleto, String email, String senha, String perfil) {
+        return criarUsuario(nomeCompleto, email, senha, perfil, false);
+    }
+
+    String criarUsuario(String nomeCompleto, String email, String senha, String perfil, boolean emailVerificado) {
         String adminToken = obterTokenAdministrativo();
         String[] nomes = separarNome(nomeCompleto);
 
@@ -149,7 +155,7 @@ public class KeycloakIdentityService {
         payload.put("firstName", nomes[0]);
         payload.put("lastName", nomes[1]);
         payload.put("enabled", true);
-        payload.put("emailVerified", false);
+        payload.put("emailVerified", emailVerificado);
         payload.put("requiredActions", List.of());
         payload.put("credentials", List.of(Map.of(
                 "type", "password",
@@ -185,17 +191,61 @@ public class KeycloakIdentityService {
     }
 
     public void alterarSenhaUsuario(String keycloakUserId, String email, String senhaAtual, String novaSenha) {
-        // Verify current password directly with Keycloak OAuth2 token endpoint
-        autenticar(email, senhaAtual);
+        validarSenhaAtual(keycloakUserId, email, senhaAtual);
+        redefinirSenha(obterTokenAdministrativo(), urlUsuario(keycloakUserId), novaSenha);
+    }
 
+    void validarSenhaAtual(String subject, String email, String senhaAtual) {
+        TokenSet verificacao;
+        try {
+            verificacao = autenticar(email, senhaAtual);
+        } catch (AutenticacaoException e) {
+            if (e.getStatus() != 401) throw e;
+            throw new ValidationException("senhaAtual", "A senha atual informada está incorreta.");
+        }
+        encerrarSessao(verificacao.refreshToken());
+        if (!subject.equals(verificacao.subject())) {
+            throw new ValidationException("senhaAtual", "A senha atual informada está incorreta.");
+        }
+    }
+
+    void recuperarSenha(String subject, String email, String novaSenha) {
         String adminToken = obterTokenAdministrativo();
+        String url = urlUsuario(subject);
+        JsonNode usuario = usuarioRemoto(url, adminToken);
+        if (!email.equalsIgnoreCase(usuario.path("email").asText()) || !usuario.path("enabled").asBoolean()) {
+            throw new ValidationException("token", "O vínculo do e-mail mudou. Solicite um novo link.");
+        }
+        revogarSessoes(url, adminToken);
+        redefinirSenha(adminToken, url, novaSenha);
+    }
+
+    void confirmarEmail(String subject, String atual, String novo) {
+        String adminToken = obterTokenAdministrativo();
+        String url = urlUsuario(subject);
+        JsonNode usuario = usuarioRemoto(url, adminToken);
+        String emailRemoto = usuario.path("email").asText();
+        if ((!atual.equalsIgnoreCase(emailRemoto) && !novo.equalsIgnoreCase(emailRemoto))
+                || !usuario.path("enabled").asBoolean()) {
+            throw new ValidationException("token", "O vínculo do e-mail mudou. Solicite um novo link.");
+        }
+        if (!atual.equals(novo)) revogarSessoes(url, adminToken);
+        HttpResponse<String> resp = enviarJson("PUT", url, adminToken,
+                Map.of("username", novo, "email", novo, "emailVerified", true));
+        if (resp.statusCode() == 409) {
+            throw new ConflitoNegocioException("Já existe uma conta cadastrada com este e-mail.");
+        }
+        exigirSucesso(resp, "email update");
+    }
+
+    private void redefinirSenha(String adminToken, String urlUsuario, String novaSenha) {
         Map<String, Object> cred = Map.of(
                 "type", "password",
                 "value", novaSenha,
                 "temporary", false);
         HttpResponse<String> resp = enviarJson(
                 "PUT",
-                adminBaseUrl() + "/users/" + encodePath(keycloakUserId) + "/reset-password",
+                urlUsuario + "/reset-password",
                 adminToken,
                 cred);
         if (resp.statusCode() == 400) {
@@ -203,6 +253,71 @@ public class KeycloakIdentityService {
         }
         if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
             LOG.warnf("Keycloak reset-password returned HTTP %d", resp.statusCode());
+            throw provedorIndisponivel();
+        }
+    }
+
+    TokenSet autenticarPorEmail(String subject, String email) {
+        String adminToken = obterTokenAdministrativo();
+        String url = urlUsuario(subject);
+        JsonNode usuario = usuarioRemoto(url, adminToken);
+        if (!email.equalsIgnoreCase(usuario.path("email").asText())
+                || !usuario.path("enabled").asBoolean() || !usuario.path("emailVerified").asBoolean()) {
+            throw new ValidationException("email", "O endereço precisa ser confirmado para acessar por e-mail.");
+        }
+        vincularProvedorEmail(url, adminToken, subject);
+        String endpoint = tokenEndpoint(realm);
+        HttpResponse<String> resp = enviarForm(endpoint, Map.of(
+                "grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer",
+                "client_id", clientId.strip(),
+                "client_secret", exigirClientSecret(),
+                "scope", "openid profile email",
+                "assertion", assercaoEmail.assinar(subject, endpoint)));
+        exigirSucesso(resp, "email login");
+        TokenSet tokens = extrairTokenSet(resp.body());
+        if (!subject.equals(tokens.subject())) throw provedorIndisponivel();
+        return tokens;
+    }
+
+    private void vincularProvedorEmail(String url, String adminToken, String subject) {
+        String provedor = AssercaoAcessoEmail.PROVEDOR;
+        String vinculos = url + "/federated-identity";
+        JsonNode identidades = lerJson(enviarGet(vinculos, adminToken), "federated identity lookup");
+        if (!identidades.isArray()) throw provedorIndisponivel();
+        for (JsonNode identidade : identidades) {
+            if (provedor.equals(identidade.path("identityProvider").asText())) {
+                if (!subject.equals(identidade.path("userId").asText())) throw provedorIndisponivel();
+                return;
+            }
+        }
+        exigirSucesso(enviarJson("POST", vinculos + "/" + provedor, adminToken,
+                Map.of("identityProvider", provedor, "userId", subject, "userName", subject)), "federated identity link");
+    }
+
+    private String urlUsuario(String subject) {
+        return adminBaseUrl() + "/users/" + encodePath(subject);
+    }
+
+    private JsonNode usuarioRemoto(String url, String adminToken) {
+        return lerJson(enviarGet(url, adminToken), "user lookup");
+    }
+
+    private JsonNode lerJson(HttpResponse<String> resp, String operacao) {
+        exigirSucesso(resp, operacao);
+        try {
+            return mapper.readTree(resp.body());
+        } catch (IOException e) {
+            throw provedorIndisponivel();
+        }
+    }
+
+    private void revogarSessoes(String url, String adminToken) {
+        exigirSucesso(enviarJson("POST", url + "/logout", adminToken, Map.of()), "user logout");
+    }
+
+    private void exigirSucesso(HttpResponse<String> resp, String operacao) {
+        if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+            LOG.warnf("Keycloak %s returned HTTP %d", operacao, resp.statusCode());
             throw provedorIndisponivel();
         }
     }
@@ -233,6 +348,7 @@ public class KeycloakIdentityService {
                     adminToken,
                     List.of(roleNode));
             if (mapResp.statusCode() < 200 || mapResp.statusCode() >= 300) {
+                LOG.warnf("Keycloak role assignment (%s) returned HTTP %d", roleName, mapResp.statusCode());
                 throw provedorIndisponivel();
             }
         } catch (IOException e) {
@@ -265,6 +381,7 @@ public class KeycloakIdentityService {
             if (resp.statusCode() == 200) {
                 return extrairTokenSet(resp.body()).accessToken();
             }
+            LOG.warnf("Keycloak service-account token endpoint returned HTTP %d", resp.statusCode());
         }
         throw provedorIndisponivel();
     }
