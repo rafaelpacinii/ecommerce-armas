@@ -59,6 +59,13 @@ stock when no order references it. Flyway retains both versions.
 
 Stripe hosted Checkout operates in test mode when configured. Migration V10 links each hosted session to its order. [Storefront and test checkout](adr/0007-storefront-test-checkout.md)
 
+## Numeric-order messaging
+
+New numeric orders publish a best-effort RabbitMQ event after commit. The
+payment and stock queues add audit entries to the existing timeline. V15
+records one successful claim per event and queue. Payment settlement and stock
+reservation continue through their existing flows. [RabbitMQ decision](adr/0011-rabbitmq-order-event-messaging.md)
+
 ## Account progress
 
 Enrollment continues at `/como-funciona`. Customers can leave the checklist

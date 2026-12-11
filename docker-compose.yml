@@ -98,6 +98,26 @@ services:
     networks:
       - db_private_net
 
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-armas_mq}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Run sh deploy/scripts/setup-vps.sh first}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    ports:
+      - "127.0.0.1:${RABBITMQ_MGMT_PORT:-15672}:15672"
+    networks:
+      - db_private_net
+      - rabbitmq_mgmt_net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
   api:
     build:
       context: ./api
@@ -137,6 +157,11 @@ services:
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      RABBITMQ_ENABLED: ${RABBITMQ_ENABLED:-true}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: ${RABBITMQ_USER:-armas_mq}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Run sh deploy/scripts/setup-vps.sh first}
       R2_ENABLED: ${R2_ENABLED:-true}
       R2_ENDPOINT: ${R2_ENDPOINT:-http://minio:9000}
       R2_BUCKET: ${R2_BUCKET:-ecommerce-armas-media}
@@ -157,6 +182,8 @@ services:
         condition: service_healthy
       minio-init:
         condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
     networks:
       - db_private_net
       - app_private_net
@@ -192,11 +219,14 @@ volumes:
   postgres_data:
   keycloak_pg_data:
   minio_data:
+  rabbitmq_data:
   uploads_data:
 
 networks:
   db_private_net:
     driver: bridge
     internal: true
+  rabbitmq_mgmt_net:
+    driver: bridge
   app_private_net:
     driver: bridge

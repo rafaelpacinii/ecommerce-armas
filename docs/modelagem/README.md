@@ -32,6 +32,11 @@ adds the catalog order tables. [V10](../../api/src/main/resources/db/migration/V
 links hosted test sessions, and [V11](../../api/src/main/resources/db/migration/V11__unpublish_demonstration_products.sql)
 leaves the seeded catalog unpublished.
 
+[V15](../../api/src/main/resources/db/migration/V15__mensageria_rabbitmq_eventos.sql)
+adds `EventoMensageriaProcessado`. A numeric `Pedido` can have multiple
+processed event records. Each record belongs to one order and is unique by
+`(evento_id, fila)`. The foreign key removes these records with their order.
+
 The two specification PDFs at the repository root are historical sources for
 the local validation workflow. The attached
 `docs/others/especificacao_ecommerce_armas_brasil.md` is a product brief with a

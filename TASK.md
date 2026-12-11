@@ -1,4 +1,37 @@
-# Active task — Dark Tactical Design, 14 SVG Wireframes, Media Pipeline & Parallel Frontend (2026-12-05)
+# Active task — RabbitMQ order event messaging (2026-12-11)
+
+Publish a numeric-order snapshot after checkout commits. Audit payment queueing
+and remaining stock through independent consumers while preserving hosted
+Stripe settlement, the signed webhook and the atomic stock reservation.
+
+- [x] Add V15, the idempotency mapping and the atomic per-queue claim. Flyway
+  and Hibernate validated a fresh PostgreSQL 16 database and a V14 database
+  containing a historical fixture order. The prior API also started against
+  V15 with its Flyway startup migration disabled for rollback.
+- [x] Add the producer, consumer audits and offline unit tests. The existing
+  response DTO keeps its string stage field. The mapper gives both new stages
+  Portuguese labels for the existing customer timeline.
+- [x] Add the Compose broker, routing configuration and idempotent bootstrap.
+  Validated Compose with the tracked template, generated 64-character hex
+  passwords for fresh and existing fixtures and compared repeated bootstrap
+  runs. The management UI returned HTTP 200 through loopback.
+- [x] Document deployment, recovery and the publication guarantee in ADR 0011,
+  the deployment guide and system inventory. Governance verification passed.
+- [x] Verify fanout, failed transactions, redelivery and outage behavior with a
+  disposable RabbitMQ and PostgreSQL 16 stack. A failed database commit did
+  not publish. A successful checkout reserved one unit and wrote two timeline
+  entries. Checkout retry and broker redelivery added no duplicate entries.
+  Malformed JSON reached both DLQs, and a broker outage logged an unconfirmed
+  publication while the API continued accepting orders. Orders also committed
+  with the connector disabled.
+- [x] Pass `python3 scripts/ai_checks.py verify --scope api` and Java 17 release
+  verification (34 JUnit tests), `python3 scripts/ai_checks.py verify --scope
+  governance` (8 Python tests), and `docker compose config -q` with the tracked
+  mock template. The disposable VPS sync returned HTTP 200 for health, API
+  readiness, OpenAPI and Swagger UI. The existing deployment configuration was
+  excluded from the checks.
+
+## Design work started on 2026-12-05
 
 ## Objective and scope
 

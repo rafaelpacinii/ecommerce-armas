@@ -74,12 +74,15 @@ fi
 echo "[sync-vps] Rebuilding and updating container(s): $SERVICES (PostgreSQL & uploads volumes preserved) ..."
 RUNNING_SERVICES=$(docker compose ps --status running --services)
 ALREADY_RUNNING=true
-for dependency in postgres keycloak minio; do
+for dependency in postgres keycloak minio rabbitmq; do
   if ! printf '%s\n' "$RUNNING_SERVICES" | grep -qx "$dependency"; then
     ALREADY_RUNNING=false
   fi
 done
 if [ "$ALREADY_RUNNING" = true ]; then
+  case " $SERVICES " in
+    *" api "*) docker compose up -d --wait rabbitmq ;;
+  esac
   # shellcheck disable=SC2086
   docker compose up -d --build --wait --no-deps $SERVICES
 else

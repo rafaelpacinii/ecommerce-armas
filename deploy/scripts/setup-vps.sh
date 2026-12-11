@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Idempotent bootstrap for local VPS simulation: generates .env, MinIO/Keycloak secrets and Keycloak realm import.
+# Idempotent bootstrap for local VPS simulation: generates credentials and the Keycloak realm import.
 set -eu
 umask 077
 
@@ -28,22 +28,25 @@ if [ ! -f "$ENV_FILE" ]; then
   KC_DB_PASS=$(rand_secret)
   KC_SECRET=$(rand_secret)
   KC_ADMIN_PASS=$(rand_secret)
+  MQ_PASS=$(openssl rand -hex 32)
   sed -e "s|CHANGE_ME_VIA_SETUP_VPS_SH|$DB_PASS|g" \
       -e "s|CHANGE_ME_MINIO_VIA_SETUP_VPS_SH|$MINIO_PASS|g" \
       -e "s|CHANGE_ME_KC_DB_VIA_SETUP_VPS_SH|$KC_DB_PASS|g" \
       -e "s|CHANGE_ME_KC_SECRET_VIA_SETUP_VPS_SH|$KC_SECRET|g" \
       -e "s|CHANGE_ME_KC_ADMIN_VIA_SETUP_VPS_SH|$KC_ADMIN_PASS|g" \
+      -e "s|CHANGE_ME_RABBITMQ_VIA_SETUP_VPS_SH|$MQ_PASS|g" \
       "$ENV_TEMPLATE" > "$ENV_FILE"
   chmod 600 "$ENV_FILE"
-  echo "[setup-vps] Created .env with strong random PostgreSQL, MinIO S3, and Keycloak OIDC credentials."
+  echo "[setup-vps] Created .env with strong random PostgreSQL, MinIO, Keycloak, and RabbitMQ credentials."
 else
-  # Idempotently populate MinIO and Keycloak variables on existing .env files if missing
+  # Fill missing settings while preserving provisioned credentials.
   MINIO_PASS=$(rand_secret)
   KC_DB_PASS=$(rand_secret)
   KC_SECRET=$(rand_secret)
   KC_ADMIN_PASS=$(rand_secret)
+  MQ_PASS=$(openssl rand -hex 32)
   TMP_ENV=$(mktemp)
-  awk -v mpass="$MINIO_PASS" -v kcdb="$KC_DB_PASS" -v kcsec="$KC_SECRET" -v kcadm="$KC_ADMIN_PASS" '
+  awk -v mpass="$MINIO_PASS" -v kcdb="$KC_DB_PASS" -v kcsec="$KC_SECRET" -v kcadm="$KC_ADMIN_PASS" -v mqpass="$MQ_PASS" '
     BEGIN {
       has_en=0; has_ep=0; has_bk=0; has_ak=0; has_sk=0;
       has_kdb=0; has_krl=0; has_kci=0; has_kcs=0; has_kad=0; has_kap=0; has_cks=0;
@@ -76,6 +79,14 @@ else
       has_kap=1; next
     }
     /^AUTH_COOKIE_SECURE=/ { print $0; has_cks=1; next }
+    /^RABBITMQ_ENABLED=/ { print $0; has_mqen=1; next }
+    /^RABBITMQ_USER=/ { print $0; has_mqu=1; next }
+    /^RABBITMQ_MGMT_PORT=/ { print $0; has_mqp=1; next }
+    /^RABBITMQ_PASSWORD=/ {
+      val = substr($0, index($0, "=") + 1)
+      print (val == "" || val == "CHANGE_ME_RABBITMQ_VIA_SETUP_VPS_SH") ? "RABBITMQ_PASSWORD=" mqpass : $0
+      has_mqpass=1; next
+    }
     { print }
     END {
       if (!has_en) print "R2_ENABLED=true"
@@ -90,11 +101,15 @@ else
       if (!has_kad) print "KEYCLOAK_ADMIN=admin"
       if (!has_kap) print "KEYCLOAK_ADMIN_PASSWORD=" kcadm
       if (!has_cks) print "AUTH_COOKIE_SECURE=false"
+      if (!has_mqen) print "RABBITMQ_ENABLED=true"
+      if (!has_mqu) print "RABBITMQ_USER=armas_mq"
+      if (!has_mqpass) print "RABBITMQ_PASSWORD=" mqpass
+      if (!has_mqp) print "RABBITMQ_MGMT_PORT=15672"
     }
   ' "$ENV_FILE" > "$TMP_ENV"
   mv "$TMP_ENV" "$ENV_FILE"
   chmod 600 "$ENV_FILE"
-  echo "[setup-vps] Reconciled .env with PostgreSQL, MinIO S3, and Keycloak OIDC settings."
+  echo "[setup-vps] Reconciled .env with PostgreSQL, MinIO, Keycloak, and RabbitMQ settings."
 fi
 
 python3 "$ROOT_DIR/deploy/scripts/render-realm.py" "$ROOT_DIR"
