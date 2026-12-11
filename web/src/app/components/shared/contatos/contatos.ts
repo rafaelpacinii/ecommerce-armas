@@ -13,6 +13,7 @@ import { InputMaskDirective } from '../../../directives/input-mask.directive';
 export class ContatosComponent implements OnChanges {
   readonly perfil = input.required<ClienteResponseDTO>();
   readonly ocupado = input(false);
+  readonly nivelTitulo = input<2 | 3>(3);
   readonly salvar = output<ContatosClienteDTO>();
   readonly erro = signal('');
   private readonly fb = inject(FormBuilder).nonNullable;

@@ -228,7 +228,7 @@ public class ArmazenamentoArquivoService {
                 throw new IllegalStateException("Falha ao gravar arquivo no armazenamento S3/MinIO.", e);
             }
         } else {
-            Path pasta = Path.of(uploadsDiretorio).resolve(destino).normalize();
+            Path pasta = pastaUploads(destino);
             Path destinoFinal = pasta.resolve(nomeGerado).normalize();
             if (!destinoFinal.startsWith(pasta)) {
                 throw new ValidationException("arquivo", "Caminho de armazenamento inválido.");
@@ -275,6 +275,10 @@ public class ArmazenamentoArquivoService {
         if (partes.length != 2 || !Set.of("armas", "marcas").contains(partes[0]) || !ImagemPublicaService.nomeGerenciado(partes[1]))
             throw new ResourceNotFoundException("Original indisponível.");
         return carregarArquivoLocal(partes[0], partes[1]);
+    }
+
+    Path pastaUploads(String destino) {
+        return Path.of(uploadsDiretorio).resolve(destino).normalize();
     }
 
     ListObjectsV2Response listarImagens(String destino, String cursor, int size) {
@@ -339,7 +343,7 @@ public class ArmazenamentoArquivoService {
             }
         }
 
-        Path pasta = Path.of(uploadsDiretorio).resolve(destino).normalize();
+        Path pasta = pastaUploads(destino);
         Path arquivo = pasta.resolve(nome).normalize();
         if (!arquivo.startsWith(pasta) || !Files.isRegularFile(arquivo)) {
             throw new ResourceNotFoundException("Arquivo não encontrado.");

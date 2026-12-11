@@ -4,16 +4,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 import br.unitins.tp2.exception.ConflitoNegocioException;
 import br.unitins.tp2.exception.ResourceNotFoundException;
-import br.unitins.tp2.exception.ValidationException;
 import br.unitins.tp2.repository.ImagemArmaRepository;
 import jakarta.ws.rs.ServiceUnavailableException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
@@ -22,51 +24,85 @@ import software.amazon.awssdk.services.s3.model.S3Object;
 
 class ImagemPublicaServiceTest {
     static final String NOME = "abcd0123-abcd-4321-8abc-123456789abc.png";
+    static final String OUTRO_NOME = "abcd0123-abcd-4321-8abc-123456789abd.png";
+    static final String TERCEIRO_NOME = "abcd0123-abcd-4321-8abc-123456789abe.png";
     static final String CHAVE = "marcas/" + NOME;
+    static final String OUTRA_CHAVE = "marcas/" + OUTRO_NOME;
     final Referencias referencias = new Referencias();
     final Objetos storage = new Objetos();
     final ImagemPublicaService service = new ImagemPublicaService();
+    @TempDir Path uploads;
 
-    ImagemPublicaServiceTest() {
+    @BeforeEach
+    void configurar() {
         service.storage = storage;
         service.imagens = referencias;
         service.carencia = Duration.ofHours(24);
+        storage.uploadsDiretorio = uploads.toString();
     }
 
     @Test
-    void listaSomenteObjetosPublicosGerenciadosAntigosSemReferencia() {
-        assertEquals(NOME, service.listar("marcas", null, 5).objetos().get(0).nome());
+    void percorrePaginasEExcluiSomenteImagensAntigasSemVinculo() {
         referencias.url = "https://demo.invalid/base/" + CHAVE + "?cache=1#logo";
-        var pagina = service.listar("marcas", null, 5);
-        assertTrue(pagina.objetos().isEmpty());
-        assertEquals("pagina-seguinte", pagina.proximoCursor());
-        assertThrows(ConflitoNegocioException.class, () -> service.excluir("marcas", NOME));
+        storage.paginado = true;
+
+        service.limparSemVinculo();
+
+        assertEquals(Set.of(OUTRA_CHAVE), storage.excluidos);
+        assertEquals(Set.of(OUTRA_CHAVE), referencias.reservas);
+    }
+
+    @Test
+    void confereNovamenteOvinculoEAIdadeAntesDeReservar() {
+        referencias.vincularAoBloquear = "https://demo.invalid/" + CHAVE;
+        service.limparSemVinculo();
+        assertTrue(storage.excluidos.isEmpty());
+        assertTrue(referencias.reservas.isEmpty());
+
+        referencias.vincularAoBloquear = null;
         referencias.url = null;
-        storage.data = Instant.now();
-        assertTrue(service.listar("marcas", null, 5).objetos().isEmpty());
-        assertThrows(ConflitoNegocioException.class, () -> service.excluir("marcas", NOME));
-        assertFalse(storage.excluido);
+        storage.metadados = Instant.now();
+        service.limparSemVinculo();
+        assertTrue(storage.excluidos.isEmpty());
         assertTrue(referencias.reservas.isEmpty());
     }
 
     @Test
-    void reservaAntesDaExclusaoEPreservaReservaParaRepeticaoAposFalha() {
+    void repeteUmaFalhaDeExclusaoNaProximaExecucao() {
         storage.falhar = true;
-        assertThrows(ServiceUnavailableException.class, () -> service.excluir("marcas", NOME));
+        service.limparSemVinculo();
+        assertTrue(storage.excluidos.isEmpty());
         assertEquals(Set.of(CHAVE), referencias.reservas);
         assertThrows(ConflitoNegocioException.class, () -> service.verificarVinculo("/api/arquivos/" + CHAVE));
+
         storage.falhar = false;
-        service.excluir("marcas", NOME);
-        assertTrue(storage.excluido);
+        service.limparSemVinculo();
+        assertEquals(Set.of(CHAVE), storage.excluidos);
     }
 
     @Test
-    void recusaPrefixosPrivadosNomesEstranhosEPaginacaoInvalida() {
-        assertThrows(ValidationException.class, () -> service.listar("documentos", null, 1));
-        assertThrows(ValidationException.class, () -> service.excluir("marcas", "../documentos/" + NOME));
-        assertThrows(ValidationException.class, () -> service.listar("marcas", null, 51));
+    void limpaUploadsLocaisSemSeguirLinksOuTocarDocumentos() throws Exception {
         storage.disponivel = false;
-        assertFalse(service.listar("marcas", null, 5).disponivel());
+        Path marcas = Files.createDirectory(uploads.resolve("marcas"));
+        Path documentos = Files.createDirectory(uploads.resolve("documentos"));
+        Path vinculado = Files.writeString(marcas.resolve(NOME), "linked");
+        Path antigo = Files.writeString(marcas.resolve(OUTRO_NOME), "orphan");
+        Path recente = Files.writeString(marcas.resolve(TERCEIRO_NOME), "recent");
+        Path privado = Files.writeString(documentos.resolve(OUTRO_NOME), "private");
+        Path link = Files.createSymbolicLink(Files.createDirectory(uploads.resolve("armas")).resolve(OUTRO_NOME), privado);
+        for (Path arquivo : List.of(vinculado, antigo, privado)) {
+            Files.setLastModifiedTime(arquivo, FileTime.from(Instant.EPOCH));
+        }
+        referencias.url = "/api/arquivos/" + CHAVE;
+
+        service.limparSemVinculo();
+
+        assertFalse(Files.exists(antigo));
+        assertTrue(Files.exists(vinculado));
+        assertTrue(Files.exists(recente));
+        assertTrue(Files.exists(privado));
+        assertTrue(Files.isSymbolicLink(link));
+        assertEquals(Set.of(OUTRA_CHAVE), referencias.reservas);
     }
 
     @Test
@@ -88,33 +124,47 @@ class ImagemPublicaServiceTest {
 
     static class Referencias extends ImagemArmaRepository {
         String url;
+        String vincularAoBloquear;
         final Set<String> reservas = new HashSet<>();
         @Override public Stream<String> urlsEmUso() { return Stream.ofNullable(url); }
-        @Override public void bloquearExclusao() {}
+        @Override public void bloquearExclusao() {
+            if (vincularAoBloquear != null) url = vincularAoBloquear;
+        }
         @Override public void bloquearVinculo() {}
         @Override public void reservar(String chave) { reservas.add(chave); }
         @Override public boolean reservada(String nome) { return reservas.contains("marcas/" + nome); }
     }
 
     static class Objetos extends ArmazenamentoArquivoService {
-        Instant data = Instant.EPOCH;
+        Instant metadados = Instant.EPOCH;
         boolean disponivel = true;
+        boolean paginado;
         boolean falhar;
-        boolean excluido;
+        final Set<String> excluidos = new HashSet<>();
+
         @Override public boolean usaArmazenamentoS3() { return disponivel; }
         @Override ListObjectsV2Response listarImagens(String destino, String cursor, int size) {
-            return ListObjectsV2Response.builder().nextContinuationToken("pagina-seguinte")
-                    .contents(Stream.of(CHAVE, "marcas/outro.png", "documentos/" + NOME)
-                            .map(k -> S3Object.builder().key(k).lastModified(data).size(10L).build()).toList()).build();
+            var pagina = ListObjectsV2Response.builder();
+            if (!"marcas".equals(destino)) return pagina.build();
+            if (cursor != null) {
+                return pagina.contents(S3Object.builder().key(OUTRA_CHAVE).lastModified(Instant.EPOCH).build()).build();
+            }
+            return pagina.nextContinuationToken(paginado ? "pagina-seguinte" : null)
+                    .contents(S3Object.builder().key(CHAVE).lastModified(Instant.EPOCH).build(),
+                            S3Object.builder().key("marcas/outro.png").lastModified(Instant.EPOCH).build(),
+                            S3Object.builder().key("documentos/" + NOME).lastModified(Instant.EPOCH).build(),
+                            S3Object.builder().key("marcas/" + TERCEIRO_NOME).lastModified(Instant.now()).build())
+                    .build();
         }
+
         @Override HeadObjectResponse metadadosImagem(String chave) {
-            return HeadObjectResponse.builder().lastModified(data).eTag("v1").build();
+            return HeadObjectResponse.builder().lastModified(metadados).eTag("v1").build();
         }
+
         @Override void excluirImagem(String chave, String etag) {
-            assertEquals(CHAVE, chave);
             assertEquals("v1", etag);
             if (falhar) throw new ServiceUnavailableException();
-            excluido = true;
+            excluidos.add(chave);
         }
     }
 }

@@ -1,9 +1,14 @@
 package br.unitins.tp2.service;
 
+import java.io.IOException;
 import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -11,21 +16,23 @@ import java.util.stream.Collectors;
 
 import br.unitins.tp2.exception.ConflitoNegocioException;
 import br.unitins.tp2.exception.ResourceNotFoundException;
-import br.unitins.tp2.exception.ValidationException;
 import br.unitins.tp2.repository.ImagemArmaRepository;
+import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.logging.Logger;
+
+import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 
 @ApplicationScoped
 public class ImagemPublicaService {
+    private static final Logger LOG = Logger.getLogger(ImagemPublicaService.class);
+    private static final int TAMANHO_LOTE = 100;
     private static final Pattern NOME = Pattern.compile(
             "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp)");
     private static final Set<String> DESTINOS = Set.of("armas", "marcas");
-
-    public record Objeto(String nome, Instant alteradoEm, long bytes) {}
-    public record Pagina(boolean disponivel, List<Objeto> objetos, String proximoCursor) {}
 
     @Inject ImagemArmaRepository imagens;
     @Inject ArmazenamentoArquivoService storage;
@@ -54,58 +61,107 @@ public class ImagemPublicaService {
         return storage.originalPublico(registro.getUrl());
     }
 
-    public Pagina listar(String destino, String cursor, int size) {
-        validarDestino(destino);
-        if (size < 1 || size > 50 || (cursor != null && (cursor.isBlank() || cursor.length() > 4096))) {
-            throw new ValidationException("pagina", "Tamanho ou cursor inválido.");
+    @Scheduled(every = "{storage.images.cleanup-interval:1h}", delayed = "1m",
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+    void limparSemVinculo() {
+        if (carencia.isNegative() || carencia.isZero()) {
+            throw new IllegalStateException("The public image grace period must be positive.");
         }
-        if (!storage.usaArmazenamentoS3()) return new Pagina(false, List.of(), null);
-        var pagina = storage.listarImagens(destino, cursor, size);
-        var limite = limiteCarencia();
-        var antigas = pagina.contents().stream()
-                .filter(o -> o.key().startsWith(destino + "/") && nomeGerenciado(o.key().substring(destino.length() + 1)))
-                .filter(o -> o.lastModified() != null && !o.lastModified().isAfter(limite))
-                .map(o -> new Objeto(o.key().substring(destino.length() + 1), o.lastModified(), o.size())).toList();
-        var nomes = antigas.stream().map(Objeto::nome).collect(Collectors.toSet());
-        var usados = referenciados(nomes);
-        return new Pagina(true, antigas.stream().filter(o -> !usados.contains(o.nome())).toList(), pagina.nextContinuationToken());
-    }
-
-    public void excluir(String destino, String nome) {
-        validarDestino(destino);
-        if (!nomeGerenciado(nome)) throw new ValidationException("nome", "Nome de mídia pública inválido.");
-        String chave = destino + "/" + nome;
-        var metadados = storage.metadadosImagem(chave);
-        if (metadados == null) return;
-        if (metadados.lastModified() == null || metadados.lastModified().isAfter(limiteCarencia()) || metadados.eTag() == null) {
-            throw new ConflitoNegocioException("O arquivo é recente ou sua versão não pôde ser confirmada.");
+        Instant limite = Instant.now().minus(carencia);
+        Set<String> vinculadas = referenciadas();
+        for (String destino : DESTINOS) {
+            limparLocais(destino, limite, vinculadas);
+            if (storage.usaArmazenamentoS3()) {
+                try {
+                    limparS3(destino, limite, vinculadas);
+                } catch (RuntimeException ex) {
+                    LOG.warnf("S3 image listing failed for %s. The next sweep will retry.", destino);
+                }
+            }
         }
-        reservar(chave, nome);
-        storage.excluirImagem(chave, metadados.eTag());
     }
 
-    private Instant limiteCarencia() {
-        if (carencia.isNegative() || carencia.isZero()) throw new IllegalStateException("Período de segurança inválido.");
-        return Instant.now().minus(carencia);
+    private void limparS3(String destino, Instant limite, Set<String> vinculadas) {
+        String prefixo = destino + "/";
+        String cursor = null;
+        do {
+            var pagina = storage.listarImagens(destino, cursor, TAMANHO_LOTE);
+            for (var objeto : pagina.contents()) {
+                String chave = objeto.key();
+                if (!chave.startsWith(prefixo) || objeto.lastModified() == null
+                        || objeto.lastModified().isAfter(limite)) continue;
+                String nome = chave.substring(prefixo.length());
+                if (nomeGerenciado(nome) && !vinculadas.contains(nome)) {
+                    excluirS3(chave, nome, limite);
+                }
+            }
+            String proximo = pagina.nextContinuationToken();
+            if (proximo != null && proximo.equals(cursor)) {
+                throw new IllegalStateException("S3 image listing cursor did not advance.");
+            }
+            cursor = proximo;
+        } while (cursor != null);
     }
 
-    private static void validarDestino(String destino) {
-        if (destino == null || !DESTINOS.contains(destino)) throw new ValidationException("destino", "Selecione uma pasta pública.");
+    private void excluirS3(String chave, String nome, Instant limite) {
+        try {
+            var metadados = storage.metadadosImagem(chave);
+            if (metadados != null && metadados.lastModified() != null && !metadados.lastModified().isAfter(limite)
+                    && metadados.eTag() != null && !metadados.eTag().isBlank() && reservar(chave, nome)) {
+                storage.excluirImagem(chave, metadados.eTag());
+            }
+        } catch (RuntimeException ex) {
+            LOG.warn("An S3 image could not be removed. The next sweep will retry.");
+        }
+    }
+
+    private void limparLocais(String destino, Instant limite, Set<String> vinculadas) {
+        Path pasta = storage.pastaUploads(destino);
+        if (!Files.isDirectory(pasta, NOFOLLOW_LINKS)) return;
+        try (var arquivos = Files.newDirectoryStream(pasta)) {
+            for (Path arquivo : arquivos) {
+                String nome = arquivo.getFileName().toString();
+                if (nomeGerenciado(nome) && !vinculadas.contains(nome)) {
+                    excluirLocal(arquivo, destino + "/" + nome, nome, limite);
+                }
+            }
+        } catch (IOException | java.nio.file.DirectoryIteratorException ex) {
+            LOG.warnf("Local image listing failed for %s. The next sweep will retry.", destino);
+        }
+    }
+
+    private void excluirLocal(Path arquivo, String chave, String nome, Instant limite) {
+        try {
+            var antes = Files.readAttributes(arquivo, BasicFileAttributes.class, NOFOLLOW_LINKS);
+            if (!antes.isRegularFile() || antes.lastModifiedTime().toInstant().isAfter(limite)
+                    || !reservar(chave, nome)) return;
+            var atual = Files.readAttributes(arquivo, BasicFileAttributes.class, NOFOLLOW_LINKS);
+            if (atual.isRegularFile() && Objects.equals(antes.fileKey(), atual.fileKey())
+                    && antes.size() == atual.size() && antes.lastModifiedTime().equals(atual.lastModifiedTime())) {
+                Files.deleteIfExists(arquivo);
+            }
+        } catch (NoSuchFileException ex) {
+            // A concurrent sweep already removed the file.
+        } catch (IOException | RuntimeException ex) {
+            LOG.warn("A local image could not be removed. The next sweep will retry.");
+        }
     }
 
     @Transactional
-    Set<String> referenciados(Set<String> nomes) {
-        if (nomes.isEmpty()) return Set.of();
+    Set<String> referenciadas() {
         try (var urls = imagens.urlsEmUso()) {
-            return urls.flatMap(url -> nomeEmReferencia(url).stream()).filter(nomes::contains).collect(Collectors.toSet());
+            return urls.flatMap(url -> nomeEmReferencia(url).stream()).collect(Collectors.toSet());
         }
     }
 
     @Transactional(Transactional.TxType.REQUIRES_NEW)
-    void reservar(String chave, String nome) {
+    boolean reservar(String chave, String nome) {
         imagens.bloquearExclusao();
-        if (!referenciados(Set.of(nome)).isEmpty()) throw new ConflitoNegocioException("A imagem está em uso.");
+        try (var urls = imagens.urlsEmUso()) {
+            if (urls.flatMap(url -> nomeEmReferencia(url).stream()).anyMatch(nome::equals)) return false;
+        }
         imagens.reservar(chave);
+        return true;
     }
 
     @Transactional(Transactional.TxType.MANDATORY)

@@ -84,10 +84,9 @@ The UUID-based catalog order workflow uses `pedido-catalogo.model.ts` and `Compr
 | Read or edit an individual | `GET /admin/clientes/{id}` for locally authorized staff. `PUT /admin/clientes/{id}/contatos` requires `ADMINISTRADOR` and uses the owner contact payload. An outdated version returns 409. | The edit icon opens `/admin/clientes/cliente--{reference}`. Reopen the record to refresh its version after a conflict. |
 | Browse personal history | `GET /pedidos/me/pagina?ordenar=recentes&page=0&size=20` returns order ID, code, creation time, status and item names/quantities scoped to the authenticated customer. `antigos` reverses chronological order. | Minha conta → Meus pedidos |
 | Remove saved personal data | Existing owned DELETE routes for addresses and favorites. Address deletion retains order snapshots and the last address. Credential deletion accepts only a pre-submission record. | Endereços and Favoritos under Minha conta |
-| Preview or download an original | `GET /admin/armas/{produto}/imagens/{imagem}/original` returns an attachment to staff if both IDs match the association, including inactive records. | Administração → Armas do catálogo. Brands and orphan media also provide preview and download actions. |
-| Maintain orphan media | `GET /admin/midia/orfas/{destino}?size=20&cursor=…` and `DELETE /admin/midia/orfas/{destino}/{nome}` require a local administrator with the administrator role. | Administração → Configurações → Imagens sem vínculo |
+| Preview or download an original | `GET /admin/armas/{produto}/imagens/{imagem}/original` returns an attachment to staff if both IDs match the association, including inactive records. | Administração → Armas do catálogo. Brands also provide preview and download actions. |
 
-Numbered API collections start at page zero, accept sizes 1–50, break sort ties by ID and return the nearest available page when a requested page exceeds the result set. Their previous array endpoints remain available. The media endpoint pages through one S3 prefix at a time and returns `disponivel`, `objetos` and `proximoCursor`. An empty filtered page can still have a continuation cursor.
+Numbered API collections start at page zero, accept sizes 1–50, break sort ties by ID and return the nearest available page when a requested page exceeds the result set. Their previous array endpoints remain available. The API [cleans up orphan uploads automatically](others/cloudflare-r2.md#public-originals-and-orphan-retention).
 
 The contact forms display registered identity fields for reference and send only occupation and phones. Customer enrollment uses Keycloak. Administrative contact maintenance updates contacts. The customer list offers a separate active switch to administrators. The order dossier retains its existing private upload flow. A submitted or reviewed credential cannot be removed or returned to a draft for deletion.
 
@@ -109,9 +108,16 @@ The detail shows the account guidance link when the check returns a pending
 status. A restricted model badge links to
 `/como-funciona?arma=<reference>` for classification and account status.
 
-For a customer who can open their personal area, the guide lists records from
-`GET /compras/pedidos`. Each row shows the stage returned by the API and links
-to the existing detail. Visitors and staff receive the public account guidance.
+The guide has four linkable chapters at `#conta`, `#catalogo`, `#teste` and
+`#historico`. Its index follows the active chapter while the full content
+remains in the document. Chapter links focus their destination below the
+sticky header and the layout supports reduced motion.
+
+For a customer who can open their personal area, the guide lists recent
+numeric-order records from `GET /pedidos/me/pagina`. Each row shows the status
+returned by the API and links to the existing detail. The account history
+provides access to both order modules. Visitors and staff receive the public
+account guidance.
 
 Administrative create and edit screens use `/admin/{collection}/novo` and
 `/admin/{collection}/:slug`. Categories use their registered slug.
@@ -157,7 +163,7 @@ filters, such as `ativo=sim`, `status=aguardando-pagamento`, or
 `aba=unidades`. Tab names and enum filters use readable values, and the vault
 uses the model slug. Free-text searches in customer, order and vault lists
 stay in the page state because they accept customer names, CPF or serial
-numbers. Media URLs also carry the storage continuation cursor for deep links.
+numbers.
 
 The **Ativo?** column updates eligible catalog, logistics and coupon records
 through `PATCH /admin/{collection}/{id}/ativo` with `{ ativo, versao }`.

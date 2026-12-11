@@ -65,118 +65,163 @@
       }
     </section>
   } @else {
-    <header>
-      <h1>Como funciona</h1>
-      <p>
-        Acompanhe todas as etapas da aquisição regulamentada — do cadastro e
-        escolha da arma até o envio dos documentos, faturamento e entrega ao
-        titular.
-      </p>
-    </header>
-    <app-orientacao-conta />
-
-    <section class="ed-card" aria-labelledby="jornada-titulo">
-      <div class="jornada-cabecalho">
-        <div>
-          <span class="ed-eyebrow">Processo Completo SINARM / SIGMA</span>
-          <h2 id="jornada-titulo">Todas as etapas da compra até a entrega</h2>
+    <header class="guia-hero" aria-labelledby="guia-titulo">
+      <div class="guia-intro">
+        <h1 id="guia-titulo">Como funciona</h1>
+        <p>Entenda a situação da sua conta, o que a ficha do catálogo informa e onde acompanhar um registro.</p>
+        <div class="guia-acoes">
+          <a [routerLink]="[]" fragment="conta" class="ed-btn guia-acao-principal">Ver minha situação</a>
+          <a [routerLink]="[]" fragment="historico" class="guia-atalho">Ir ao histórico <span aria-hidden="true">↓</span></a>
         </div>
-        <a routerLink="/catalogo" class="ed-btn ed-btn-primary ed-btn-sm"
-          >Explorar catálogo</a
-        >
       </div>
-      <ol class="jornada-lista">
-        @for (etapa of etapasJornada; track etapa.numero) {
-          <li class="ed-card-stone jornada-item">
-            <span class="jornada-num ed-mono">{{ etapa.numero }}</span>
-            <div>
-              <h3>{{ etapa.titulo }}</h3>
-              <p>{{ etapa.descricao }}</p>
-            </div>
-          </li>
-        }
-      </ol>
-    </section>
+      <dl class="guia-resumo">
+        <div>
+          <span class="material-icons" aria-hidden="true">person_outline</span>
+          <dt>Minha conta</dt>
+          <dd>Veja o que já foi confirmado e o que está pendente.</dd>
+        </div>
+        <div>
+          <span class="material-icons" aria-hidden="true">history</span>
+          <dt>Histórico</dt>
+          <dd>Consulte o status e abra os detalhes de um registro existente.</dd>
+        </div>
+      </dl>
+    </header>
 
-    @if (auth.usuario()) {
-      @if (!auth.isAdmin() && !auth.trocaSenhaObrigatoria()) {
-        <section class="ed-card" aria-labelledby="pedidos-andamento-titulo">
-          <div class="jornada-cabecalho">
-            <div>
-              <span class="ed-eyebrow">Acompanhamento do Titular</span>
-              <h2 id="pedidos-andamento-titulo">Meus Pedidos em Andamento</h2>
-            </div>
-            <button
-              type="button"
-              class="ed-btn ed-btn-outline ed-btn-sm"
-              [disabled]="carregandoPedidos()"
-              (click)="carregarPedidos()"
-            >
-              Atualizar pedidos
-            </button>
-          </div>
-
-          @if (erroPedidos()) {
-            <p class="ed-alert ed-alert-danger" role="alert">
-              {{ erroPedidos() }}
-            </p>
+    <div class="guia-leitura">
+      <nav #indice class="guia-indice" aria-label="Capítulos do guia">
+        <p class="indice-titulo">Neste guia</p>
+        <ol role="list">
+          @for (capitulo of capitulos; track capitulo.id; let i = $index) {
+            <li>
+              <a [routerLink]="[]" [fragment]="capitulo.id"
+                [attr.aria-current]="capituloAtual() === i ? 'location' : null">
+                <span class="indice-numero" aria-hidden="true">{{ i + 1 }}</span>
+                <span class="indice-curto">{{ capitulo.curto }}</span>
+                <span class="indice-completo">{{ capitulo.titulo }}</span>
+              </a>
+            </li>
           }
-          @if (carregandoPedidos()) {
-            <p role="status">Carregando seus pedidos…</p>
-          } @else if (pedidos().length) {
-            <div class="pedidos-lista">
-              @for (pedido of pedidos(); track pedido.id) {
-                <article class="ed-card-stone pedido-cartao">
-                  <div class="pedido-topo">
-                    <div>
-                      <strong class="ed-mono">{{ pedido.codigoPedido }}</strong>
-                      <small> · {{ formatarDataBr(pedido.criadoEm) }}</small>
-                    </div>
-                    <span [class]="badgeClasseStatusPedido(pedido.status.id)">{{
-                      pedido.status.label
-                    }}</span>
-                  </div>
-                  <p class="pedido-orientacao">
-                    {{ orientacaoPedido(pedido.status.id) }}
-                  </p>
-                  <ul class="pedido-itens">
-                    @for (item of pedido.itens; track item.id) {
-                      <li>{{ item.nomeArma }} · {{ item.quantidade }} un.</li>
-                    }
-                  </ul>
-                  <div class="pedido-acoes">
-                    <a
-                      [routerLink]="
-                        pedido.status.id === 1
-                          ? rotaPagamento(pedido.codigoPedido)
-                          : urlPedidoCliente(pedido.codigoPedido)
-                      "
-                      class="ed-btn ed-btn-primary ed-btn-sm"
-                    >
-                      {{ rotuloAcaoPedido(pedido.status.id) }}
-                    </a>
-                    @if (pedido.status.id === 1) {
-                      <a
-                        [routerLink]="urlPedidoCliente(pedido.codigoPedido)"
-                        class="ed-btn ed-btn-outline ed-btn-sm"
-                      >
-                        Ver dossiê
-                      </a>
-                    }
-                  </div>
-                </article>
+        </ol>
+        <div class="indice-progresso" aria-hidden="true">
+          <span [style.width.%]="(capituloAtual() + 1) * 100 / capitulos.length"></span>
+        </div>
+      </nav>
+
+      <div class="guia-capitulos">
+        @for (capitulo of capitulos; track capitulo.id; let i = $index) {
+          <section #secaoCapitulo class="guia-capitulo" [class.guia-capitulo-atual]="capituloAtual() === i"
+            [attr.aria-labelledby]="capitulo.id">
+            <header class="capitulo-cabecalho">
+              <span class="capitulo-icone material-icons" aria-hidden="true">{{ capitulo.icone }}</span>
+              <div>
+                <p class="capitulo-numero">Capítulo {{ i + 1 }} de {{ capitulos.length }}</p>
+                <h2 [id]="capitulo.id" tabindex="-1">{{ capitulo.titulo }}</h2>
+              </div>
+            </header>
+
+            @switch (capitulo.id) {
+              @case ('conta') {
+                <p class="capitulo-intro">Abra a lista de verificação para ver sua próxima ação. Uma conta com pendências mostra quais dados precisam de atenção.</p>
+                <app-orientacao-conta />
               }
-            </div>
-          } @else if (!erroPedidos()) {
-            <div class="pedido-vazio">
-              <p>Você ainda não iniciou nenhum pedido.</p>
-              <a routerLink="/catalogo" class="ed-btn ed-btn-primary ed-btn-sm"
-                >Escolher arma no catálogo</a
-              >
-            </div>
-          }
+              @case ('catalogo') {
+                <p class="capitulo-intro">A ficha descreve o modelo e sua classificação. A situação da conta aparece em uma consulta separada.</p>
+                <div class="guia-paineis">
+                  <article>
+                    <h3>O que a ficha informa</h3>
+                    <p>A ficha reúne dados técnicos, imagens e a classificação do modelo.</p>
+                  </article>
+                  <article>
+                    <h3>O que a situação mostra</h3>
+                    <p>Quando disponível, o resultado informa os requisitos que o sistema conseguiu verificar para sua conta e aquele modelo.</p>
+                  </article>
+                </div>
+                <a routerLink="/catalogo" class="ed-btn ed-btn-outline">Consultar fichas do catálogo</a>
+              }
+              @case ('historico') {
+                <p class="capitulo-intro">Cada registro tem seu próprio status. Abra o detalhe para conferir as datas, as pendências e as ações disponíveis.</p>
+                @if (titular()) {
+                  <section class="historico" aria-labelledby="pedidos-andamento-titulo">
+                    <div class="historico-cabecalho">
+                      <h3 id="pedidos-andamento-titulo">Pedidos recentes</h3>
+                      <button type="button" class="ed-btn ed-btn-outline ed-btn-sm"
+                        [disabled]="carregandoPedidos()" (click)="atualizarPedidos()">
+                        {{ erroPedidos() ? 'Tentar novamente' : 'Atualizar pedidos' }}
+                      </button>
+                    </div>
+                    @if (erroPedidos()) {
+                      <p class="ed-alert ed-alert-danger" role="alert">{{ erroPedidos() }}</p>
+                    }
+                    @if (carregandoPedidos()) {
+                      <p role="status">Carregando seus pedidos…</p>
+                    } @else if (pedidos().length) {
+                      <div class="pedidos-lista">
+                        @for (pedido of pedidos(); track pedido.id) {
+                          <article class="pedido-cartao">
+                            <div class="pedido-topo">
+                              <h4>{{ pedido.codigoPedido }}</h4>
+                              <span [class]="badgeClasseStatusPedido(pedido.status.id)">{{ pedido.status.label }}</span>
+                            </div>
+                            <p class="pedido-orientacao">{{ formatarDataBr(pedido.criadoEm) }} · {{ orientacaoPedido(pedido.status.id) }}</p>
+                            <ul class="pedido-itens">
+                              @for (item of pedido.itens; track item.id) {
+                                <li>{{ item.nomeArma }} · {{ item.quantidade }} un.</li>
+                              }
+                            </ul>
+                            <div class="guia-acoes">
+                              <a [routerLink]="pedido.status.id === 1 ? rotaPagamento(pedido.codigoPedido) : urlPedidoCliente(pedido.codigoPedido)"
+                                class="ed-btn ed-btn-primary ed-btn-sm">{{ rotuloAcaoPedido(pedido.status.id) }}</a>
+                              @if (pedido.status.id === 1) {
+                                <a [routerLink]="urlPedidoCliente(pedido.codigoPedido)" class="ed-btn ed-btn-outline ed-btn-sm">Ver dossiê</a>
+                              }
+                            </div>
+                          </article>
+                        }
+                      </div>
+                    } @else if (!erroPedidos()) {
+                      <p>Não encontramos pedidos recentes nesta consulta.</p>
+                    }
+                    <a routerLink="/minha-conta/meus-pedidos" class="capitulo-link">Abrir histórico completo <span aria-hidden="true">→</span></a>
+                  </section>
+                } @else if (!auth.usuario()) {
+                  <div class="historico">
+                    <p>Entre com sua conta de cliente para consultar seus registros.</p>
+                    <a routerLink="/login" [queryParams]="{ returnUrl: '/como-funciona' }" class="ed-btn ed-btn-primary">Entrar na conta</a>
+                  </div>
+                } @else if (auth.isAdmin()) {
+                  <p class="historico">O histórico pessoal está disponível para contas de cliente.</p>
+                } @else {
+                  <p class="historico">Altere sua senha provisória em <a [routerLink]="[]" fragment="conta" class="capitulo-link">Sua conta</a> para consultar o histórico.</p>
+                }
+              }
+            }
+
+            @if (capitulos[i + 1]; as proximo) {
+              <a [routerLink]="[]" [fragment]="proximo.id" class="capitulo-proximo">
+                <span>Próximo capítulo</span>
+                <strong>{{ proximo.titulo }} <span aria-hidden="true">↓</span></strong>
+              </a>
+            }
+          </section>
+        }
+
+        <section class="guia-duvidas" aria-labelledby="guia-duvidas-titulo">
+          <h2 id="guia-duvidas-titulo">Dúvidas frequentes</h2>
+          <details>
+            <summary>Por que a situação da conta é diferente do status do pedido?</summary>
+            <p>A conta indica o que já foi confirmado no cadastro. O status do pedido descreve o andamento de um registro específico.</p>
+          </details>
+          <details>
+            <summary>O que faço quando uma consulta falha?</summary>
+            <p>Use a opção de tentar novamente na própria seção. Se o problema continuar, confira se sua sessão ainda está ativa.</p>
+          </details>
+          <details>
+            <summary>Onde encontro um pedido que não aparece aqui?</summary>
+            <p>Abra <strong>Minha conta → Meus pedidos</strong> para consultar o histórico completo.</p>
+          </details>
         </section>
-      }
-    }
+      </div>
+    </div>
   }
 </div>

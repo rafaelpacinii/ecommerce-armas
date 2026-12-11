@@ -21,7 +21,7 @@ V7 introduced order-bound private uploads and administrator invitations. Keycloa
 
 ## Account and media update (8 December 2026)
 
-The customer portal edits occupation and telephone contacts with a version check, paginates the owner's history and removes saved addresses and favorites. The staff customer directory searches and paginates summary rows and loads personal data on demand. Administrators can edit contacts. Submitted credentials are retained. Staff can preview images and download originals by association in the administration area. The administrator media tool lists aged, unreferenced uploads in S3 and reserves their keys before conditional deletion. The original V2 schema provides the reservation table. [HTTP and UI contracts](FRONTEND_HANDOFF.md) · [Storage and concurrency](others/cloudflare-r2.md)
+The customer portal edits occupation and telephone contacts with a version check, paginates the owner's history and removes saved addresses and favorites. The staff customer directory searches and paginates summary rows and loads personal data on demand. Administrators can edit contacts. Submitted credentials are retained. Staff can preview images and download originals by association in the administration area. The API automatically removes aged, unreferenced public uploads from S3 and the local volume after reserving their keys. The original V2 schema provides the reservation table. [HTTP and UI contracts](FRONTEND_HANDOFF.md) · [Storage and concurrency](others/cloudflare-r2.md)
 
 
 Browser record links use category slugs, business order codes, existing
@@ -65,12 +65,12 @@ Enrollment continues at `/como-funciona`. Customers can leave the checklist
 and reopen it from technical catalog records or **Minha conta**. The checklist
 uses the authenticated account's recorded status for initial password,
 profile, date of birth and enrollment confirmation. It marks the first pending
-required step and explains the available action. After the fourth required
-step, the guide marks enrollment complete. Optional email confirmation
-remains available in **Dados pessoais**. The completed state describes the
-technical catalog as a reference and the orders as test records. The page
-lists only the logged-in customer's existing catalog test orders and shows
-the current recorded stage of each order. [Frontend contract](FRONTEND_HANDOFF.md#account-progress-and-test-orders) ·
+required step and explains the available action. The checklist also considers
+the address and applicable credentials when profile data is available.
+Optional email confirmation remains available in **Dados pessoais**. The
+guide separates account status, catalog information, test-environment terms
+and recent numeric-order records. The account history provides access to
+both order modules. [Frontend contract](FRONTEND_HANDOFF.md#account-progress-and-test-orders) ·
 [Behavioral diagrams](modelagem/README.md)
 
 The attached `docs/others/especificacao_ecommerce_armas_brasil.md` describes a

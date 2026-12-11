@@ -10,6 +10,9 @@ describe('Contact editor', () => {
       telefones: [{ ddd: '63', numero: '999999999', tipoTelefone: {id: 1}, principal: true }],
     });
     fixture.detectChanges();
+    const heading = fixture.nativeElement.querySelector('h3');
+    expect(heading.textContent).toBe('Dados de contato');
+    expect(fixture.nativeElement.querySelector('form').getAttribute('aria-labelledby')).toBe(heading.id);
     const form = fixture.componentInstance;
     const submit = vi.fn();
     form.salvar.subscribe(submit);
@@ -31,5 +34,8 @@ describe('Contact editor', () => {
     fixture.detectChanges();
     form.enviar();
     expect(submit).toHaveBeenCalledTimes(1);
+    fixture.componentRef.setInput('nivelTitulo', 2);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('h2')?.id).toBe(heading.id);
   });
 });
