@@ -6,10 +6,10 @@ This guide covers installation, administration and recovery of the local validat
 
 ## 1. Arquitetura da Stack VPS (`docker-compose.yml`)
 
-A stack opera integralmente sobre uma rede privada isolada (`internal_vps_net`), publicando **exclusivamente uma única porta HTTP no host (`${HTTP_PORT:-80}:80`)**:
+The stack exposes the web entry point on `${HTTP_PORT:-80}:80` and binds RabbitMQ management to host loopback. PostgreSQL, Keycloak, MinIO and AMQP use `db_private_net`. The reverse proxy reaches the API over `app_private_net`.
 
 1. **`web` (Nginx 1.31 Reverse Proxy + SPA Angular 22):**
-   - Único container exposto no host (`http://localhost` ou `http://localhost:${HTTP_PORT}`).
+   - Public HTTP entry point (`http://localhost` or `http://localhost:${HTTP_PORT}`).
    - Serve a SPA em `/` com `try_files $uri $uri/ /index.html`, cache longo imutável (`1y`) para bundles com hash, compressão `gzip`, headers de segurança (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`) e `client_max_body_size 10M`.
    - Encaminha `/api/*` internamente para `http://api:8080/` propagando `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` e `X-Forwarded-Prefix`.
 2. **`api` (Quarkus 3.40 Multi-Stage Non-Root Runtime):**
@@ -27,6 +27,10 @@ A stack opera integralmente sobre uma rede privada isolada (`internal_vps_net`),
    - Provedor de identidade isolado na rede interna `db_private_net` (zero chamadas diretas do Angular para o Keycloak).
    - Realm `ecommerce-armas` importado automaticamente com os papéis `ADMINISTRADOR`, `ARMEIRO_COMPLIANCE` e `CLIENTE`, client confidencial `ecommerce-armas-backend` e resource server `ecommerce-armas-api`.
    - Zero senhas ou hashes armazenados no PostgreSQL do e-commerce (`V6` remove `senha_hash`); sessão renovada e encerrada via cookie `HttpOnly` (`POST /api/auth/refresh` e `POST /api/auth/logout`).
+6. **`rabbitmq` (RabbitMQ 4 Management):**
+   - AMQP on port `5672` inside `db_private_net` and management on `127.0.0.1:${RABBITMQ_MGMT_PORT:-15672}`.
+   - A separate bridge attached only to RabbitMQ lets Docker publish the management port to host loopback. AMQP has no published port.
+   - Broker data and durable queues use `rabbitmq_data`. The API startup dependency checks `rabbitmq-diagnostics -q ping`.
 
 ---
 
@@ -84,6 +88,51 @@ sh deploy/scripts/sync-vps.sh auto   # ou: api | web | all
 ```
 
 ---
+
+### RabbitMQ order audits
+
+On upgrade, take the PostgreSQL backup below before applying Flyway V15. Run
+`sh deploy/scripts/setup-vps.sh` to provision a missing RabbitMQ password in
+the existing private configuration. Repeated runs preserve a set password.
+Then run `sh deploy/scripts/sync-vps.sh auto` to start RabbitMQ and rebuild the
+API. Keep the credentials with the protected deployment configuration.
+
+```sh
+docker compose ps rabbitmq api
+docker compose exec rabbitmq rabbitmq-diagnostics -q ping
+docker compose exec rabbitmq rabbitmqctl list_queues name durable messages_ready messages_unacknowledged
+docker compose logs --tail=100 rabbitmq api
+```
+
+Open `http://127.0.0.1:15672` locally and sign in with the configured
+`RABBITMQ_USER` and `RABBITMQ_PASSWORD`. From another machine, open an SSH
+tunnel first. Replace `operator@vps` with the SSH account and host, and adjust
+the remote port if `RABBITMQ_MGMT_PORT` is customized.
+
+```sh
+ssh -N -L 15672:127.0.0.1:15672 operator@vps
+```
+
+The Management UI shows the `pedidos` fanout exchange bound to
+`processar-pagamento` and `atualizar-estoque`. Their corresponding `.dlq`
+queues receive rejected messages through `pedidos.dlx`. Investigate a rejected
+message before replay and preserve its event ID. Replay to the original queue
+using the default exchange and that queue's name as the routing key.
+
+`RABBITMQ_ENABLED=false` disables the API channels after recreating the API.
+Compose still starts the broker as a service dependency. The API can continue
+serving orders if the connection drops after startup. Publication failures can
+leave gaps in the audit timeline. Changing the bootstrap password after the
+broker initializes requires rotating the existing RabbitMQ user as well.
+
+V15 is additive and needs no backfill. For an application rollback, retain V15
+and set `QUARKUS_FLYWAY_MIGRATE_AT_START=false` on the prior API container via a
+Compose override. Its Flyway startup validation cannot resolve V15. Hibernate
+still validates the prior entity mappings. Remove the override when rolling
+forward. A recovery from a database snapshot includes the claims and timeline
+entries present in that snapshot. The existing backup scripts exclude
+`rabbitmq_data`. Take a separate protected snapshot of the stopped broker
+volume if pending messages or dead-letter queues must survive a restore.
 
 ## 5. Backup Compactado e Restauração do Banco de Dados
 

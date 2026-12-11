@@ -15,10 +15,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import br.unitins.tp2.dto.OperacoesDTOs.*;
+import br.unitins.tp2.dto.PedidoCriadoEvent;
 import br.unitins.tp2.exception.ConflitoNegocioException;
 import br.unitins.tp2.exception.ResourceNotFoundException;
 import br.unitins.tp2.exception.ValidationException;
 import br.unitins.tp2.mapper.ResponseMappers;
+import br.unitins.tp2.messaging.PedidoEventoProducer;
 import br.unitins.tp2.model.*;
 import br.unitins.tp2.repository.*;
 import br.unitins.tp2.validation.ValidadorDocumentoLegal;
@@ -69,6 +71,8 @@ public class PedidoComplianceService {
     ArmazenamentoArquivoService armazenamentoArquivoService;
     @Inject
     ImagemPublicaService imagensPublicas;
+    @Inject
+    jakarta.enterprise.event.Event<PedidoCriadoEvent> pedidoCriadoEvent;
 
     @ConfigProperty(name = "pedidos.prazo-pagamento-minutos", defaultValue = "30")
     long prazoPagamentoMinutos;
@@ -297,6 +301,9 @@ public class PedidoComplianceService {
                 "Pedido criado", "Estoque reservado atomicamente; aguardando confirmação de pagamento.");
 
         pedidoRepository.persist(pedido);
+        if (pedidoCriadoEvent != null) {
+            pedidoCriadoEvent.fire(PedidoEventoProducer.criarEvento(pedido, agora));
+        }
         return ResponseMappers.toPedido(pedido);
     }
 

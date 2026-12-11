@@ -253,8 +253,18 @@ public final class ResponseMappers {
                 p.getEventos().stream().map(ev -> new EventoPedidoResponseDTO(
                         ev.getId(),
                         enumDto(ev.getStatus().getId(), ev.getStatus().name(), ev.getStatus().getLabel()),
-                        ev.getOcorridoEm(), ev.getEtapa(), descricaoEvento(ev.getDescricao()))).toList(),
+                        ev.getOcorridoEm(), etapaEvento(ev.getEtapa()), descricaoEvento(ev.getDescricao()))).toList(),
                 p.getVersao());
+    }
+
+    private static String etapaEvento(String etapa) {
+        if ("PAGAMENTO_FILA".equals(etapa)) {
+            return "Pagamento encaminhado";
+        }
+        if ("ESTOQUE_FILA".equals(etapa)) {
+            return "Estoque conferido";
+        }
+        return etapa;
     }
 
     private static String descricaoEvento(String descricao) {
