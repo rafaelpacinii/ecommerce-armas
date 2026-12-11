@@ -1,0 +1,18 @@
+<nav aria-label="Caminho de navegação">
+  <ol role="list">
+    @for (item of items(); track $index; let first = $first, last = $last) {
+      <li>
+        @if (!first) {
+          <span class="material-icons" aria-hidden="true">chevron_right</span>
+        }
+        @if (last) {
+          <span aria-current="page">{{ item.label }}</span>
+        } @else {
+          <a [routerLink]="item.link" [fragment]="item.fragment" [state]="item.state">
+            {{ item.label }}
+          </a>
+        }
+      </li>
+    }
+  </ol>
+</nav>

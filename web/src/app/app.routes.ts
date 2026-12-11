@@ -1,116 +1,93 @@
-import { Routes } from '@angular/router';
-import { adminGuard, administradorGuard, clienteGuard } from './core/auth/auth.guards';
-import { AdminShellComponent } from './shared/layout/admin-shell.component';
-import { PublicShellComponent } from './shared/layout/public-shell.component';
+import { inject } from '@angular/core';
+import { CanMatchFn, Routes } from '@angular/router';
+import { adminGuard, clienteGuard } from './guards/auth.guard';
+import { CartService } from './services/cart.service';
+import { CarrinhoCatalogoService } from './services/carrinho-catalogo.service';
+import { AdminShellComponent } from './layouts/admin-layout/admin-layout';
+import { adminRoutes } from './resolvers/admin.routes';
+import { customerOrderRoutes } from './resolvers/pedido.routes';
+import { rotasMinhaConta } from './resolvers/minha-conta.routes';
+import { redirecionamentosPublicos } from './resolvers/rotas-compatibilidade';
 
-const carregarMarcas = () => import('./features/admin/marcas/admin-marcas-categorias.page')
-  .then((m) => m.AdminMarcasCategoriasPageComponent);
-const carregarEngenharia = () => import('./features/admin/calibres/admin-calibres-engenharia.page')
-  .then((m) => m.AdminCalibresEngenhariaPageComponent);
+const compraCatalogo = () =>
+  import('./components/storefront/checkout/carrinho-checkout').then((m) => m.CarrinhoCheckoutPageComponent);
 
-function rotasCadastro(
-  abas: string[],
-  loadComponent: NonNullable<Routes[number]['loadComponent']>,
-): Routes {
-  return abas.flatMap((aba) => {
-    const lista = { path: aba, data: { aba }, loadComponent };
-    return [
-      lista,
-      { path: `${aba}/novo`, data: { aba, novo: true }, loadComponent },
-      { path: `${aba}/:slug`, data: { aba }, loadComponent },
-    ];
-  });
-}
+const carrinhoDoCatalogo: CanMatchFn = () => {
+  const catalogo = inject(CarrinhoCatalogoService);
+  return catalogo.totalItens() > 0;
+};
 
 export const routes: Routes = [
   {
     path: '',
-    component: PublicShellComponent,
+    loadComponent: () =>
+      import('./layouts/storefront-layout/storefront-layout').then((m) => m.PublicShellComponent),
     children: [
       {
         path: '',
         loadComponent: () =>
-          import('./features/storefront/home.page').then((m) => m.HomePageComponent),
+          import('./components/storefront/home/home').then((m) => m.HomePageComponent),
+      },
+      {
+        path: 'como-funciona',
+        loadComponent: () =>
+          import('./components/storefront/como-funciona/como-funciona').then((m) => m.ComoFuncionaPageComponent),
       },
       {
         path: 'catalogo',
         loadComponent: () =>
-          import('./features/storefront/catalogo.page').then((m) => m.CatalogoPageComponent),
+          import('./components/storefront/catalogo/catalogo').then((m) => m.CatalogoPageComponent),
       },
       {
-        path: 'armas/:id/avaliacoes/novo',
+        path: 'armas/:slug/avaliacoes/novo',
         canActivate: [clienteGuard],
         data: { novaAvaliacao: true },
         loadComponent: () =>
-          import('./features/storefront/arma-detalhe.page').then((m) => m.ArmaDetalhePageComponent),
+          import('./components/storefront/arma-detalhe/arma-detalhe').then((m) => m.ArmaDetalhePageComponent),
       },
       {
-        path: 'armas/:id',
+        path: 'armas/:slug',
         loadComponent: () =>
-          import('./features/storefront/arma-detalhe.page').then((m) => m.ArmaDetalhePageComponent),
+          import('./components/storefront/arma-detalhe/arma-detalhe').then((m) => m.ArmaDetalhePageComponent),
       },
+      { path: 'carrinho', canMatch: [carrinhoDoCatalogo], loadComponent: compraCatalogo },
       {
         path: 'carrinho',
         loadComponent: () =>
-          import('./features/storefront/carrinho.page').then((m) => m.CarrinhoPageComponent),
+          import('./components/storefront/carrinho/carrinho').then((m) => m.CarrinhoPageComponent),
       },
+      ...redirecionamentosPublicos,
       {
         path: 'login',
         loadComponent: () =>
-          import('./features/auth/login.page').then((m) => m.LoginPageComponent),
+          import('./components/auth/login').then((m) => m.LoginPageComponent),
       },
       ...['acesso-email', 'recuperar-senha', 'confirmar-email'].map((path) => ({
         path,
         data: { fluxo: path },
         loadComponent: () =>
-          import('./features/auth/acesso-email.page').then((m) => m.AcessoEmailPageComponent),
+          import('./components/auth/acesso-email').then((m) => m.AcessoEmailPageComponent),
       })),
       {
         path: 'cadastro',
         loadComponent: () =>
-          import('./features/auth/cadastro.page').then((m) => m.CadastroPageComponent),
+          import('./components/auth/cadastro').then((m) => m.CadastroPageComponent),
       },
+      { path: 'minha-conta', children: rotasMinhaConta },
       {
-        path: 'alterar-senha',
+        path: 'checkout',
+        data: { checkout: true },
+        canMatch: [carrinhoDoCatalogo],
         canActivate: [clienteGuard],
-        loadComponent: () =>
-          import('./features/auth/alterar-senha.page').then((m) => m.AlterarSenhaPageComponent),
+        loadComponent: compraCatalogo,
       },
-      {
-        path: 'minha-conta',
-        canActivate: [clienteGuard],
-        loadComponent: () =>
-          import('./features/portal/minha-conta.page').then((m) => m.MinhaContaPageComponent),
-      },
-      {
-        path: 'minha-conta/credenciais/novo',
-        canActivate: [clienteGuard],
-        loadComponent: () => import('./features/portal/credencial-form.page').then((m) => m.CredencialFormPageComponent),
-      },
-      ...['minha-conta/enderecos', 'minha-conta/enderecos/novo', 'minha-conta/enderecos/:id'].map((path) => ({
-        path,
-        data: { enderecos: true, novo: path.endsWith('/novo') },
-        canActivate: [clienteGuard],
-        loadComponent: () => import('./features/portal/minha-conta.page').then((m) => m.MinhaContaPageComponent),
-      })),
       {
         path: 'checkout',
         canActivate: [clienteGuard],
         loadComponent: () =>
-          import('./features/checkout/checkout.page').then((m) => m.CheckoutPageComponent),
+          import('./components/storefront/checkout/checkout').then((m) => m.CheckoutPageComponent),
       },
-      {
-        path: 'pedidos/:id/pagamento',
-        canActivate: [clienteGuard],
-        loadComponent: () =>
-          import('./features/pedidos/pagamento.page').then((m) => m.PagamentoPageComponent),
-      },
-      {
-        path: 'meus-pedidos/:id',
-        canActivate: [clienteGuard],
-        loadComponent: () =>
-          import('./features/pedidos/pedido-dossie.page').then((m) => m.PedidoDossiePageComponent),
-      },
+      ...customerOrderRoutes,
     ],
   },
   {
@@ -118,156 +95,7 @@ export const routes: Routes = [
     component: AdminShellComponent,
     canActivate: [adminGuard],
     canActivateChild: [adminGuard],
-    children: [
-      {
-        path: '',
-        loadComponent: () =>
-          import('./features/admin/dashboard/admin-dashboard.page').then(
-            (m) => m.AdminDashboardPageComponent,
-          ),
-      },
-      {
-        path: 'pedidos',
-        loadComponent: () =>
-          import('./features/admin/pedidos/admin-pedidos-list.page').then(
-            (m) => m.AdminPedidosListPageComponent,
-          ),
-      },
-      {
-        path: 'pedidos/:slug',
-        loadComponent: () =>
-          import('./features/admin/pedidos/admin-pedido-detalhe.page').then(
-            (m) => m.AdminPedidoDetalhePageComponent,
-          ),
-      },
-      {
-        path: 'armas',
-        loadComponent: () =>
-          import('./features/admin/armas/admin-armas.page').then((m) => m.AdminArmasPageComponent),
-      },
-      {
-        path: 'armas/novo',
-        loadComponent: () =>
-          import('./features/admin/armas/admin-arma-form.page').then((m) => m.AdminArmaFormPageComponent),
-      },
-      {
-        path: 'armas/:slug',
-        loadComponent: () =>
-          import('./features/admin/armas/admin-arma-form.page').then((m) => m.AdminArmaFormPageComponent),
-      },
-      {
-        path: 'exemplares',
-        loadComponent: () =>
-          import('./features/admin/exemplares/admin-exemplares.page').then(
-            (m) => m.AdminExemplaresPageComponent,
-          ),
-      },
-      {
-        path: 'exemplares/novo',
-        loadComponent: () =>
-          import('./features/admin/exemplares/admin-exemplar-form.page').then(
-            (m) => m.AdminExemplarFormPageComponent,
-          ),
-      },
-      {
-        path: 'exemplares/:slug',
-        loadComponent: () =>
-          import('./features/admin/exemplares/admin-exemplar-form.page').then(
-            (m) => m.AdminExemplarFormPageComponent,
-          ),
-      },
-      ...rotasCadastro(['marcas', 'categorias', 'paises'], carregarMarcas),
-      ...rotasCadastro(['calibres', 'materiais', 'acabamentos', 'miras'], carregarEngenharia),
-      {
-        path: 'logistica',
-        loadComponent: () =>
-          import('./features/admin/logistica/admin-logistica.page').then(
-            (m) => m.AdminLogisticaPageComponent,
-          ),
-      },
-      {
-        path: 'logistica/transportadoras/novo',
-        data: { tipo: 'transportadoras' },
-        loadComponent: () =>
-          import('./features/admin/logistica/admin-logistica-form.page').then(
-            (m) => m.AdminLogisticaFormPageComponent,
-          ),
-      },
-      {
-        path: 'logistica/transportadoras/:slug',
-        data: { tipo: 'transportadoras' },
-        loadComponent: () =>
-          import('./features/admin/logistica/admin-logistica-form.page').then(
-            (m) => m.AdminLogisticaFormPageComponent,
-          ),
-      },
-      {
-        path: 'logistica/unidades/novo',
-        data: { tipo: 'unidades' },
-        loadComponent: () =>
-          import('./features/admin/logistica/admin-logistica-form.page').then(
-            (m) => m.AdminLogisticaFormPageComponent,
-          ),
-      },
-      {
-        path: 'logistica/unidades/:slug',
-        data: { tipo: 'unidades' },
-        loadComponent: () =>
-          import('./features/admin/logistica/admin-logistica-form.page').then(
-            (m) => m.AdminLogisticaFormPageComponent,
-          ),
-      },
-      {
-        path: 'cupons',
-        loadComponent: () =>
-          import('./features/admin/cupons/admin-cupons.page').then(
-            (m) => m.AdminCuponsPageComponent,
-          ),
-      },
-      {
-        path: 'cupons/novo',
-        loadComponent: () =>
-          import('./features/admin/cupons/admin-cupom-form.page').then(
-            (m) => m.AdminCupomFormPageComponent,
-          ),
-      },
-      {
-        path: 'cupons/:slug',
-        loadComponent: () =>
-          import('./features/admin/cupons/admin-cupom-form.page').then(
-            (m) => m.AdminCupomFormPageComponent,
-          ),
-      },
-      {
-        path: 'midia',
-        canActivate: [administradorGuard],
-        loadComponent: () => import('./features/admin/midia/admin-midia.page').then(m => m.AdminMidiaPage),
-      },
-      ...['equipe', 'equipe/novo'].map((path) => ({
-        path,
-        data: { novo: path.endsWith('/novo') },
-        canActivate: [administradorGuard],
-        loadComponent: () => import('./features/admin/equipe/admin-equipe.page')
-          .then((m) => m.AdminEquipePageComponent),
-      })),
-      {
-        path: 'perfil',
-        loadComponent: () =>
-          import('./features/admin/perfil/admin-perfil.page').then((m) => m.AdminPerfilPageComponent),
-      },
-      {
-        path: 'alterar-senha',
-        loadComponent: () =>
-          import('./features/auth/alterar-senha.page').then(
-            (m) => m.AlterarSenhaPageComponent,
-          ),
-      },
-      ...['clientes', 'clientes/:slug'].map((path) => ({
-        path,
-        loadComponent: () => import('./features/admin/clientes/admin-clientes.page')
-          .then((m) => m.AdminClientesPageComponent),
-      })),
-    ],
+    children: adminRoutes,
   },
   { path: '**', redirectTo: '' },
 ];

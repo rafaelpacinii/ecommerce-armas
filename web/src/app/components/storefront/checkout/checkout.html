@@ -1,0 +1,379 @@
+
+    <div class="store-container checkout-page">
+      <app-breadcrumbs [items]="[{ label: 'Carrinho', link: '/carrinho' }, { label: 'Finalizar compra' }]" />
+      <div class="page-head">
+        <span class="ed-eyebrow">Processo Regulamentado PCE · SINARM / SIGMA</span>
+        <h1>Checkout de Aquisição Controlada</h1>
+        <p>
+          Confirme seu endereço de guarda segura (DSA), escolha a modalidade logística homologada e
+          revise os termos legais antes de reservar seu exemplar no cofre.
+        </p>
+      </div>
+
+      @if (cart.items().length === 0) {
+        <div class="ed-card empty-box">
+          <h2>Seu carrinho está vazio</h2>
+          <p>Adicione uma arma do catálogo para iniciar o checkout regulamentado.</p>
+          <a routerLink="/catalogo" class="ed-btn ed-btn-primary">Explorar Catálogo</a>
+        </div>
+      } @else {
+        @if (erro()) {
+          <div class="ed-alert ed-alert-danger mb-20">
+            {{ erro() }}
+            @if (erroCredencial()) {
+              <div class="mt-12">
+                <a routerLink="/minha-conta/credenciais" class="ed-btn ed-btn-outline ed-btn-sm">
+                  Gerenciar credenciais em Minha conta
+                </a>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="checkout-grid">
+          <!-- Left Column: Steps 1 to 4 -->
+          <div class="checkout-main">
+            <!-- STEP 1: Endereço de Guarda (DSA) + ViaCEP com Fallback Manual -->
+            <section class="ed-card">
+              <div class="section-head">
+                <div>
+                  <span class="step-tag">Etapa 1</span>
+                  <h2>Endereço de Guarda do Acervo (DSA)</h2>
+                </div>
+                <a routerLink="/minha-conta/enderecos/novo" [queryParams]="{ origem: 'checkout' }"
+                  class="ed-btn ed-btn-outline ed-btn-sm">Novo endereço</a>
+              </div>
+
+              @if (carregandoInicial()) {
+                <p class="muted">Carregando endereços salvos...</p>
+              } @else if (enderecos().length === 0) {
+                <div class="ed-alert ed-alert-warning">
+                  Nenhum endereço de guarda cadastrado. Cadastre um endereço com cofre homologado (DSA) para prosseguir.
+                </div>
+              } @else {
+                @if (enderecoSemCofre() && enderecoSelecionado(); as endSem) {
+                  <div class="ed-alert ed-alert-warning mb-12">
+                    O endereço selecionado não possui cofre ou local seguro com tranca declarado (DSA — Decreto 11.615/2023).
+                    <a [routerLink]="['/minha-conta/enderecos', referenciaRota('endereco', endSem.id)]" [queryParams]="{ origem: 'checkout' }">
+                      Atualizar endereço
+                    </a>
+                  </div>
+                }
+                <div class="option-list">
+                  @for (end of enderecos(); track end.id) {
+                    <label
+                      class="option-card"
+                      [class.option-selected]="enderecoSelecionadoId() === end.id"
+                    >
+                      <input
+                        type="radio"
+                        name="enderecoId"
+                        [value]="end.id"
+                        [checked]="enderecoSelecionadoId() === end.id"
+                        (change)="selecionarEndereco(end.id)"
+                      />
+                      <div class="option-body">
+                        <div class="option-title-row">
+                          <strong>{{ end.apelido }}</strong>
+                          @if (end.possuiCofreHomologado) {
+                            <span class="ed-badge ed-badge-forest">Cofre DSA</span>
+                          }
+                          @if (end.principal) {
+                            <span class="ed-badge">Principal</span>
+                          }
+                        </div>
+                        <p>
+                          {{ end.logradouro }}, {{ end.numero }}
+                          @if (end.complemento) { — {{ end.complemento }} } · {{ end.bairro }}
+                        </p>
+                        <small>
+                          {{ end.municipio.nome }}/{{ end.municipio.uf }} · CEP
+                          {{ formatarCep(end.cep) }} · Destinatário: {{ end.destinatario }}
+                        </small>
+                      </div>
+                    </label>
+                  }
+                </div>
+              }
+
+              <!-- Inline New Address Form with ViaCEP + Guaranteed Manual Fallback -->
+            </section>
+
+            <!-- STEP 2: Modalidade Logística PCE -->
+            <section class="ed-card">
+              <div class="section-head">
+                <div>
+                  <span class="step-tag">Etapa 2</span>
+                  <h2>Modalidade Logística Homologada (PCE)</h2>
+                </div>
+                @if (ufSelecionada()) {
+                  <span class="ed-badge">UF de destino: {{ ufSelecionada() }}</span>
+                }
+              </div>
+
+              <div class="modality-tabs">
+                <button
+                  type="button"
+                  class="mod-tab"
+                  [class.mod-active]="abaModalidade() === 'loja'"
+                  (click)="selecionarAbaModalidade('loja')"
+                >
+                  <strong>Retirada em Loja</strong>
+                  <small>Cofre Matriz / Filial</small>
+                </button>
+                <button
+                  type="button"
+                  class="mod-tab"
+                  [class.mod-active]="abaModalidade() === 'clube'"
+                  (click)="selecionarAbaModalidade('clube')"
+                >
+                  <strong>Clube de Tiro</strong>
+                  <small>Armaria Conveniada</small>
+                </button>
+                <button
+                  type="button"
+                  class="mod-tab"
+                  [class.mod-active]="abaModalidade() === 'teca'"
+                  (click)="selecionarAbaModalidade('teca')"
+                >
+                  <strong>Aeroporto (TECA)</strong>
+                  <small>Carga Controlada RBAC 175</small>
+                </button>
+                <button
+                  type="button"
+                  class="mod-tab"
+                  [class.mod-active]="abaModalidade() === 'transportadora'"
+                  (click)="selecionarAbaModalidade('transportadora')"
+                >
+                  <strong>Transportadora PCE</strong>
+                  <small>Blindado / Aéreo CR</small>
+                </button>
+              </div>
+
+              @if (opcoesLogistica(); as log) {
+                @if (abaModalidade() === 'transportadora') {
+                  <div class="option-list mt-16">
+                    @for (t of log.transportadorasPceHabilitadas; track t.id) {
+                      <label
+                        class="option-card"
+                        [class.option-selected]="transportadoraId() === t.id"
+                      >
+                        <input
+                          type="radio"
+                          name="transportadoraId"
+                          [checked]="transportadoraId() === t.id"
+                          (change)="selecionarTransportadora(t.id)"
+                        />
+                        <div class="option-body">
+                          <div class="option-title-row">
+                            <strong>{{ t.nomeFantasia }}</strong>
+                            <span class="ed-badge ed-badge-forest">{{ t.modalTransporte.label }}</span>
+                            <span class="price-right">{{ formatarBrl(t.valorBaseFrete) }}</span>
+                          </div>
+                          <small>
+                            CR Exército: {{ t.numeroCrExercito }} · Seguro:
+                            {{ t.aliquotaSeguroPercentual }}% · Prazo médio:
+                            {{ t.prazoMedioDiasUteis }} dias úteis após CRAF/GT
+                          </small>
+                        </div>
+                      </label>
+                    } @empty {
+                      <div class="ed-alert ed-alert-warning">
+                        Nenhuma transportadora PCE habilitada para esta UF. Selecione retirada em
+                        loja ou TECA.
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div class="option-list mt-16">
+                    @for (u of unidadesFiltradas(); track u.id) {
+                      <label
+                        class="option-card"
+                        [class.option-selected]="unidadeRetiradaId() === u.id"
+                      >
+                        <input
+                          type="radio"
+                          name="unidadeId"
+                          [checked]="unidadeRetiradaId() === u.id"
+                          (change)="selecionarUnidade(u.id)"
+                        />
+                        <div class="option-body">
+                          <div class="option-title-row">
+                            <strong>{{ u.nome }}</strong>
+                            <span class="ed-badge">{{ u.municipio.nome }}/{{ u.municipio.uf }}</span>
+                            <span class="price-right">
+                              {{
+                                u.taxaOperacionalRetirada > 0
+                                  ? formatarBrl(u.taxaOperacionalRetirada)
+                                  : 'Isento'
+                              }}
+                            </span>
+                          </div>
+                          <p>{{ u.logradouro }}, {{ u.numero }} — {{ u.bairro }}</p>
+                          <small>
+                            CR: {{ u.numeroCrExercito }} · {{ u.horarioAtendimento }} ·
+                            Disponibilização: {{ u.prazoDisponibilizacaoDias }} dia(s)
+                          </small>
+                        </div>
+                      </label>
+                    } @empty {
+                      <div class="ed-alert ed-alert-warning">
+                        Nenhuma unidade cadastrada nesta modalidade para a UF selecionada. Experimente
+                        Retirada em Loja Matriz ou Transportadora PCE.
+                      </div>
+                    }
+                  </div>
+
+                  @if (abaModalidade() === 'teca') {
+                    <div class="mt-16">
+                      <h3>Companhia Aérea PCE Homologada (RBAC 175)</h3>
+                      <div class="option-list mt-12">
+                        @for (t of transportadorasAereasTeca(); track t.id) {
+                          <label
+                            class="option-card"
+                            [class.option-selected]="transportadoraId() === t.id"
+                          >
+                            <input
+                              type="radio"
+                              name="transportadoraTecaId"
+                              [checked]="transportadoraId() === t.id"
+                              (change)="selecionarTransportadora(t.id)"
+                            />
+                            <div class="option-body">
+                              <div class="option-title-row">
+                                <strong>{{ t.nomeFantasia }}</strong>
+                                <span class="ed-badge ed-badge-forest">{{ t.modalTransporte.label }}</span>
+                                <span class="price-right">{{ formatarBrl(t.valorBaseFrete) }}</span>
+                              </div>
+                              <small>
+                                CR Exército: {{ t.numeroCrExercito }} · Seguro:
+                                {{ t.aliquotaSeguroPercentual }}% · Prazo médio:
+                                {{ t.prazoMedioDiasUteis }} dias úteis após CRAF/GT
+                              </small>
+                            </div>
+                          </label>
+                        } @empty {
+                          <div class="ed-alert ed-alert-warning">
+                            Nenhuma companhia aérea PCE habilitada atende a UF deste terminal TECA.
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                }
+              }
+            </section>
+
+            <!-- STEP 3 & 4: Cupom + Declaração Legal -->
+            <section class="ed-card">
+              <span class="step-tag">Etapa 3</span>
+              <h2>Cupom Institucional e Termo Legal</h2>
+
+              <div class="coupon-row">
+                <input
+                  class="ed-input"
+                  name="cupom"
+                  [(ngModel)]="codigoCupom"
+                  placeholder="Código do cupom (ex.: TIROLEGAL5)"
+                />
+                <button
+                  type="button"
+                  class="ed-btn ed-btn-outline"
+                  [disabled]="revisando()"
+                  (click)="recalcularRevisao()"
+                >
+                  {{ revisando() ? 'Calculando...' : 'Aplicar Cupom' }}
+                </button>
+              </div>
+
+              @if (revisao(); as rev) {
+                <div class="legal-notices mt-16">
+                  @for (aviso of rev.avisosLegais; track aviso) {
+                    <p>• {{ aviso }}</p>
+                  }
+                </div>
+              }
+
+              <label class="check-row legal-accept mt-16">
+                <input
+                  type="checkbox"
+                  name="termosAceitos"
+                  [checked]="termosAceitos()"
+                  (change)="termosAceitos.set($any($event.target).checked)"
+                />
+                <span>
+                  Declaro ciência integral da <strong>Lei nº 10.826/2003</strong> e do
+                  <strong>Decreto nº 11.615/2023</strong>, estando ciente de que a reserva do
+                  exemplar só culminará na entrega física após aprovação do dossiê documental,
+                  emissão de NF-e, CRAF e Guia de Tráfego (GT), exclusivamente ao titular do CPF.
+                </span>
+              </label>
+            </section>
+          </div>
+
+          <!-- Right Column: Sticky Order Summary -->
+          <aside class="checkout-aside">
+            <div class="ed-card-stone summary-card">
+              <h3>Resumo da Aquisição</h3>
+
+              <div class="summary-items">
+                @for (item of cart.items(); track item.armaId) {
+                  <div class="sum-item">
+                    <div>
+                      <strong>{{ item.nome }}</strong>
+                      <small>{{ item.quantidade }}× · {{ item.calibre }} · {{ item.sku }}</small>
+                    </div>
+                    <span>{{ formatarBrl(item.preco * item.quantidade) }}</span>
+                  </div>
+                }
+              </div>
+
+              <div class="sum-lines">
+                <div class="sum-row">
+                  <span>Subtotal</span>
+                  <span>{{ formatarBrl(revisao()?.subtotal ?? cart.subtotal()) }}</span>
+                </div>
+                @if ((revisao()?.valorDesconto ?? 0) > 0) {
+                  <div class="sum-row discount">
+                    <span>Desconto ({{ revisao()?.codigoCupomAplicado }})</span>
+                    <span>− {{ formatarBrl(revisao()?.valorDesconto) }}</span>
+                  </div>
+                }
+                <div class="sum-row">
+                  <span>Frete / Taxa PCE</span>
+                  <span>{{ formatarBrl(revisao()?.frete ?? 0) }}</span>
+                </div>
+                <div class="sum-row">
+                  <span>Seguro Obrigatório PCE</span>
+                  <span>{{ formatarBrl(revisao()?.valorSeguroPce ?? 0) }}</span>
+                </div>
+                <div class="sum-total">
+                  <span>Total a Pagar</span>
+                  <strong>{{ formatarBrl(revisao()?.total ?? cart.subtotal()) }}</strong>
+                </div>
+              </div>
+
+              @if (revisao()?.destinoLogisticoResumo) {
+                <p class="destino-resumo">{{ revisao()?.destinoLogisticoResumo }}</p>
+              }
+
+              <button
+                type="button"
+                class="ed-btn ed-btn-primary full-btn mt-16"
+                [disabled]="!podeFinalizar()"
+                (click)="confirmarPedido()"
+              >
+                {{
+                  criandoPedido()
+                    ? 'Reservando exemplar no cofre...'
+                    : 'Confirmar Pedido e Ir para Pagamento'
+                }}
+              </button>
+              <small class="idemp-note">
+                Transação protegida por chave idempotente e reserva de 30 minutos no cofre.
+              </small>
+            </div>
+          </aside>
+        </div>
+      }
+    </div>

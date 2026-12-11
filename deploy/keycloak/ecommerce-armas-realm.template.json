@@ -12,9 +12,9 @@
   "editUsernameAllowed": false,
   "rememberMe": true,
   "bruteForceProtected": true,
-  "accessTokenLifespan": 3600,
-  "ssoSessionIdleTimeout": 28800,
-  "ssoSessionMaxLifespan": 86400,
+  "accessTokenLifespan": 10800,
+  "ssoSessionIdleTimeout": 86400,
+  "ssoSessionMaxLifespan": 259200,
   "internationalizationEnabled": true,
   "supportedLocales": [
     "pt-BR",

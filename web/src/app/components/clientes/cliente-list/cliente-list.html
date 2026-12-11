@@ -1,0 +1,169 @@
+
+    <app-admin-page-header
+      [title]="detalhe()?.nomeCompleto ?? (idCliente() ? 'Dados do cliente' : 'Clientes e credenciais')"
+      [subtitle]="idCliente() ? '' : 'Consulte dados e credenciais de clientes.'"
+    >
+      @if (idCliente()) {
+        <a routerLink="/admin/clientes" queryParamsHandling="preserve" class="ed-btn ed-btn-outline">Voltar à lista</a>
+      }
+    </app-admin-page-header>
+    @if (idCliente(); as id) {
+      <section class="ed-card" aria-label="Dados do cliente">
+        @if (carregando()) { <p role="status">Carregando detalhes…</p> }
+        @if (erro()) {
+          <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+          @if (!detalhe()) {
+            <button type="button" class="ed-btn ed-btn-outline" (click)="carregarDetalhe(id)">Tentar novamente</button>
+          }
+        }
+        @if (aviso()) { <p class="ed-alert ed-alert-success" role="status">{{ aviso() }}</p> }
+        @if (detalhe(); as ficha) {
+          <p>{{ ficha.email }} · {{ formatarCpf(ficha.cpf) }} · {{ ficha.categoriaAdquirente.label }}</p>
+          @if (podeEditar()) {
+            <app-contatos [perfil]="ficha" [ocupado]="salvando()" (salvar)="salvarContatos(ficha.id, $event)" />
+          }
+          <div class="credenciais">
+            @for (cred of ficha.credenciais; track cred.id) {
+              <article class="ed-card-stone">
+                <h2>
+                  {{ cred.tipoCredencial.label }} ·
+                  {{ cred.numeroCredencial }}
+                </h2>
+                <p>
+                  {{ cred.orgaoEmissor.label }} ·
+                  {{ cred.ufOuRegiaoMilitar }}
+                </p>
+                <p>
+                  Validade
+                  {{
+                    cred.dataValidade
+                      ? formatarDataBr(
+                          cred.dataValidade + "T12:00:00"
+                        )
+                      : "—"
+                  }}
+                </p>
+                <span
+                  class="ed-badge"
+                  [class]="badgeValidacao(cred.statusValidacao.id)"
+                  >{{ cred.statusValidacao.label }}</span
+                >
+                @if (cred.statusValidacao.id !== recusado) {
+                  <div class="acoes">
+                    @if (cred.statusValidacao.id === 2) {
+                      <button type="button" class="ed-btn ed-btn-sm ed-btn-outline"
+                        [disabled]="salvando()" (click)="registrarRevisao(ficha.id, cred.id, true)">
+                        Aprovar credencial
+                      </button>
+                    }
+                    @if (confirmacao() === cred.id) {
+                      <button
+                        type="button"
+                        class="ed-btn ed-btn-sm ed-btn-danger"
+                        [disabled]="salvando()"
+                        (click)="registrarRevisao(ficha.id, cred.id, false)"
+                      >
+                        Confirmar reprovação
+                      </button>
+                      <button
+                        type="button"
+                        class="ed-btn ed-btn-sm ed-btn-outline"
+                        [disabled]="salvando()"
+                        (click)="confirmacao.set(null)"
+                      >
+                        Cancelar
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="ed-btn ed-btn-sm ed-btn-outline"
+                        [disabled]="salvando()"
+                        (click)="confirmacao.set(cred.id)"
+                      >
+                        Reprovar
+                      </button>
+                    }
+                  </div>
+                }
+              </article>
+            } @empty {
+              <p>Nenhuma credencial cadastrada.</p>
+            }
+          </div>
+        }
+      </section>
+    } @else {
+    <section class="ed-card" aria-label="Clientes cadastrados">
+      <form class="filtros" (submit)="$event.preventDefault(); pesquisar(busca.value, ordenar.value)">
+        <label class="ed-field busca">Buscar cliente
+          <input #busca type="search" class="ed-input" placeholder="Nome ou CPF">
+        </label>
+        <label class="ed-field">Ordenar
+          <select #ordenar class="ed-select" [value]="ordem()" (change)="pesquisar(busca.value, ordenar.value)">
+            <option value="nome">Nome (A–Z)</option><option value="nome-desc">Nome (Z–A)</option>
+            <option value="recentes">Mais recentes</option>
+          </select>
+        </label>
+        <button type="submit" class="ed-btn ed-btn-outline" [disabled]="carregando()">Buscar</button>
+      </form>
+      @if (carregando()) {
+        <p role="status">Carregando clientes…</p>
+      }
+      @if (erro()) {
+        <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+        <button
+          type="button"
+          class="ed-btn ed-btn-outline ed-btn-sm"
+          (click)="carregar()"
+        >
+          Recarregar lista
+        </button>
+      }
+      @if (aviso()) {
+        <p class="ed-alert ed-alert-success" role="status">{{ aviso() }}</p>
+      }
+      @if (clientes().length) {
+        <div class="ed-table-wrap">
+          <table class="ed-table" aria-label="Clientes cadastrados">
+            <thead>
+              <tr>
+                <th scope="col">Cliente</th>
+                <th scope="col">Ativo?</th>
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (cliente of clientes(); track cliente.id) {
+                <tr>
+                  <th scope="row">{{ cliente.nomeCompleto }}</th>
+                  <td>
+                    <app-admin-active-toggle colecao="clientes" [id]="cliente.id" [nome]="cliente.nomeCompleto"
+                      [ativo]="cliente.ativo" [versao]="cliente.versao" [desabilitado]="!podeEditar() || carregando()"
+                      (atualizado)="carregar()" />
+                  </td>
+                  <td>
+                    <app-admin-edit-link [rota]="['/admin/clientes', slugAdmin('cliente', cliente.id)]"
+                      [rotulo]="'Editar ' + cliente.nomeCompleto" />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (!carregando() && !erro()) {
+        <p>Nenhum cliente encontrado.</p>
+      }
+      @if (!carregando()) {
+        <app-admin-pagination
+          label="Páginas de clientes"
+          [page]="pagina()"
+          [size]="tamanhoPagina()"
+          [totalPages]="totalPaginas()"
+          [totalElements]="totalElementos()"
+          [disabled]="salvando()"
+          (pageChange)="urlLista.paginar($event)"
+          (sizeChange)="urlLista.limitar($event)"
+        />
+      }
+    </section>
+    }

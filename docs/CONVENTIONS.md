@@ -4,6 +4,41 @@ Read [repository policy](../AGENTS.md), [business rules](BUSINESS_RULES.md), and
 [3NF domain models](modelagem/README.md) first. No `BR-*` business rule may be
 altered without explicit prior user approval.
 
+## Source layout
+
+Use the EcommerceMouses file-placement conventions adopted in [ADR 0008](adr/0008-source-layout-from-ecommerce-mouses.md).
+
+- Under `web/src/app/`, put screens and reusable UI in `components/`. Group
+  administrative screens by resource. For independent CRUD screens use
+  `components/<resource>/<entity>-list/<entity>-list.ts` and the equivalent
+  `<entity>-form` path. Keep existing combined editors together where they share state.
+- Put public screens in `components/storefront/`, account screens in
+  `components/storefront/customer-portal/`, authentication UI in `components/auth/`
+  and reusable UI in `components/shared/`. Use `layouts/<name>/<name>.ts` for
+  route shells. Keep layout-specific pieces next to the shell.
+- Give a component a kebab-case basename such as `cliente-list`. Keep `cliente-list.ts`,
+  `cliente-list.html`, `cliente-list.css` and its `cliente-list.spec.ts` together.
+  Reference the template and styles with `templateUrl` and `styleUrl`. A small
+  inline template or style is appropriate when separate files add no clarity.
+  Add a stylesheet only when the component has scoped styles and add tests for
+  behavior that needs coverage.
+- Put HTTP and application state in `services/*.service.ts`, and use
+  `models/<domain>.model.ts` for shared DTOs, types and domain constants. Use
+  `config/`, `guards/`, `interceptors/`, `directives/` and `utils/` for their
+  respective responsibilities. Keep route groups in `resolvers/*.routes.ts`
+  and functional resolvers in `resolvers/*.resolver.ts` where route preloading
+  is part of the flow. Preserve URL precedence and loading boundaries during moves.
+- In `api/src/main/java/br/unitins/tp2/`, put resources, services, repositories,
+  entities and DTOs in their respective packages. Keep Java filenames matched
+  to top-level types. Use separate request and response records for new API
+  contracts and extend existing DTO groups where they own the contract. For a new
+  application service boundary, put `*Service` and `*ServiceImpl` together in
+  `service/`. Keep tests under the matching package in `api/src/test/java/`.
+  The catalog order workflow uses these layers and retains its own DTO and repository.
+- Keep infrastructure and VPS operations in `deploy/`, repository tooling in
+  `scripts/` and shared decisions in `docs/adr/`. Place agent guidance under the
+  existing entrypoints described in [AI governance](ai-governance.md).
+
 ## API contracts, security and persistence
 
 - Packages live under `br.unitins.tp2`; domain entities, tables and columns retain

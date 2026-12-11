@@ -1,0 +1,43 @@
+
+    <app-admin-page-header
+      eyebrow="Comercial · Cupons Institucionais"
+      [title]="idEdicao() ? 'Editar cupom' : 'Novo cupom'"
+      subtitle="Configure código, tipo de desconto, valor mínimo, limite de usos e vigência."
+    >
+      <a routerLink="/admin/cupons" queryParamsHandling="preserve" class="ed-btn ed-btn-outline ed-btn-sm">Voltar para cupons</a>
+    </app-admin-page-header>
+
+    @if (carregando()) {
+      <section class="ed-card"><p role="status">Carregando formulário…</p></section>
+    } @else {
+      <form class="ed-card grade" [formGroup]="form" (ngSubmit)="salvar()">
+        @if (erro()) {
+          <div class="wide">
+            <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+            @if (idEdicao()) {
+              <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" (click)="carregar()">Recarregar dados atuais</button>
+            }
+          </div>
+        }
+        <label class="ed-field">Código <input class="ed-input" formControlName="codigo" maxlength="40" required /></label>
+        <label class="ed-field">Descrição <input class="ed-input" formControlName="descricao" maxlength="200" /></label>
+        <label class="ed-field">Tipo de desconto
+          <select class="ed-select" formControlName="tipoDescontoId">
+            <option [ngValue]="1">Percentual (%)</option>
+            <option [ngValue]="2">Valor fixo (R$)</option>
+          </select>
+        </label>
+        <label class="ed-field">Valor do desconto <input class="ed-input" type="number" step="0.01" min="0.01" formControlName="valorDesconto" required /></label>
+        <label class="ed-field">Pedido mínimo (R$) <input class="ed-input" type="number" step="0.01" min="0" formControlName="valorMinimoPedido" required /></label>
+        <label class="ed-field">Limite de usos (opcional) <input class="ed-input" type="number" min="1" formControlName="limiteUsos" /></label>
+        <label class="ed-field">Válido de <input class="ed-input" type="datetime-local" formControlName="validoDe" required /></label>
+        <label class="ed-field">Válido até <input class="ed-input" type="datetime-local" formControlName="validoAte" required /></label>
+        <label class="wide"><input type="checkbox" formControlName="ativo" /> Cupom ativo</label>
+        <div class="acoes wide">
+          <button type="submit" class="ed-btn ed-btn-primary" [disabled]="salvando()">
+            {{ salvando() ? "Salvando…" : idEdicao() ? "Salvar alterações" : "Criar cupom" }}
+          </button>
+          <a routerLink="/admin/cupons" queryParamsHandling="preserve" class="ed-btn ed-btn-outline">Cancelar</a>
+        </div>
+      </form>
+    }

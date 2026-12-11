@@ -1,0 +1,30 @@
+
+    <section class="ed-card" aria-labelledby="endereco-email-titulo">
+      <h2 id="endereco-email-titulo">{{ permiteAlteracao() ? 'E-mail de acesso' : 'Confirmar e-mail' }}</h2>
+      <p>{{ endereco() }} · {{ verificado() ? 'Confirmado' : 'Aguardando confirmação' }}</p>
+      @if (disponivel() === false) {
+        <p>O envio de e-mails está indisponível no momento.</p>
+      }
+      @if (disponivel()) {
+        <p>{{ permiteAlteracao() ? 'Confirme seu endereço atual ou receba um link no novo endereço.'
+          : 'Confirme o seu endereço para habilitar a recuperação de senha por e-mail.' }}</p>
+        @if (permiteAlteracao() || !verificado()) {
+          <form [formGroup]="form" (ngSubmit)="enviar()">
+            @if (permiteAlteracao()) {
+              <label class="ed-field">E-mail a confirmar
+                <input class="ed-input" formControlName="email" type="email" autocomplete="email" maxlength="254" required />
+              </label>
+            }
+            <app-campo-senha rotulo="Senha atual">
+              <input #senha class="ed-input" id="confirmar-email-senha" formControlName="senhaAtual"
+                type="password" autocomplete="current-password" maxlength="128" required />
+            </app-campo-senha>
+            <button class="ed-btn ed-btn-primary" [disabled]="enviando()">
+              {{ enviando() ? 'Enviando…' : 'Enviar link de confirmação' }}
+            </button>
+          </form>
+        }
+      }
+      @if (mensagem()) { <p class="ed-alert ed-alert-success" role="status">{{ mensagem() }}</p> }
+      @if (erro()) { <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p> }
+    </section>

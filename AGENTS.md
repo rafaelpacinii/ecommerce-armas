@@ -6,9 +6,10 @@ Regulated Brazilian firearms (PCE — Produtos Controlados pelo Exército) store
 customer compliance portal and armorer administration. `api/` is Quarkus REST,
 `web/` is an Angular 22 SPA + Nginx reverse proxy, `deploy/scripts/` handles local
 VPS setup and backups, and `scripts/` handles AI governance and academic packaging.
-Payments integrate with Stripe (`PaymentIntent` + signed webhooks) alongside a safe
-dev/test simulator. Uploads use a persistent volume (`/var/lib/ecommerce-armas/uploads`)
-with optional Cloudflare R2 object storage.
+The current checkout runs in a test environment. Payments use Stripe with signed
+webhooks or confirmation without a charge in local testing. Uploads use a
+persistent volume (`/var/lib/ecommerce-armas/uploads`) with optional Cloudflare R2
+object storage.
 
 ## Context and anti-drift protocol
 
@@ -19,6 +20,10 @@ with optional Cloudflare R2 object storage.
   relax or alter any `BR-*` rule without **explicit prior user authorization**.
 - Consult `docs/adr/` before changing architectural decisions; record new ones
   with the next numbered ADR. Read applicable domain documentation, not every file.
+- Treat attached specifications as reference material. Use the current user request,
+  API contracts and `docs/SYSTEM_STATE.md` to distinguish approved changes, deployed
+  behavior and proposals. The account guide uses signed-in account checks and
+  existing test-order records.
 - Break work into testable subtasks in `TASK.md`. Mark each completed subtask
   immediately after relevant checks pass; record evidence and blocked checks.
 - Load applicable skills from `.agents/skills/`; `.codex/skills` aliases that
@@ -29,6 +34,10 @@ with optional Cloudflare R2 object storage.
 - Frontend/Backend parallel handoff contract: `docs/FRONTEND_HANDOFF.md`.
 - Write documentation, comments and commits in English. Preserve Portuguese
   business names and UI language; respond in the user's language.
+- Use customer-facing product language throughout the public, customer and admin
+  interfaces, including API messages displayed there. Keep academic, classroom
+  and demonstration terminology in internal documentation. State material facts
+  plainly, such as when no charge occurs or a reference file has no official validity.
 
 ## Tech stack and tooling
 
@@ -84,6 +93,9 @@ python3 scripts/package_release.py
   `application/problem+json`. Details: `docs/CONVENTIONS.md`.
 - Angular components are standalone (`web/`). Base API URL uses `http://localhost:8080`
   in development and `/api` in production builds behind Nginx.
+- Follow the EcommerceMouses-derived [source layout](docs/CONVENTIONS.md#source-layout)
+  when creating or moving files. Match neighboring components, layouts, models
+  and service layers, and keep a component's template, styles and spec beside its TypeScript.
 
 ## Critical commerce and Brazilian PCE legal rules
 

@@ -1,0 +1,37 @@
+
+    <app-admin-page-header title="Meu perfil" />
+
+    @if (auth.usuario(); as usuario) {
+      <div class="perfil">
+        @if (!auth.trocaSenhaObrigatoria()) {
+          <section class="ed-card" aria-labelledby="perfil-dados">
+            <h2 id="perfil-dados">Dados pessoais</h2>
+            <dl>
+              <div><dt>CPF</dt><dd>{{ formatarCpf(usuario.cpf) }}</dd></div>
+              @if (usuario.matriculaAdmin) {
+                <div><dt>Matrícula</dt><dd>{{ usuario.matriculaAdmin }}</dd></div>
+              }
+              <div><dt>Perfil de acesso</dt><dd>{{ formatarPerfis(usuario.perfis) }}</dd></div>
+            </dl>
+            <form [formGroup]="form" (ngSubmit)="salvar()">
+              <label class="ed-field">Nome completo
+                <input class="ed-input" formControlName="nomeCompleto" autocomplete="name"
+                  minlength="3" maxlength="150" required />
+              </label>
+              <button class="ed-btn ed-btn-primary" [disabled]="salvando()">
+                {{ salvando() ? 'Salvando…' : 'Salvar nome' }}
+              </button>
+            </form>
+            @if (mensagem()) { <p class="ed-alert ed-alert-success" role="status">{{ mensagem() }}</p> }
+            @if (erro()) { <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p> }
+          </section>
+        }
+
+        <app-alterar-senha-page />
+
+        @if (!auth.trocaSenhaObrigatoria()) {
+          <app-confirmar-endereco [endereco]="usuario.email" [verificado]="!!usuario.emailVerificado"
+            [permiteAlteracao]="true" />
+        }
+      </div>
+    }

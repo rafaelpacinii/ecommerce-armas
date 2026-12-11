@@ -1,0 +1,3 @@
+@for (usuario of auth.usuario() ? [auth.usuario()!] : []; track usuario.usuarioId) {
+    <app-conta-do-titular />
+  }

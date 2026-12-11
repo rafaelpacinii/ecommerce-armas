@@ -44,9 +44,10 @@ class StripeSandboxTest {
 
         var servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         var request = new AtomicReference<String>();
+        var piResponse = new AtomicReference<>("{\"id\":\"pi_demo\",\"object\":\"payment_intent\",\"status\":\"processing\"}");
         servidor.createContext("/v1/payment_intents", exchange -> {
             request.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            responder(exchange, "{\"id\":\"pi_demo\",\"object\":\"payment_intent\",\"status\":\"succeeded\"}");
+            responder(exchange, piResponse.get());
         });
         var statusEstorno = new AtomicReference<>("pending");
         servidor.createContext("/v1/refunds", exchange -> {
@@ -69,6 +70,12 @@ class StripeSandboxTest {
             gateway.estornarPagamento(pg, "Demo");
             assertEquals(StatusPagamento.ESTORNADO, pg.getStatus());
             assertEquals("re_demo", pg.getStripeRefundId());
+
+            piResponse.set("{\"id\":\"pi_ok\",\"object\":\"payment_intent\",\"status\":\"succeeded\",\"currency\":\"brl\",\"amount_received\":100,\"latest_charge\":\"ch_demo\"}");
+            var pgOk = gateway.criarIntencaoPagamento(pedido, FormaPagamento.CARTAO_CREDITO, UUID.randomUUID(), false);
+            assertEquals(StatusPagamento.APROVADO, pgOk.getStatus());
+            assertEquals("ch_demo", pgOk.getStripeChargeId());
+            assertNotNull(pgOk.getProcessadoEm());
         } finally {
             Stripe.overrideApiBase(base);
             servidor.stop(0);

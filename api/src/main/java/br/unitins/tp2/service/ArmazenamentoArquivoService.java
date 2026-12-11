@@ -404,7 +404,7 @@ public class ArmazenamentoArquivoService {
                 }
             }
         } catch (IOException | RuntimeException ex) {
-            throw new ValidationException("arquivo", "Envie um PDF, PNG ou JPEG legível de demonstração.");
+            throw new ValidationException("arquivo", "Envie um documento legível e íntegro em PDF, PNG ou JPEG.");
         }
     }
 

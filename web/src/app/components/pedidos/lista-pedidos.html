@@ -1,0 +1,49 @@
+
+    @if (noGuia() || carregando() || erro() || total() || etapa()) {
+      <section class="ed-card" [class.pedidos-no-guia]="noGuia()" aria-labelledby="pedidos-catalogo-titulo">
+        <h2 id="pedidos-catalogo-titulo">{{ noGuia() ? 'Pedidos' : 'Pedidos do catálogo' }}</h2>
+        <div class="barra">
+          @if (equipe()) {
+            <label class="ed-field">Etapa do pedido
+              <select class="ed-input" [ngModel]="etapa()" (ngModelChange)="alterar({pedidoEtapa: $event || null, pedidoPagina: null})">
+                <option value="">Todas as etapas</option>
+                @for (opcao of opcoesEtapa; track opcao.slug) {
+                  <option [value]="opcao.slug">{{ opcao.label }}</option>
+                }
+              </select>
+            </label>
+          }
+          <label class="ed-field">Itens por página
+            <select class="ed-input" [ngModel]="tamanho()" (ngModelChange)="alterar({pedidoItens: $event, pedidoPagina: null})">
+              @for (opcao of tamanhos; track opcao) { <option [ngValue]="opcao">{{ opcao }}</option> }
+            </select>
+          </label>
+          <button type="button" class="ed-btn ed-btn-outline" [disabled]="carregando()" (click)="carregar()">Atualizar pedidos</button>
+        </div>
+        @if (erro()) { <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p> }
+        @if (carregando()) {
+          <p role="status">Carregando pedidos…</p>
+        } @else {
+          <ul>
+            @for (pedido of pedidos(); track pedido.id) {
+              <li>
+                <a [routerLink]="equipe() ? ['/admin/pedidos', pedido.id] : urlPedidoCliente(pedido.id)">Pedido {{ pedido.id.slice(0, 8) }}</a>
+                <span>{{ etapas[pedido.etapa] }} · Pagamento {{ pagamentos[pedido.pagamento].toLowerCase() }}</span>
+                <span>{{ modalidades[pedido.modalidade] }}</span>
+              </li>
+            } @empty {
+              @if (!erro()) { <li>{{ noGuia() ? 'Nenhum pedido registrado.' : 'Nenhum pedido nesta etapa.' }}</li> }
+            }
+          </ul>
+          @if (paginas() > 1 || pagina() > 1) {
+            <nav class="barra" aria-label="Paginação dos pedidos do catálogo">
+              <button class="ed-btn ed-btn-outline" type="button" [disabled]="pagina() <= 1"
+                (click)="alterar({pedidoPagina: pagina() - 1})">Anterior</button>
+              <span>Página {{ pagina() }} de {{ paginas() }}</span>
+              <button class="ed-btn ed-btn-outline" type="button" [disabled]="pagina() >= paginas()"
+                (click)="alterar({pedidoPagina: pagina() + 1})">Próxima</button>
+            </nav>
+          }
+        }
+      </section>
+    }

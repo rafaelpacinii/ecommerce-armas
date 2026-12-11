@@ -1,0 +1,13 @@
+<label [attr.for]="campo()?.nativeElement?.id">{{ rotulo() }}</label>
+<div class="campo-senha-entrada">
+  <ng-content />
+  <button
+    class="campo-senha-toggle"
+    type="button"
+    [attr.aria-label]="(visivel() ? 'Ocultar senha' : 'Mostrar senha') + (rotulo() === 'Senha' ? '' : ' — ' + rotulo())"
+    [attr.aria-controls]="campo()?.nativeElement?.id"
+    (click)="alternar()"
+  >
+    <span class="material-icons" aria-hidden="true">{{ visivel() ? 'visibility_off' : 'visibility' }}</span>
+  </button>
+</div>

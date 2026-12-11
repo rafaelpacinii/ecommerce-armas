@@ -1,0 +1,89 @@
+
+    <div class="painel">
+      <app-admin-page-header
+        eyebrow="Painel Operacional · EcommerceArmas"
+        title="Visão geral do dia"
+        subtitle="Indicadores de conformidade, fila prioritária e atalhos administrativos."
+      >
+        @if (auth.usuario()?.perfis?.includes('ADMINISTRADOR')) {
+          <a routerLink="/admin/equipe" class="ed-btn ed-btn-outline ed-btn-sm">Gerenciar equipe</a>
+        }
+        <a routerLink="/admin/pedidos" class="ed-btn ed-btn-primary ed-btn-sm">Fila de pedidos</a>
+      </app-admin-page-header>
+      @if (carregando()) {
+        <p role="status">Carregando indicadores…</p>
+      }
+      @if (erro()) {
+        <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+        <button
+          type="button"
+          class="ed-btn ed-btn-outline"
+          (click)="carregar()"
+        >
+          Tentar novamente
+        </button>
+      }
+      @if (resumo(); as dados) {
+        <dl class="indicadores">
+          @for (indicador of indicadores(); track indicador.nome) {
+            <div class="ed-card indicador" [class.urgente]="indicador.urgente">
+              <dt>{{ indicador.nome }}</dt>
+              <dd>{{ indicador.valor }}</dd>
+            </div>
+          }
+        </dl>
+        <div class="divisao">
+          <section class="ed-card" aria-labelledby="fila-prioritaria">
+            <h2 id="fila-prioritaria">Fila prioritária</h2>
+            @if (dados.filaPrioritaria.length) {
+              <div class="ed-table-wrap">
+                <table class="ed-table" aria-labelledby="fila-prioritaria">
+                  <thead>
+                    <tr>
+                      <th scope="col">Pedido</th>
+                      <th scope="col">Cliente</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Prazo</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (pedido of dados.filaPrioritaria; track pedido.id) {
+                      <tr>
+                        <th scope="row">
+                          <span class="ed-mono">{{ pedido.codigoPedido }}</span>
+                        </th>
+                        <td>{{ pedido.clienteNome }}</td>
+                        <td>
+                          <span
+                            class="ed-badge"
+                            [class]="badgeStatus(pedido.status.id)"
+                            >{{ pedido.status.label }}</span
+                          >
+                        </td>
+                        <td>
+                          {{ formatarDataHoraBr(pedido.prazoLimite48h) }}
+                          @if (pedido.sla48hCritico) {
+                            <span class="ed-badge ed-badge-danger"
+                              >SLA 48 h crítico</span
+                            >
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <p>Nenhum pedido na fila prioritária.</p>
+            }
+          </section>
+          <nav class="ed-card" aria-label="Atalhos da administração">
+            <h2>Consultas rápidas</h2>
+            <a routerLink="/admin/armas">Modelos do acervo</a>
+            <a routerLink="/admin/exemplares">Registros do cofre</a>
+            <a routerLink="/admin/clientes">Clientes e credenciais</a>
+            <a routerLink="/admin/logistica">Registros de logística</a>
+          </nav>
+        </div>
+      }
+    </div>

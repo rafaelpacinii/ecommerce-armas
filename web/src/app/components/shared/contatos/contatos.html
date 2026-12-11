@@ -1,0 +1,28 @@
+
+    <form [formGroup]="form" class="ed-card" (ngSubmit)="enviar()">
+      <fieldset [disabled]="ocupado()">
+        <legend>Dados de contato</legend>
+        <label class="ed-field">Ocupação
+          <input class="ed-input" formControlName="ocupacaoLicita" maxlength="120">
+        </label>
+        <div formArrayName="telefones">
+          @for (grupo of telefones.controls; track grupo; let i = $index) {
+            <fieldset [formGroupName]="i">
+              <legend>Telefone {{ i + 1 }}</legend>
+              <label class="ed-field">DDD <input class="ed-input" appMask="ddd" formControlName="ddd" inputmode="numeric" maxlength="2" required></label>
+              <label class="ed-field">Número <input class="ed-input" appMask="telefone" formControlName="numero" inputmode="tel" maxlength="10" required></label>
+              <label class="ed-field">Tipo
+                <select class="ed-input" formControlName="tipoTelefoneId">
+                  <option [ngValue]="1">Celular</option><option [ngValue]="2">Residencial</option><option [ngValue]="3">Comercial</option>
+                </select>
+              </label>
+              <label><input type="radio" name="principal" [checked]="grupo.controls.principal.value" (change)="preferir(i)"> Principal</label>
+              <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" (click)="remover(i)">Remover telefone</button>
+            </fieldset>
+          }
+        </div>
+        <button type="button" class="ed-btn ed-btn-outline" (click)="adicionar()">Adicionar telefone</button>
+        <button type="submit" class="ed-btn ed-btn-primary">Salvar contatos</button>
+      </fieldset>
+      @if (erro()) { <p role="alert" class="ed-alert ed-alert-danger">{{ erro() }}</p> }
+    </form>

@@ -1,0 +1,166 @@
+<section class="home-cover store-container" aria-labelledby="titulo-home">
+  <div class="cover-panel">
+    <div>
+      <p class="ed-eyebrow">Engenharia e responsabilidade</p>
+      <h1 id="titulo-home">Precisão, guarda e conformidade.</h1>
+      <p class="cover-lead">Conheça os modelos, a documentação e o cuidado por trás do acervo da Arsenal Legal.</p>
+      <a href="#catalogo" class="ed-btn ed-btn-primary cover-action">
+        Ver destaques <span class="material-icons" aria-hidden="true">arrow_downward</span>
+      </a>
+    </div>
+    <figure class="cover-photo">
+      <img
+        src="/images/banners/hero-01-engenharia-nacional.webp"
+        alt="Peça de exposição em um suporte de madeira, junto à janela"
+        width="1600"
+        height="900"
+        fetchpriority="high"
+      />
+      <figcaption>Arsenal Legal · Vitrine do acervo</figcaption>
+    </figure>
+  </div>
+  <nav class="home-index" aria-label="Seções da página inicial">
+    <a href="#perspectivas">Perspectivas</a>
+    <a href="#rito-legal">Rito legal</a>
+    <a href="#cuidados">Cuidados com o acervo</a>
+  </nav>
+</section>
+
+<section class="brands-section store-container" aria-label="Fabricantes">
+  <div class="brand-window">
+    <div class="brand-track">
+      @for (copia of [false, true]; track copia) {
+        <ul class="brand-set" [attr.aria-hidden]="copia ? 'true' : null">
+          @for (marca of marcas; track marca.arquivo) {
+            <li>
+              <img [src]="'/images/marcas/' + marca.arquivo + '.svg'" [alt]="copia ? '' : marca.nome"
+                width="264" height="96" loading="lazy" />
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="home-section store-container" id="perspectivas" aria-labelledby="portal-titulo">
+  <div class="story-panel">
+    <h2 id="portal-titulo">Três perspectivas sobre o acervo</h2>
+    <div class="view-grid">
+      <figure class="view-photo" id="perspectiva-imagem">
+        @let fotos = fotosDaPerspectiva();
+        <div class="view-frames">
+          @for (ato of atos; track ato.foto; let indice = $index) {
+            <img #foto [src]="'/images/banners/' + ato.foto + '.webp'" [alt]="ato.alt"
+              [class.view-frame-active]="fotos.atual === indice"
+              [class.view-frame-previous]="fotos.anterior === indice"
+              [attr.aria-hidden]="fotos.atual !== indice ? 'true' : null"
+              width="1600" height="900" fetchpriority="low" (load)="prepararFoto(foto, indice)" />
+          }
+        </div>
+        <figcaption>{{ atos[fotos.atual].titulo }}</figcaption>
+      </figure>
+      <div class="view-list">
+        @for (ato of atos; track ato.foto; let indice = $index) {
+          <article class="view-row">
+            <h3>
+              <button type="button" [attr.aria-pressed]="atoAtivo() === indice"
+                aria-controls="perspectiva-imagem perspectiva-descricao" (click)="selecionarCena('perspectivas', indice)">
+                {{ ato.titulo }}
+                <span class="material-icons" aria-hidden="true">east</span>
+              </button>
+            </h3>
+          </article>
+        }
+        <div class="view-description" id="perspectiva-descricao">
+          @for (ato of atos; track ato.foto; let indice = $index) {
+            <p [class.view-description-active]="atoAtivo() === indice"
+              [attr.aria-hidden]="atoAtivo() !== indice ? 'true' : null">{{ ato.texto }}</p>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="home-section home-catalog" id="catalogo" aria-labelledby="destaques-titulo">
+  <div class="store-container">
+    <h2 id="destaques-titulo" class="catalog-head">Destaques do acervo</h2>
+
+    @if (carregando()) {
+      <p role="status">Carregando destaques…</p>
+    } @else if (erro(); as mensagem) {
+      <p role="alert" class="ed-alert ed-alert-danger">{{ mensagem }}</p>
+      <button type="button" class="ed-btn ed-btn-outline" (click)="carregar()">Tentar novamente</button>
+    } @else if (!destaques().length) {
+      <p>Nenhum modelo em destaque.</p>
+    } @else {
+      <div class="home-grid">
+        @for (arma of destaques(); track arma.id) {
+          <article class="catalog-card">
+            <a [routerLink]="['/armas', referenciaRota(arma.nome, arma.id)]">
+              <div class="catalog-image">
+                @if (imagem(arma); as capa) {
+                  <img [src]="capa.url" [alt]="capa.textoAlternativo || arma.nome" width="1000" height="750" loading="lazy" />
+                } @else {
+                  <span>Imagem indisponível</span>
+                }
+              </div>
+              <div class="catalog-body">
+                <p class="catalog-spec">{{ arma.categoria.nome }} · {{ arma.calibre.codigoNominal }}</p>
+                <h3>{{ arma.nome }}</h3>
+                <p class="catalog-price">{{ formatoPreco(arma.preco) }}</p>
+                <div class="catalog-next">
+                  <span class="ed-badge" [class.ed-badge-terracotta]="arma.classificacaoLegal.id === 2"
+                    [class.ed-badge-forest]="arma.classificacaoLegal.id !== 2">{{ arma.classificacaoLegal.label }}</span>
+                  <span class="catalog-link">Ver detalhes <span class="material-icons" aria-hidden="true">east</span></span>
+                </div>
+              </div>
+            </a>
+          </article>
+        }
+      </div>
+    }
+    <a routerLink="/catalogo" class="ed-btn ed-btn-outline catalog-all">Ver catálogo completo</a>
+  </div>
+</section>
+
+<section class="home-section home-legal" id="rito-legal" aria-labelledby="rito-titulo">
+  <div class="store-container story-panel">
+    <h2 id="rito-titulo">As etapas do rito legal</h2>
+    <p class="legal-lead">Veja o que fica registrado da reserva à entrega e em quais etapas a equipe faz a conferência. Os pedidos acompanhados no portal são de teste, sem cobrança.</p>
+    <ol class="legal-controls">
+      @for (etapa of etapas; track etapa.titulo; let indice = $index) {
+        <li>
+          <button type="button" class="ed-btn" [attr.aria-pressed]="etapaAtiva() === indice"
+            aria-controls="etapa-detalhe" (click)="selecionarCena('rito-legal', indice)">{{ etapa.titulo }}</button>
+        </li>
+      }
+    </ol>
+    <div class="legal-detail" id="etapa-detalhe">
+      <div class="legal-progress" aria-hidden="true"
+        [style.--progresso]="(etapaAtiva() + 1) / etapas.length"></div>
+      @for (etapa of etapas; track etapa.titulo; let indice = $index) {
+        <div class="legal-stage" [class.legal-stage-active]="etapaAtiva() === indice"
+          [attr.aria-hidden]="etapaAtiva() !== indice ? 'true' : null">
+          <h3>{{ etapa.titulo }}</h3>
+          <p>{{ etapa.texto }}</p>
+        </div>
+      }
+    </div>
+    <p class="legal-announcement" role="status">{{ etapaAtual().titulo }}. {{ etapaAtual().texto }}</p>
+  </div>
+</section>
+
+<section class="home-section store-container" id="cuidados" aria-labelledby="confianca-titulo">
+  <h2 id="confianca-titulo">O cuidado por trás do acervo</h2>
+  <div class="home-grid">
+    @for (cena of cuidados; track cena.arquivo) {
+      <article class="care-card">
+        <img [src]="'/images/institucional/' + cena.arquivo + '.webp'" alt="" width="1120" height="630" loading="lazy" />
+        <h3>{{ cena.titulo }}</h3>
+        <p>{{ cena.texto }}</p>
+      </article>
+    }
+  </div>
+</section>

@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 @JsonFormat(shape = JsonFormat.Shape.OBJECT)
 public enum ProvedorPagamento {
     STRIPE(1, "Stripe Payments"),
-    SIMULADOR_DEV_TEST(2, "Simulador local de desenvolvimento/teste");
+    SIMULADOR_DEV_TEST(2, "Processamento eletrônico integrado");
 
     private final Integer id;
     private final String label;

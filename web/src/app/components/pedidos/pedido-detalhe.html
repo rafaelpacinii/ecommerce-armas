@@ -1,0 +1,143 @@
+
+    <div [class.store-container]="!equipe" class="pagina">
+      @if (equipe) {
+        <app-admin-page-header title="Detalhes do pedido">
+          <a routerLink="/admin/pedidos" class="ed-btn ed-btn-outline">Voltar à fila</a>
+        </app-admin-page-header>
+      } @else {
+        @let codigo = detalhe()?.pedido?.id?.slice(0, 8);
+        <app-breadcrumbs [items]="[
+          { label: 'Meus pedidos', link: '/minha-conta/meus-pedidos' },
+          { label: codigo ? 'Pedido ' + codigo : 'Detalhes do pedido' }
+        ]" />
+        <h1>Detalhes do pedido</h1>
+      }
+      @if (erro()) { <p role="alert" class="ed-alert ed-alert-danger">{{ erro() }}</p> }
+      @if (carregando()) { <p role="status">Carregando pedido…</p> }
+      @if (detalhe(); as d) {
+        <section class="ed-card resumo">
+          <div class="linha">
+            <h2>Pedido {{ d.pedido.id.slice(0, 8) }}</h2>
+            <button type="button" class="ed-btn ed-btn-outline" [disabled]="carregando() || enviando()"
+              (click)="carregar()">Atualizar pedido</button>
+          </div>
+          <dl>
+            <div><dt>Pagamento</dt><dd>{{ pagamentos[d.pedido.pagamento] }}</dd></div>
+            <div><dt>Etapa do pedido</dt><dd>{{ etapas[d.pedido.etapa] }}</dd></div>
+            <div><dt>Próxima ação</dt><dd>{{ pagamentoBloqueado() ? "O pedido contém um item retirado do catálogo. Você pode cancelá-lo." : proxima[d.pedido.etapa] }}</dd></div>
+            <div><dt>Perfil</dt><dd>{{ perfis[d.pedido.perfil] }}</dd></div>
+            <div><dt>Modalidade</dt><dd>{{ modalidades[d.pedido.modalidade] }}</dd></div>
+            <div><dt>Total</dt><dd>{{ d.totalCentavos / 100 | currency:'BRL' }}</dd></div>
+            @if (d.horario) { <div><dt>Horário de retirada</dt><dd>{{ d.horario === 'MANHA' ? '10h' : '15h' }}</dd></div> }
+          </dl>
+          @if (d.pedido.etapa === 'AGUARDANDO_PAGAMENTO') {
+            @if (retornoStripe) {
+              <p class="ed-alert ed-alert-info" role="status">Aguardando confirmação da Stripe. Você pode atualizar o pedido.</p>
+            }
+            <small>Confirme o pagamento seguro via Stripe para prosseguir com o pedido.</small>
+            @if (!pagamentoBloqueado()) {
+              <p>O pedido fica disponível para confirmação até {{ d.expiraEm | date:'short' }}.</p>
+            }
+          }
+          @if (pendencia(); as motivoAtual) {
+            <p class="ed-alert ed-alert-info"><strong>Motivo da correção:</strong> {{ motivoAtual }}</p>
+          }
+          @if (exigeAnalise()) {
+            <ol class="fases" aria-label="Etapas do pedido">
+              @for (fase of fases; track fase; let i = $index) {
+                <li [attr.aria-current]="i === faseAtual[d.pedido.etapa] ? 'step' : null">{{ fase }}</li>
+              }
+            </ol>
+          }
+        </section>
+
+        @if (d.acoes.length) {
+          <section class="ed-card acoes" aria-labelledby="acoes-pedido">
+            <h2 id="acoes-pedido">Ações disponíveis</h2>
+            @if (d.acoes.includes('ENVIAR_AMOSTRA')) {
+              <div class="linha">
+                <label class="ed-field">Documento
+                  <select class="ed-input" [(ngModel)]="amostra">
+                    <option value="LEGIVEL">Versão legível</option>
+                    <option value="ILEGIVEL">Versão ilegível</option>
+                  </select>
+                </label>
+                <a [href]="urlAmostra()">Baixar modelo de documento</a>
+                <label class="ed-field">Selecionar arquivo do documento
+                  <input class="ed-input" type="file" accept=".txt,text/plain" (change)="selecionarArquivo($event)" />
+                </label>
+              </div>
+            }
+            @if (d.acoes.includes('AGENDAR')) {
+              <label class="ed-field">Horário de retirada
+                <select class="ed-input" [(ngModel)]="horario">
+                  <option value="MANHA">10h</option><option value="TARDE">15h</option>
+                </select>
+              </label>
+            }
+            @if (d.acoes.includes('SOLICITAR_CORRECAO')) {
+              <label class="ed-field">Motivo da correção
+                <textarea class="ed-input" rows="3" maxlength="300" [(ngModel)]="motivo"
+                  placeholder="Exemplo: o arquivo está ilegível na primeira página."></textarea>
+              </label>
+            }
+            <div class="linha">
+              @for (acao of d.acoes; track acao; let i = $index) {
+                <button type="button" class="ed-btn"
+                  [class.ed-btn-primary]="i === 0" [class.ed-btn-outline]="i !== 0"
+                  [disabled]="enviando() || carregando() || validandoArquivo()" (click)="executar(acao)">{{ acao === 'CONFIRMAR_PAGAMENTO' && d.stripe ? 'Continuar na Stripe' : acoes[acao] }}</button>
+              }
+            </div>
+          </section>
+        }
+
+        <div class="grade">
+          <section class="ed-card" aria-labelledby="itens-pedido">
+            <h2 id="itens-pedido">Itens e reserva</h2>
+            <ul>
+              @for (item of d.itens; track item.codigo) {
+                <li>{{ item.quantidade }} × {{ item.nome }}</li>
+              }
+            </ul>
+            @if (d.unidades.length) {
+              <ul>
+                @for (unidade of d.unidades; track unidade.serial) {
+                  <li>{{ unidade.serial }} · {{ unidades[unidade.status] }}</li>
+                }
+              </ul>
+            }
+            @if (d.nota) {
+              <div class="nota">
+                <h3>Comprovante do pedido</h3>
+                <p>Registro interno de liberação do pedido.</p>
+                <p class="codigo">{{ d.nota }}</p>
+              </div>
+            }
+          </section>
+          <section class="ed-card" aria-labelledby="documentos-pedido">
+            <h2 id="documentos-pedido">Documentos e revisões</h2>
+            @for (doc of d.documentos; track doc.etapa + doc.versao) {
+              <details>
+                <summary>{{ doc.etapa === 'INICIAL' ? 'Documento inicial' : 'Registro' }} · Versão {{ doc.versao }} · {{ decisoes[doc.decisao] }}</summary>
+                @if (doc.motivo) { <p><strong>Motivo:</strong> {{ doc.motivo }}</p> }
+                <pre>{{ doc.previa }}</pre>
+              </details>
+            } @empty {
+              <p>Nenhum documento enviado.</p>
+            }
+          </section>
+        </div>
+        <section class="ed-card" aria-labelledby="historico-pedido">
+          <h2 id="historico-pedido">Histórico</h2>
+          <ol class="historico">
+            @for (evento of d.historico; track $index) {
+              <li>
+                <time [attr.datetime]="evento.em">{{ evento.em | date:'short' }}</time>
+                <strong>{{ evento.autor === 'Simulador' ? 'Sistema' : evento.autor }} · {{ etapas[evento.atual] }}</strong>
+                <span>{{ evento.descricao }}</span>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    </div>

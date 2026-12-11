@@ -1,0 +1,51 @@
+
+    @if (carregandoCatalogo()) {
+      <p role="status">Carregando produtos…</p>
+    } @else if (erroCatalogo()) {
+      <p class="ed-alert ed-alert-danger" role="alert">{{ erroCatalogo() }}</p>
+      <button type="button" class="ed-btn ed-btn-outline" (click)="carregar()">Tentar novamente</button>
+    } @else if (visiveis().length) {
+      <section class="ed-card produtos" aria-labelledby="produtos-catalogo">
+        <div class="cabecalho">
+          <div>
+            <h2 id="produtos-catalogo">Produtos</h2>
+          </div>
+          <div class="cabecalho">
+            <a routerLink="/como-funciona" class="ed-btn ed-btn-outline">Consultar cadastro</a>
+            @if (!auth.isAuthenticated()) {
+              <a routerLink="/login" [queryParams]="{returnUrl: '/catalogo'}" class="ed-btn ed-btn-outline">Entrar para adicionar</a>
+            }
+            @if (carrinho.totalItens()) {
+              <a routerLink="/carrinho" class="ed-btn ed-btn-outline">Ver carrinho ({{ carrinho.totalItens() }})</a>
+            }
+          </div>
+        </div>
+        <div class="grade">
+          @for (produto of visiveis(); track produto.codigo) {
+            <article class="ed-card-stone item">
+              <h3>{{ produto.nome }}</h3>
+              <p>{{ produto.precoCentavos / 100 | currency:'BRL' }}</p>
+              <small>Inclui análise documental do pedido</small>
+              @if (produto.disponivel === 0) {
+                <p>Sem estoque</p>
+              } @else if (auth.isAuthenticated() && !auth.isAdmin()) {
+                @if (situacao.erro()) {
+                  <p class="motivo">Não foi possível verificar sua conta.</p>
+                  <button type="button" class="ed-btn ed-btn-outline" (click)="situacao.recarregar()">Tentar novamente</button>
+                } @else if (situacao.resultado()?.apto !== true) {
+                  <p class="motivo">{{ situacao.resultado()?.motivo ?? 'Verificando a situação da conta…' }}</p>
+                  @if (situacao.resultado()) {
+                    <a routerLink="/como-funciona">Ver pendências do cadastro</a>
+                  }
+                }
+                <button type="button" class="ed-btn ed-btn-primary" [disabled]="!podeAdicionar(produto)"
+                  [attr.aria-label]="'Adicionar ao carrinho: ' + produto.nome" (click)="adicionar(produto)">
+                  {{ atingiuLimite(produto) ? 'Limite no carrinho' : 'Adicionar ao carrinho' }}
+                </button>
+              }
+            </article>
+          }
+        </div>
+        <p class="feedback" role="status">{{ mensagem() }}</p>
+      </section>
+    }

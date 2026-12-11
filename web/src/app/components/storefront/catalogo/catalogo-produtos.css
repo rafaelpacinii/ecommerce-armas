@@ -1,0 +1,9 @@
+
+    :host { display: block; }
+    .produtos, .item { display: grid; gap: .8rem; }
+    .cabecalho { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; }
+    .grade { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 16rem),1fr)); gap: .75rem; }
+    .item { padding: 1rem; align-content: start; }
+    h2, h3, p { margin: 0; }
+    .motivo { color: var(--ink-secondary); }
+    .feedback:empty { display: none; }

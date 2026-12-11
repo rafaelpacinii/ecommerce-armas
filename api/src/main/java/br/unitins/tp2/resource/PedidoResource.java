@@ -13,6 +13,7 @@ import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.util.List;
 
 @Path("/")
 @Produces(MediaType.APPLICATION_JSON)
@@ -36,6 +37,13 @@ public class PedidoResource {
     }
 
     @GET
+    @Path("/pedidos/me/aptidao-carrinho")
+    @RolesAllowed("CLIENTE")
+    public List<Long> aptidaoCarrinho(@QueryParam("arma") List<Long> armas) {
+        return service.consultarAptidaoCarrinho(armas);
+    }
+
+    @GET
     @Path("/pedidos/me")
     @RolesAllowed({"CLIENTE", "ADMINISTRADOR"})
     public Response meusPedidos() {
@@ -55,6 +63,13 @@ public class PedidoResource {
     @RolesAllowed({"CLIENTE", "ADMINISTRADOR"})
     public Response detalheMeuPedido(@PathParam("id") Long id) {
         return Response.ok(service.buscarMeuPedido(id)).build();
+    }
+
+    @GET
+    @Path("/pedidos/me/codigo/{codigo}")
+    @RolesAllowed({"CLIENTE", "ADMINISTRADOR"})
+    public Response detalheMeuPedidoPorCodigo(@PathParam("codigo") String codigo) {
+        return Response.ok(service.buscarMeuPedidoPorCodigo(codigo)).build();
     }
 
     @POST

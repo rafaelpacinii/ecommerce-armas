@@ -1,0 +1,111 @@
+
+    <div class="pub-wrapper">
+      <app-public-header />
+
+      <!-- Page Content -->
+      <main class="main-content">
+        <router-outlet />
+      </main>
+
+      <!-- 2-Tier Editorial Cream/Sand Footer -->
+      <footer class="pub-footer">
+        <div class="footer-steps-band">
+          <div class="store-container steps-grid">
+            <div class="step-item">
+              <span class="step-num">01</span>
+              <div>
+                <strong>Seleção &amp; Reserva</strong>
+                <p>Escolha a arma compatível com sua categoria e confirme o pagamento seguro.</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <span class="step-num">02</span>
+              <div>
+                <strong>Dossiê Etapa 1</strong>
+                <p>Envie sua Autorização de Aquisição e documentos para análise do Armeiro.</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <span class="step-num">03</span>
+              <div>
+                <strong>NF-e &amp; Número de Série</strong>
+                <p>Alocação do exemplar no cofre e comunicação legal em até 48 horas.</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <span class="step-num">04</span>
+              <div>
+                <strong>CRAF, GT &amp; Entrega PCE</strong>
+                <p>Retirada presencial ou transporte blindado exclusivo ao titular do CPF.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-links-band">
+          <div class="store-container footer-cols">
+            <div class="footer-brand-col">
+              <img src="/images/brand/logo-primary.svg" alt="Arsenal Legal" height="32" />
+              <p>
+                Comércio regulamentado de Produtos Controlados pelo Exército (PCE) e armas de fogo
+                com rastreabilidade integral SINARM/PF e SIGMA.
+              </p>
+            </div>
+            <div>
+              <h4>Catálogo</h4>
+              <ul>
+                <li><a routerLink="/catalogo">Todas as Armas</a></li>
+                <li><a routerLink="/catalogo" [queryParams]="{ especie: 'pistola' }">Pistolas</a></li>
+                <li><a routerLink="/catalogo" [queryParams]="{ especie: 'revolver' }">Revólveres</a></li>
+                <li><a routerLink="/catalogo" [queryParams]="{ especie: 'carabina' }">Carabinas</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Portal do Adquirente</h4>
+              <ul>
+                @if (!auth.isAdmin()) {
+                  <li><a routerLink="/minha-conta/credenciais">Credenciais CR</a></li>
+                  <li><a routerLink="/checkout">Checkout Regulamentado</a></li>
+                }
+                <li><a routerLink="/carrinho">Meu Carrinho</a></li>
+                <li><a routerLink="/login">Acessar Conta</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Conformidade Legal</h4>
+              <ul>
+                <li>Lei nº 10.826/2003 (Estatuto do Desarmamento)</li>
+                <li>Decreto nº 11.615/2023 &amp; 12.345/2024</li>
+                <li>Entrega física somente após NF-e, CRAF e Guia de Tráfego</li>
+                <li>Envio exclusivo via Transportadora PCE / TECA</li>
+                <li>Cofre Central — Palmas / TO</li>
+              </ul>
+            </div>
+          </div>
+          <div class="store-container footer-bottom">
+            <span>© 2026 Arsenal Legal</span>
+            <span>Venda proibida para menores de 25 anos (salvo exceções legais)</span>
+          </div>
+        </div>
+      </footer>
+
+      <!-- First-Visit Legal Age Gate Modal -->
+      @if (mostrarGateLegal()) {
+        <div class="gate-backdrop" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+          <div class="gate-modal">
+            <span class="ed-eyebrow">Acesso Regulamentado · Lei 10.826/2003</span>
+            <h2 id="gate-title">Declaração de Maioridade e Ciência Legal</h2>
+            <p>
+              Este portal comercializa Produtos Controlados (armas de fogo) exclusivamente para
+              pessoas físicas legalmente habilitadas no Brasil (SINARM/PF ou SIGMA/Exército),
+              mediante comprovação documental, emissão de CRAF e Guia de Tráfego.
+            </p>
+            <div class="gate-actions">
+              <button type="button" class="ed-btn ed-btn-primary" (click)="aceitarGateLegal()">
+                Tenho 25 anos ou mais (ou habilitação legal) e estou ciente
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>

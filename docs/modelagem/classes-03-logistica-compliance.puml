@@ -76,6 +76,7 @@ class UnidadeRetirada <<Entity>> {
 }
 
 class Pedido <<Entity>> {
+  - retiradaAgendadaPara : Instant [0..1]
   - codigoPedido : String
   - status : StatusPedido
   - modalidadeEntrega : ModalidadeEntregaPce
@@ -100,6 +101,7 @@ class DocumentoConformidade <<Entity>> {
   - dataValidade : LocalDate [0..1]
   - arquivoUrl : String [0..1]
   - statusValidacao : StatusValidacaoDocumento
+  - numeroEnvio : Integer
   - motivoRejeicao : String [0..1]
   - submetidoEm : Instant
   - avaliadoEm : Instant [0..1]
@@ -170,6 +172,8 @@ enum FaseConformidadeLegal <<enumeration>> {
   EM_ANALISE_CRAF_E_GUIA (5, "Em análise CRAF e GT")
   LIBERADO_PARA_EXPEDICAO_RETIRADA (6, "Liberado para entrega")
   REPROVADO_DOCUMENTACAO (7, "Reprovado")
+  CORRECAO_INICIAL_SOLICITADA (8, "Corrigir arquivo inicial")
+  CORRECAO_REGISTRO_SOLICITADA (9, "Corrigir arquivo de registro")
 }
 
 enum TipoDocumentoLegal <<enumeration>> {
@@ -209,7 +213,7 @@ TransportadoraPce "0..*" o-- "1..*" Estado : cobreUfs >
 UnidadeRetirada "0..1" o-- "0..*" Administrador : lotaEquipe >
 
 ' Composição
-Pedido "1" *-- "1" ProcessoConformidade : abreDossie >
+Pedido "1" *-- "0..1" ProcessoConformidade : abreDossie >
 ProcessoConformidade "1" *-- "0..*" DocumentoConformidade : reuneDocumentos >
 Pedido "1" *-- "0..1" NotaFiscalPedido : faturaCom >
 Pedido "1" *-- "0..*" GuiaTrafegoLogistica : exigeGuias >
@@ -236,4 +240,12 @@ DocumentoConformidade ..> OrgaoRegulador
 DocumentoConformidade ..> StatusValidacaoDocumento
 GuiaTrafegoLogistica ..> TipoGuiaTransito
 GuiaTrafegoLogistica ..> OrgaoRegulador
+DocumentoConformidade "0..1" --> "0..1" DocumentoConformidade : substitui envio anterior >
+note right of DocumentoConformidade
+  Cada reenvio cria uma versão do mesmo tipo e processo.
+  Preservar o original, o motivo da correção e o autor.
+  No reenvio, retomar a análise da mesma etapa.
+  O número do envio é independente do controle de concorrência.
+end note
+
 @enduml

@@ -1,0 +1,73 @@
+
+    <section class="ed-card" aria-labelledby="login-title">
+      <img
+        src="/images/brand/logo-primary.svg"
+        width="220"
+        height="44"
+        alt="Arsenal Legal"
+      />
+      <h1 id="login-title">Entrar na sua conta</h1>
+      <p>Acesse o acompanhamento dos seus registros e os dados da sua conta.</p>
+      <form novalidate [formGroup]="form" (ngSubmit)="entrar()">
+        <label class="ed-field"
+          >E-mail
+          <input
+            class="ed-input"
+            [readOnly]="etapa() !== 'email'"
+            type="email"
+            formControlName="email"
+            autocomplete="username"
+            required
+          />
+        </label>
+        @if (etapa() === 'convite') {
+          <label>Código de acesso <input class="ed-input" appMask="convite" inputmode="numeric" maxlength="6" formControlName="codigo" autocomplete="one-time-code"></label>
+          <label>Nome completo <input class="ed-input" formControlName="nomeCompleto"></label>
+          <label class="ed-field">CPF <input class="ed-input" appMask="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" formControlName="cpf"></label>
+          <label>Data de nascimento <input class="ed-input" type="date" formControlName="dataNascimento"></label>
+        }
+        @if (etapa() !== 'email') {
+          <app-campo-senha rotulo="Senha">
+            <input #senha class="ed-input" id="login-senha" type="password" formControlName="senha"
+              maxlength="128" [attr.autocomplete]="etapa() === 'convite' ? 'new-password' : 'current-password'"
+              [attr.aria-describedby]="etapa() === 'convite' ? 'convite-regra-senha' : null"
+              (input)="erroConfirmacaoSenha.set('')" />
+          </app-campo-senha>
+          @if (etapa() === 'convite') {
+            <small id="convite-regra-senha">Use pelo menos 12 caracteres.</small>
+            <app-campo-senha rotulo="Confirmar senha">
+              <input #senha class="ed-input" id="login-confirmar-senha" type="password"
+                formControlName="confirmacaoSenha" autocomplete="new-password" minlength="12" maxlength="128"
+                [attr.aria-invalid]="erroConfirmacaoSenha() ? 'true' : null"
+                [attr.aria-describedby]="erroConfirmacaoSenha() ? 'convite-erro-confirmacao' : null"
+                (input)="erroConfirmacaoSenha.set('')" required />
+            </app-campo-senha>
+            @if (erroConfirmacaoSenha()) {
+              <small id="convite-erro-confirmacao" class="convite-erro-confirmacao" role="alert">
+                {{ erroConfirmacaoSenha() }}
+              </small>
+            }
+          }
+          <button type="button" [disabled]="enviando()" (click)="reiniciar()">Alterar e-mail</button>
+        }
+        @if (erro()) {
+          <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+        }
+        <button
+          class="ed-btn ed-btn-primary"
+          type="submit"
+          [disabled]="enviando()"
+        >
+          {{ enviando() ? "Aguarde…" : etapa() === "email" ? "Continuar" : etapa() === "convite" ? "Ativar conta" : "Entrar" }}
+        </button>
+      </form>
+      @if (opcoesEmail()?.email && etapa() !== 'convite') {
+        <div class="opcoes-email">
+          @if (opcoesEmail()?.acesso) {
+            <a routerLink="/acesso-email">Entrar por e-mail</a>
+          }
+          <a routerLink="/recuperar-senha">Esqueci minha senha</a>
+        </div>
+      }
+      <p>Ainda não tem cadastro? <a routerLink="/cadastro">Criar conta</a></p>
+    </section>

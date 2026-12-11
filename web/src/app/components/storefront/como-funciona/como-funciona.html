@@ -1,0 +1,182 @@
+<div class="store-container pagina">
+  @if (referenciaModelo() !== null) {
+    @if (modelo(); as ficha) {
+      <app-breadcrumbs [items]="[
+        { label: 'Catálogo', link: retornoCatalogo.rota() },
+        { label: ficha.nome, link: ['/armas', referenciaRota(ficha.nome, ficha.id)],
+          state: retornoCatalogo.estado() },
+        { label: 'Conformidade do modelo' }
+      ]" />
+    }
+    <header>
+      <h1>Conformidade do modelo</h1>
+      <p>
+        Consulte a classificação e a situação da conta para o modelo
+        selecionado.
+      </p>
+    </header>
+    <section class="ed-card conformidade-modelo" aria-label="Situação do modelo">
+      @if (modelo(); as ficha) {
+        <h2>{{ ficha.nome }}</h2>
+        <span class="ed-badge ed-badge-terracotta">{{
+          ficha.classificacaoLegal.label
+        }}</span>
+        <p>
+          O uso restrito está sujeito à análise de conformidade pela equipe
+          responsável.
+        </p>
+        @switch (aptidaoModelo.situacao(ficha.id)) {
+          @case ("apto") {
+            <p>
+              A conta atende aos requisitos verificados para este modelo. A
+              análise documental continua obrigatória.
+            </p>
+          }
+          @case ("pendente") {
+            <p>
+              A conta ainda não atende aos requisitos verificados para este
+              modelo.
+            </p>
+          }
+          @case ("visitante") {
+            <p>Entre na sua conta para consultar a situação.</p>
+          }
+          @case ("verificando") {
+            <p role="status">Verificando a situação da conta…</p>
+          }
+          @case ("erro") {
+            <p role="alert">Não foi possível verificar a situação da conta.</p>
+            <button
+              type="button"
+              class="ed-btn ed-btn-outline ed-btn-sm"
+              (click)="aptidaoModelo.recarregar()"
+            >
+              Tentar novamente
+            </button>
+          }
+        }
+      } @else if (erroModelo()) {
+        <p role="alert">Modelo de uso restrito não encontrado.</p>
+        <a [routerLink]="retornoCatalogo.rota()" class="ed-btn ed-btn-outline"
+          >Voltar ao catálogo</a
+        >
+      } @else {
+        <p role="status">Carregando classificação…</p>
+      }
+    </section>
+  } @else {
+    <header>
+      <h1>Como funciona</h1>
+      <p>
+        Acompanhe todas as etapas da aquisição regulamentada — do cadastro e
+        escolha da arma até o envio dos documentos, faturamento e entrega ao
+        titular.
+      </p>
+    </header>
+    <app-orientacao-conta />
+
+    <section class="ed-card" aria-labelledby="jornada-titulo">
+      <div class="jornada-cabecalho">
+        <div>
+          <span class="ed-eyebrow">Processo Completo SINARM / SIGMA</span>
+          <h2 id="jornada-titulo">Todas as etapas da compra até a entrega</h2>
+        </div>
+        <a routerLink="/catalogo" class="ed-btn ed-btn-primary ed-btn-sm"
+          >Explorar catálogo</a
+        >
+      </div>
+      <ol class="jornada-lista">
+        @for (etapa of etapasJornada; track etapa.numero) {
+          <li class="ed-card-stone jornada-item">
+            <span class="jornada-num ed-mono">{{ etapa.numero }}</span>
+            <div>
+              <h3>{{ etapa.titulo }}</h3>
+              <p>{{ etapa.descricao }}</p>
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+
+    @if (auth.usuario()) {
+      @if (!auth.isAdmin() && !auth.trocaSenhaObrigatoria()) {
+        <section class="ed-card" aria-labelledby="pedidos-andamento-titulo">
+          <div class="jornada-cabecalho">
+            <div>
+              <span class="ed-eyebrow">Acompanhamento do Titular</span>
+              <h2 id="pedidos-andamento-titulo">Meus Pedidos em Andamento</h2>
+            </div>
+            <button
+              type="button"
+              class="ed-btn ed-btn-outline ed-btn-sm"
+              [disabled]="carregandoPedidos()"
+              (click)="carregarPedidos()"
+            >
+              Atualizar pedidos
+            </button>
+          </div>
+
+          @if (erroPedidos()) {
+            <p class="ed-alert ed-alert-danger" role="alert">
+              {{ erroPedidos() }}
+            </p>
+          }
+          @if (carregandoPedidos()) {
+            <p role="status">Carregando seus pedidos…</p>
+          } @else if (pedidos().length) {
+            <div class="pedidos-lista">
+              @for (pedido of pedidos(); track pedido.id) {
+                <article class="ed-card-stone pedido-cartao">
+                  <div class="pedido-topo">
+                    <div>
+                      <strong class="ed-mono">{{ pedido.codigoPedido }}</strong>
+                      <small> · {{ formatarDataBr(pedido.criadoEm) }}</small>
+                    </div>
+                    <span [class]="badgeClasseStatusPedido(pedido.status.id)">{{
+                      pedido.status.label
+                    }}</span>
+                  </div>
+                  <p class="pedido-orientacao">
+                    {{ orientacaoPedido(pedido.status.id) }}
+                  </p>
+                  <ul class="pedido-itens">
+                    @for (item of pedido.itens; track item.id) {
+                      <li>{{ item.nomeArma }} · {{ item.quantidade }} un.</li>
+                    }
+                  </ul>
+                  <div class="pedido-acoes">
+                    <a
+                      [routerLink]="
+                        pedido.status.id === 1
+                          ? rotaPagamento(pedido.codigoPedido)
+                          : urlPedidoCliente(pedido.codigoPedido)
+                      "
+                      class="ed-btn ed-btn-primary ed-btn-sm"
+                    >
+                      {{ rotuloAcaoPedido(pedido.status.id) }}
+                    </a>
+                    @if (pedido.status.id === 1) {
+                      <a
+                        [routerLink]="urlPedidoCliente(pedido.codigoPedido)"
+                        class="ed-btn ed-btn-outline ed-btn-sm"
+                      >
+                        Ver dossiê
+                      </a>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          } @else if (!erroPedidos()) {
+            <div class="pedido-vazio">
+              <p>Você ainda não iniciou nenhum pedido.</p>
+              <a routerLink="/catalogo" class="ed-btn ed-btn-primary ed-btn-sm"
+                >Escolher arma no catálogo</a
+              >
+            </div>
+          }
+        </section>
+      }
+    }
+  }
+</div>

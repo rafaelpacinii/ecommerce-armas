@@ -38,6 +38,13 @@ class Administrador <<Entity>> {
   - cargo : CargoAdministrativo
 }
 
+class Acessorio <<Entity>> {
+  - sku : String
+  - nome : String
+  - preco : BigDecimal
+  - quantidadeEstoque : Integer
+}
+
 class Arma <<Entity>> {
   - sku : String
   - nome : String
@@ -71,6 +78,7 @@ class Cupom <<Entity>> {
 }
 
 class Pedido <<Entity>> {
+  - retiradaAgendadaPara : Instant [0..1]
   - codigoPedido : String
   - chaveCheckout : UUID
   - requisicaoHash : String
@@ -97,16 +105,17 @@ class Pedido <<Entity>> {
 
 class ItemPedido <<Entity>> {
   - skuSnapshot : String
-  - nomeArmaSnapshot : String
-  - marcaSnapshot : String
-  - calibreSnapshot : String
-  - classificacaoLegalSnapshot : ClassificacaoLegalPce
+  - nomeProdutoSnapshot : String
+  - marcaSnapshot : String [0..1]
+  - calibreSnapshot : String [0..1]
+  - classificacaoLegalSnapshot : ClassificacaoLegalPce [0..1]
   - quantidade : Integer
   - precoUnitario : BigDecimal
   + getSubtotal() : BigDecimal
 }
 
 class AlocacaoExemplarPedido <<Entity>> {
+  - liberadaEm : Instant [0..1]
   - numeroSerieSnapshot : String
   - alocadoEm : Instant
 }
@@ -151,6 +160,8 @@ class EventoWebhookPagamento <<Entity>> {
 }
 
 class EventoPedido <<Entity>> {
+  - statusAnterior : StatusPedido [0..1]
+  - origem : String
   - status : StatusPedido
   - ocorridoEm : Instant
   - etapa : String
@@ -195,7 +206,7 @@ enum StatusPedido <<enumeration>> {
 
 enum ProvedorPagamento <<enumeration>> {
   STRIPE (1, "Stripe Payments")
-  SIMULADOR_DEV_TEST (2, "Simulador dev/test")
+  SIMULADOR_DEV_TEST (2, "Confirmação interna sem cobrança")
 }
 
 enum FormaPagamento <<enumeration>> {
@@ -247,9 +258,10 @@ Cliente "1" <-- "0..*" Pedido : realiza
 Cliente "0..1" <-- "0..*" Desejo : favorita
 Desejo "0..*" --> "1" Arma : armaDesejada >
 Cupom "0..1" <-- "0..*" Pedido : aplicaDesconto
-ItemPedido "0..*" --> "1" Arma : referenciaSku >
-AlocacaoExemplarPedido "0..1" --> "1" ExemplarArma : exemplarFisico >
-AlocacaoExemplarPedido "0..*" --> "1" Administrador : alocadoPor >
+ItemPedido "0..*" --> "0..1" Arma : item serializado
+ItemPedido "0..*" --> "0..1" Acessorio : item simples
+AlocacaoExemplarPedido "0..*" --> "1" ExemplarArma : exemplarFisico >
+AlocacaoExemplarPedido "0..*" --> "0..1" Administrador : conferidoPor >
 EventoPedido "0..*" --> "0..1" Administrador : responsavelInterno >
 EventoWebhookPagamento "0..*" --> "0..1" Pagamento : reconcilia >
 AvaliacaoArma "0..*" --> "1" Cliente : autor >
@@ -270,4 +282,28 @@ Pagamento ..> FormaPagamento
 Pagamento ..> StatusPagamento
 EventoWebhookPagamento ..> ProvedorPagamento
 EventoWebhookPagamento ..> StatusProcessamentoWebhook
+DefaultEntity <|-- Acessorio
+
+note right of ItemPedido
+  Cada linha referencia um único tipo de item: serializado ou acessório.
+  O carrinho misto segue junto pela modalidade sujeita a análise.
+end note
+note right of Pedido
+  A tela combina o status do pedido com a fase do dossiê.
+  Só agendar em PRONTO_PARA_RETIRADA; salvar o horário e o estado juntos.
+  Na conclusão, ENTREGUE_AO_TITULAR aparece como "Retirada concluída"
+  ou "Entrega concluída", conforme a modalidade.
+end note
+note right of AlocacaoExemplarPedido
+  A confirmação de teste reserva todas as unidades do pedido de uma vez.
+  Cada exemplar admite uma única alocação ativa. O faturamento
+  usa a reserva existente. O reenvio mantém a mesma alocação.
+end note
+
+note right of Arma
+  quantidadeEstoque reflete a projeção de exemplares disponíveis.
+  Checkout apenas consulta. A confirmação atualiza a projeção e
+  a reserva na mesma transação; faturar não reduz o saldo novamente.
+end note
+
 @enduml

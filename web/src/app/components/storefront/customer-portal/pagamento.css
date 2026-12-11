@@ -1,0 +1,76 @@
+
+    .pay-page {
+      padding: 36px 0 64px;
+    }
+    .page-head h1 {
+      margin: 8px 0 24px;
+      font-size: 32px;
+    }
+    .pay-grid {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 24px;
+      align-items: start;
+    }
+    .order-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .order-code {
+      font-weight: 700;
+      font-size: 16px;
+      margin-right: 10px;
+    }
+    .countdown-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--status-warning-bg);
+      color: var(--status-warning);
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+    }
+    .pay-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .sum-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 14px;
+    }
+    .sum-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .divider {
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .total-row {
+      padding-top: 12px;
+      border-top: 1px solid var(--border-strong);
+      font-size: 18px;
+    }
+    .total-row strong {
+      font-family: var(--font-display);
+      color: var(--brand-forest);
+    }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+    .mb-20 { margin-bottom: 20px; }
+    @media (max-width: 900px) {
+      .pay-grid {
+        grid-template-columns: 1fr;
+      }
+
+    }

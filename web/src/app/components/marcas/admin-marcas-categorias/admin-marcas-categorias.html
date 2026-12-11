@@ -1,0 +1,305 @@
+
+    <app-admin-page-header
+      eyebrow="Catálogo Bélico 3NF · Domínios"
+      title="Marcas, categorias e países"
+      subtitle="Gerencie fabricantes, categorias do acervo e países de origem."
+    />
+    @if (rotaEdicao()) {
+      @if (carregando()) { <p role="status">Carregando registro…</p> }
+      @if (erro()) {
+        <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+        @if (falhaCarga()) {
+          <button type="button" class="ed-btn ed-btn-outline" (click)="carregar()">Tentar novamente</button>
+        }
+        <a class="ed-btn ed-btn-outline" [routerLink]="['/admin', aba()]" queryParamsHandling="preserve">Voltar à lista</a>
+      }
+    } @else {
+    <nav class="abas" aria-label="Cadastros do acervo">
+      @for (item of abas; track item.id) {
+        <a
+          class="ed-btn ed-btn-outline"
+          [attr.aria-current]="aba() === item.id ? 'true' : null"
+          [routerLink]="['/admin', item.id]"
+        >
+          {{ item.titulo }}
+        </a>
+      }
+    </nav>
+
+    <section class="ed-card" [attr.aria-label]="abaAtual().titulo">
+      @if (carregando()) {
+        <p role="status">Carregando registros…</p>
+      }
+      @if (erro()) {
+        <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+        @if (falhaCarga()) {
+          <button
+            class="ed-btn ed-btn-outline ed-btn-sm"
+            type="button"
+            (click)="carregar()"
+          >
+            Tentar novamente
+          </button>
+        }
+      }
+      <a class="ed-btn ed-btn-primary novo" [routerLink]="['/admin', aba(), 'novo']">{{ abaAtual().novo }}</a>
+      @if (linhas().length) {
+        <div class="ed-table-wrap">
+          <table class="ed-table" [attr.aria-label]="abaAtual().titulo">
+            <thead>
+              <tr>
+                <th scope="col">Nome</th>
+                <th scope="col">Referência</th>
+                @if (aba() !== "paises") { <th scope="col">Ativo?</th> }
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (linha of linhasPaginadas(); track linha.id) {
+                <tr>
+                  <th scope="row">
+                    <div class="nome-com-previa">
+                      @if (linha.imagemUrl) {
+                        <img [src]="linha.imagemUrl" [alt]="linha.nome" class="thumb-logo" width="44" height="32" loading="lazy" />
+                      }
+                      <span>{{ linha.nome }}</span>
+                    </div>
+                  </th>
+                  <td>{{ linha.info }}</td>
+                  @if (linha.ativo !== null && linha.versao !== null) {
+                    <td>
+                    <app-admin-active-toggle [colecao]="aba()" [id]="linha.id" [nome]="linha.nome"
+                      [ativo]="linha.ativo" [versao]="linha.versao" [desabilitado]="carregando()"
+                      (atualizado)="carregar()" />
+                  </td>
+                  }
+                  <td>
+                    <app-admin-edit-link [rota]="['/admin', aba(), linha.referencia]"
+                      [rotulo]="'Editar ' + linha.nome" />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (!carregando() && !falhaCarga()) {
+        <p>Nenhum registro cadastrado.</p>
+      }
+      @if (!carregando()) {
+        <app-admin-pagination
+          label="Páginas de cadastros"
+          [page]="pagina()"
+          [size]="tamanhoPagina()"
+          [totalPages]="totalPaginas()"
+          [totalElements]="linhas().length"
+          [disabled]="salvando()"
+          (pageChange)="urlLista.paginar($event)"
+          (sizeChange)="urlLista.limitar($event)"
+        />
+      }
+    </section>
+
+    }
+    @if (editor(); as edicao) {
+      <section class="ed-card editor" aria-labelledby="referencia-edicao">
+        <div class="cabecalho">
+          <h2 id="referencia-edicao" #tituloEditor tabindex="-1">
+            {{ edicao.id === null ? abaAtual().novo : "Editar registro" }}
+          </h2>
+          <a class="ed-btn ed-btn-outline ed-btn-sm" [routerLink]="['/admin', aba()]" queryParamsHandling="preserve">Voltar à lista</a>
+        </div>
+        @if (erroEditor()) {
+          <p class="ed-alert ed-alert-danger" role="alert">
+            {{ erroEditor() }}
+          </p>
+        }
+        @switch (aba()) {
+          @case ("marcas") {
+            <form [formGroup]="marca" class="grade" (ngSubmit)="salvar()">
+              <label class="ed-field"
+                >Nome<input class="ed-input" formControlName="nome" required
+              /></label>
+              <label class="ed-field"
+                >Razão social<input
+                  class="ed-input"
+                  formControlName="razaoSocial"
+                  required
+              /></label>
+              <div class="ed-field">
+                <label for="marca-pais">País de origem</label>
+                <select
+                  class="ed-select"
+                  id="marca-pais"
+                  formControlName="paisOrigemId"
+                  required
+                >
+                  <option [ngValue]="0">Selecione</option>
+                  @for (pais of paises(); track pais.id) {
+                    <option [ngValue]="pais.id">{{ pais.nome }}</option>
+                  }
+                </select>
+              </div>
+              <label class="ed-field"
+                >CNPJ<input
+                  class="ed-input"
+                  formControlName="cnpj" appMask="cnpj" inputmode="numeric" maxlength="18"
+                  inputmode="numeric"
+              /></label>
+              <label class="ed-field"
+                >CR do Exército<input
+                  class="ed-input"
+                  formControlName="numeroCrExercito"
+              /></label>
+              <label class="ed-field"
+                >Ano de fundação<input
+                  class="ed-input"
+                  type="number"
+                  formControlName="anoFundacao"
+                  min="1"
+              /></label>
+              <label class="ed-field"
+                >Garantia padrão (meses)<input
+                  class="ed-input"
+                  type="number"
+                  formControlName="garantiaPadraoMeses"
+                  min="0"
+                  required
+              /></label>
+              <label class="ed-field"
+                >Site oficial<input
+                  class="ed-input"
+                  type="url"
+                  formControlName="siteOficial"
+              /></label>
+              <label class="ed-field"
+                >E-mail de suporte<input
+                  class="ed-input"
+                  type="email"
+                  formControlName="emailSuporte"
+              /></label>
+              <label class="ed-field"
+                >Telefone de suporte<input
+                  class="ed-input"
+                  type="tel"
+                  formControlName="telefoneSuporte" appMask="telefone-completo" inputmode="tel" maxlength="15"
+              /></label>
+              <label class="ed-field largo"
+                >Descrição<textarea
+                  class="ed-textarea"
+                  formControlName="descricao"
+                  rows="3"
+                ></textarea>
+              </label>
+              <label class="ed-field largo"
+                >Logotipo (WebP, PNG ou JPEG, até 8 MiB)
+                <input
+                  class="ed-input"
+                  type="file"
+                  accept="image/webp,image/png,image/jpeg"
+                  (change)="selecionarLogo($event)"
+                />
+              </label>
+              @if (logo(); as arquivo) {
+                <small class="largo">{{ arquivo.name }}</small>
+              } @else if (marca.controls.logomarcaUrl.value) {
+                <img
+                  class="logo largo"
+                  [src]="marca.controls.logomarcaUrl.value"
+                  alt="Logotipo atual"
+                  width="140"
+                  height="56"
+                />
+                <app-admin-image-actions class="largo" [url]="marca.controls.logomarcaUrl.value" />
+              }
+              <label
+                ><input type="checkbox" formControlName="fabricanteNacional" />
+                Fabricante nacional</label
+              >
+              <label
+                ><input type="checkbox" formControlName="ativo" /> Ativa</label
+              >
+              <button
+                class="ed-btn ed-btn-primary largo"
+                type="submit"
+                [disabled]="salvando()"
+              >
+                {{ salvando() ? "Salvando…" : "Salvar marca" }}
+              </button>
+            </form>
+          }
+          @case ("categorias") {
+            <form [formGroup]="categoria" class="grade" (ngSubmit)="salvar()">
+              <label class="ed-field"
+                >Nome<input class="ed-input" formControlName="nome" required
+              /></label>
+              <div class="ed-field">
+                <label for="categoria-porte">Porte</label>
+                <select
+                  class="ed-select"
+                  id="categoria-porte"
+                  formControlName="porteArmaId"
+                  required
+                >
+                  <option [ngValue]="0">Selecione</option>
+                  @for (porte of portes(); track porte.id) {
+                    <option [ngValue]="porte.id">{{ porte.label }}</option>
+                  }
+                </select>
+              </div>
+              <label class="ed-field"
+                >Ordem de exibição<input
+                  class="ed-input"
+                  type="number"
+                  formControlName="ordemExibicao"
+                  min="0"
+                  required
+              /></label>
+              <label class="ed-field largo"
+                >Descrição<textarea
+                  class="ed-textarea"
+                  formControlName="descricao"
+                  rows="3"
+                ></textarea>
+              </label>
+              <label class="largo"
+                ><input type="checkbox" formControlName="ativo" /> Ativa</label
+              >
+              <button
+                class="ed-btn ed-btn-primary largo"
+                type="submit"
+                [disabled]="salvando()"
+              >
+                {{ salvando() ? "Salvando…" : "Salvar categoria" }}
+              </button>
+            </form>
+          }
+          @case ("paises") {
+            <form [formGroup]="pais" class="grade" (ngSubmit)="salvar()">
+              <label class="ed-field"
+                >Nome<input class="ed-input" formControlName="nome" required
+              /></label>
+              <label class="ed-field"
+                >Sigla ISO<input
+                  class="ed-input"
+                  formControlName="siglaIso"
+                  maxlength="2"
+                  required
+              /></label>
+              <label class="ed-field"
+                >Código Bacen<input
+                  class="ed-input"
+                  formControlName="codigoBacen"
+                  inputmode="numeric"
+              /></label>
+              <button
+                class="ed-btn ed-btn-primary largo"
+                type="submit"
+                [disabled]="salvando()"
+              >
+                {{ salvando() ? "Salvando…" : "Salvar país" }}
+              </button>
+            </form>
+          }
+        }
+      </section>
+    }

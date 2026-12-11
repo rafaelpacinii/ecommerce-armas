@@ -57,6 +57,7 @@ storage.r2.public-url=${R2_PUBLIC_URL:}
 stripe.secret-key=${STRIPE_SECRET_KEY:}
 stripe.publishable-key=${STRIPE_PUBLISHABLE_KEY:}
 stripe.webhook-secret=${STRIPE_WEBHOOK_SECRET:}
+compras.public-origin=${PUBLIC_ORIGIN:http://localhost:4200}
 pagamentos.simulacao.habilitada=${PAYMENT_SIMULATOR_ENABLED:false}
 %dev.pagamentos.simulacao.habilitada=true
 %test.pagamentos.simulacao.habilitada=true

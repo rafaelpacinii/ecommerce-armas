@@ -221,6 +221,15 @@ entity sistema_mira {
   * versao : bigint
 }
 
+entity acessorio {
+  * id : bigint <<PK, identity>>
+  --
+  * sku : varchar(50) <<UK>>
+  * nome : varchar(160)
+  * preco : numeric(12,2)
+  * quantidade_estoque : integer
+}
+
 entity arma {
   * id : bigint <<PK, identity>>
   --
@@ -407,6 +416,7 @@ entity pedido {
   * declaracao_termos_aceita : boolean
   * criado_em : timestamptz
   * expira_pagamento_em : timestamptz
+  retirada_agendada_para : timestamptz
   pago_em : timestamptz
   liberado_logistica_em : timestamptz
   entregue_em : timestamptz
@@ -431,28 +441,34 @@ entity item_pedido {
   * id : bigint <<PK, identity>>
   --
   * pedido_id : bigint <<FK>>
-  * arma_id : bigint <<FK>>
+  acessorio_id : bigint <<FK>>
+  arma_id : bigint <<FK>>
   * sku_snapshot : varchar(50)
-  * nome_arma_snapshot : varchar(160)
-  * modelo_snapshot : varchar(100)
-  * marca_snapshot : varchar(100)
-  * calibre_snapshot : varchar(40)
-  * classificacao_legal_snapshot : integer <<enum>>
-  * acabamento_snapshot : varchar(100)
+  * nome_produto_snapshot : varchar(160)
+  modelo_snapshot : varchar(100)
+  marca_snapshot : varchar(100)
+  calibre_snapshot : varchar(40)
+  classificacao_legal_snapshot : integer <<enum>>
+  acabamento_snapshot : varchar(100)
   * quantidade : integer
   * preco_unitario : numeric(12,2)
   --
+  CHECK (num_nonnulls(arma_id, acessorio_id) = 1)
   UNIQUE (pedido_id, arma_id)
+  UNIQUE (pedido_id, acessorio_id)
 }
 
 entity alocacao_exemplar_pedido {
   * id : bigint <<PK, identity>>
   --
   * item_pedido_id : bigint <<FK>>
-  * exemplar_arma_id : bigint <<FK, UK>>
-  * alocado_por_admin_id : bigint <<FK>>
+  * exemplar_arma_id : bigint <<FK>>
+  conferido_por_admin_id : bigint <<FK>>
   * numero_serie_snapshot : varchar(60)
   * alocado_em : timestamptz
+  liberada_em : timestamptz
+  --
+  UNIQUE (exemplar_arma_id) WHERE liberada_em IS NULL
 }
 
 entity processo_conformidade {
@@ -486,10 +502,14 @@ entity documento_conformidade {
   nome_arquivo : varchar(255)
   mime_type : varchar(80)
   * status_validacao : integer <<enum>>
+  * numero_envio : integer
+  substitui_documento_id : bigint <<FK, UK>>
   motivo_rejeicao : varchar(500)
   * submetido_em : timestamptz
   avaliado_em : timestamptz
   * versao : bigint
+  --
+  UNIQUE (processo_conformidade_id, tipo_documento, numero_envio)
 }
 
 entity nota_fiscal_pedido {
@@ -574,6 +594,8 @@ entity evento_pedido {
   --
   * pedido_id : bigint <<FK>>
   responsavel_admin_id : bigint <<FK>>
+  status_anterior : integer <<enum>>
+  * origem : varchar(30)
   * status : integer <<enum>>
   * ocorrido_em : timestamptz
   * etapa : varchar(80)
@@ -632,14 +654,16 @@ transportadora_pce |o--o{ pedido : transporta
 unidade_retirada |o--o{ pedido : disponibiliza
 cupom |o--o{ pedido : desconta
 pedido ||--|{ item_pedido : contem
-arma ||--o{ item_pedido : referencia
+arma |o--o{ item_pedido : serializado
+acessorio |o--o{ item_pedido : simples
 item_pedido ||--o{ alocacao_exemplar_pedido : aloca
-exemplar_arma ||--o| alocacao_exemplar_pedido : vincula
-administrador ||--o{ alocacao_exemplar_pedido : alocado_por
-pedido ||--|| processo_conformidade : audita
+exemplar_arma ||--o{ alocacao_exemplar_pedido : vincula
+administrador |o--o{ alocacao_exemplar_pedido : conferido_por
+pedido ||--o| processo_conformidade : audita
 administrador |o--o{ processo_conformidade : analisa
 processo_conformidade ||--o{ documento_conformidade : anexa
 administrador |o--o{ documento_conformidade : avalia
+documento_conformidade |o--o| documento_conformidade : substitui
 pedido ||--o| nota_fiscal_pedido : fatura
 administrador ||--o{ nota_fiscal_pedido : emite
 pedido ||--o{ guia_trafego_logistica : acoberta
@@ -658,4 +682,15 @@ legend left
   Verde (<<Collection>>) = Tabelas de coleção/associação sem id artificial.
   Todas as tabelas raiz herdam de DefaultEntity (data_cadastro, data_alteracao).
 endlegend
+note right of alocacao_exemplar_pedido
+  O pagamento confirmado cria a reserva na mesma transação
+  que atualiza o saldo. A nota de teste usa o vínculo existente.
+  O índice único parcial impede duas reservas ativas por unidade.
+end note
+note right of documento_conformidade
+  Um reenvio pertence ao mesmo processo e tipo do envio anterior.
+  A decisão de solicitar correção exige motivo. Só a versão atual
+  admite nova decisão. Cada transição gera um evento no pedido.
+end note
+
 @enduml

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 920" width="1440" height="920" font-family="'Plus Jakarta Sans', 'Sora', 'Inter', system-ui, sans-serif">
   <title>10 — Cadastro de Cliente (/cadastro)</title>
-  <desc>Cadastro limpo no tema claro com CPF, data de nascimento e categoria jurídica do adquirente</desc>
+  <desc>Criação de conta com CPF, data de nascimento e perfil, seguida pelo acompanhamento do cadastro</desc>
 
   <rect width="1440" height="920" fill="#f6f4f0"/>
 
@@ -48,8 +48,8 @@
     <text x="448" y="529" fill="#1c1b19" font-size="14">••••••••••••••</text>
 
     <rect x="56" y="582" width="728" height="68" rx="14" fill="#f6f4f0"/>
-    <text x="76" y="612" fill="#6b665e" font-size="12">O CPF cadastrado é utilizado para emissão da Nota Fiscal e conferência presencial</text>
-    <text x="76" y="630" fill="#6b665e" font-size="12">obrigatória no ato da retirada ou entrega.</text>
+    <text x="76" y="612" fill="#6b665e" font-size="12">Após criar a conta, consulte o andamento em Como funciona.</text>
+    <text x="76" y="630" fill="#6b665e" font-size="12">A confirmação de e-mail também pode ser feita depois.</text>
 
     <rect x="56" y="672" width="728" height="52" rx="14" fill="#1f3a2e"/>
     <text x="420" y="703" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="600">Criar minha conta</text>

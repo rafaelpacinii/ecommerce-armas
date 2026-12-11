@@ -7,7 +7,7 @@ public enum StatusProcessamentoWebhook {
     PROCESSADO(1, "Processado com sucesso"),
     IGNORADO_DUPLICADO(2, "Ignorado por idempotência"),
     REJEITADO_ASSINATURA(3, "Assinatura inválida"),
-    AGUARDANDO_RECONCILIACAO(4, "Liquidação de teste requer conferência");
+    AGUARDANDO_RECONCILIACAO(4, "Liquidação requer conferência");
 
     private final Integer id;
     private final String label;

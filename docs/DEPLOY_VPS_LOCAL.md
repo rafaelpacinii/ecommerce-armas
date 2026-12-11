@@ -1,6 +1,6 @@
-# Guia Operacional — Instalação Local Simulando VPS de Produção (`Docker Compose`)
+# Local Deployment and Recovery Guide (`Docker Compose`)
 
-Este guia documenta a instalação, operação, credenciais iniciais, backup/restore e migração para nuvem da stack **VPS de Produção** do projeto `ecommerce-armas`.
+This guide covers installation, administration and recovery of the local validation environment for `ecommerce-armas`. Its payment endpoints use test mode and catalog orders use reference files.
 
 ---
 
@@ -18,9 +18,9 @@ A stack opera integralmente sobre uma rede privada isolada (`internal_vps_net`),
    - Healthcheck ativo em `/q/health/ready` validando a conectividade real com o PostgreSQL.
 3. **`postgres` (PostgreSQL 16 Alpine):**
    - Sem exposição da porta `5432` no host; dados persistidos no volume nomeado `postgres_data`.
-   - Inicializado do zero pelas migrações Flyway (`V1` a `V7`), com healthcheck `pg_isready`.
+   - Flyway applies the versioned migrations for an empty database. The container health check uses `pg_isready`.
 4. **`minio` + `minio-init` (PGSTY SILO, S3-compatible storage):**
-   - Simula localmente Cloudflare R2 / DigitalOcean Spaces / AWS S3 via AWS SDK `S3Client` (`pathStyleAccessEnabled=true`).
+   - Provides local S3-compatible object storage through the AWS SDK `S3Client` (`pathStyleAccessEnabled=true`).
    - Isolado na rede interna `db_private_net` (sem expor portas `9000` nem `9001` no host), persistindo objetos no volume nomeado `minio_data`.
    - O container one-shot `minio-init` garante a criação idempotente do bucket privado `${R2_BUCKET:-ecommerce-armas-media}` na inicialização.
 5. **`keycloak` + `identity-db` (Keycloak 26 OAuth 2.0 / OIDC IAM):**
@@ -119,9 +119,9 @@ docker compose up -d --wait
 
 After restoration verify a non-seed staff or customer login and retrieve a known fictitious attachment as its owner. Check that another user is denied. If a component restore fails, keep the partial recovery project offline and retry in a fresh project. V7 quarantines historical document references of unknown provenance. Have the owner resubmit their files and a reviewer check them again. Retain the historical objects for reconciliation.
 
-## 7. Academic Stripe payments
+## 7. PaymentIntent test environment
 
-Supply a sandbox secret key and the matching webhook signing secret as `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` through the private configuration. In a local presentation, forward sandbox PaymentIntent events using `stripe listen --events payment_intent.succeeded,payment_intent.payment_failed --forward-to http://localhost/api/webhooks/stripe` (use the configured HTTP port). For this listener use its displayed signing secret. Configure snapshot events with the API version supported by the bundled Stripe SDK (`2026-11-18.endive`). The client requests a fictitious card operation. Only a signed test settlement with the expected amount and currency advances the record. Live credentials and live events are rejected. A closed order with a late settlement requires reconciliation.
+Supply a sandbox secret key and the matching webhook signing secret as `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` through the private configuration. For a local test run, forward sandbox PaymentIntent events using `stripe listen --events payment_intent.succeeded,payment_intent.payment_failed --forward-to http://localhost/api/webhooks/stripe` (use the configured HTTP port). For this listener use its displayed signing secret. Configure snapshot events with the API version supported by the bundled Stripe SDK (`2026-11-18.endive`). The client requests a test payment without a charge. Only a signed test settlement with the expected amount and currency advances the record. Live credentials and live events are rejected. A closed order with a late settlement requires reconciliation.
 
 ## Transactional SMTP and administrator profile
 
@@ -134,3 +134,11 @@ A new realm imported from the template includes the dedicated provider for acces
 Administrators and compliance users can open **Configurações → Perfil** to edit their display name, change their password or confirm a new login address. Customers can confirm their existing login address under **Minha conta → Dados pessoais**. A confirmed address enables recovery and, if configured, sign-in by email. A JWT authorization grant session is held in browser memory until the user leaves or reloads the page.
 
 For local delivery checks, use an isolated SMTP capture server and synthetic recipients. `GET /api/auth/email/disponibilidade` reports the enabled application features without returning mail credentials.
+
+## Storefront checkout in the Stripe test environment
+
+The seeded order catalog is unpublished. Customers can follow past orders in **Minha conta → Meus pedidos** and staff can view them at `/admin/pedidos`. The account and order guide is at `/como-funciona`.
+
+Configure the existing `STRIPE_SECRET_KEY` with a test key and `STRIPE_WEBHOOK_SECRET` with the signing secret for the storefront listener. `PUBLIC_ORIGIN` supplies the browser return URL. New local Stripe listeners forward `checkout.session.completed` to `http://localhost/api/compras/stripe/webhook`. The previous `/api/loja/stripe/webhook` address continues to accept events through the same handler. Use the signing secret of the configured listener. The Checkout page uses Stripe test card details. The application keeps the order pending until the verified event arrives. When the Stripe test configuration is absent, the storefront uses its internal test payment path.
+
+[Stripe checkout fulfillment](https://docs.stripe.com/checkout/fulfillment) · [Test payment methods](https://docs.stripe.com/testing)

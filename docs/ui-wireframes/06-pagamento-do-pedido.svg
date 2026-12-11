@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" font-family="'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" role="img" aria-labelledby="titulo descricao">
+  <title id="titulo">06 — Pagamento e acompanhamento do pedido</title>
+  <desc id="descricao">Resumo de um pedido do catálogo e o aviso de pagamento de teste sem cobrança.</desc>
+
+  <rect width="1440" height="900" fill="#f6f4f0"/>
+  <rect width="1440" height="72" fill="#ffffff"/>
+  <path d="M0 72h1440" stroke="#e6e1d8"/>
+  <text x="72" y="44" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="700">Arsenal Legal</text>
+
+  <g transform="translate(180 116)">
+    <text x="0" y="18" fill="#1f3a2e" font-size="14">Meus pedidos</text>
+    <text x="0" y="62" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="700">Detalhes do pedido</text>
+
+    <rect y="98" width="676" height="320" rx="24" fill="#ffffff" stroke="#e6e1d8"/>
+    <text x="36" y="144" fill="#1c1b19" font-size="22" font-weight="700">Resumo do pedido</text>
+    <text x="36" y="190" fill="#6b665e" font-size="14">Pagamento</text>
+    <text x="36" y="219" fill="#1c1b19" font-size="16" font-weight="700">Aguardando confirmação</text>
+    <rect x="36" y="246" width="604" height="60" rx="12" fill="#edf4ef"/>
+    <text x="54" y="281" fill="#1f3a2e" font-size="15" font-weight="600">Pagamento de teste. Nenhuma cobrança será realizada.</text>
+    <rect x="36" y="330" width="218" height="48" rx="12" fill="#1f3a2e"/>
+    <text x="145" y="359" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="600">Continuar na Stripe</text>
+  </g>
+
+  <g transform="translate(888 214)">
+    <rect width="372" height="240" rx="24" fill="#ffffff" stroke="#e6e1d8"/>
+    <text x="32" y="46" fill="#1c1b19" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="700">Acompanhamento</text>
+    <text x="32" y="90" fill="#6b665e" font-size="14">O estado do pedido é atualizado após</text>
+    <text x="32" y="112" fill="#6b665e" font-size="14">a confirmação recebida pelo servidor.</text>
+    <path d="M32 136h308" stroke="#e6e1d8"/>
+    <text x="32" y="173" fill="#1c1b19" font-size="14" font-weight="700">Comprovante do pedido</text>
+    <text x="32" y="198" fill="#6b665e" font-size="14">O comprovante interno não tem validade fiscal.</text>
+  </g>
+</svg>

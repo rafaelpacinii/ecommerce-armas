@@ -1,0 +1,9 @@
+
+    <a class="ed-btn ed-btn-outline ed-btn-sm" [href]="url()" target="_blank" rel="noopener">
+      Ver imagem
+    </a>
+    <button type="button" class="ed-btn ed-btn-outline ed-btn-sm"
+      [disabled]="baixando()" (click)="baixar()">
+      {{ baixando() ? 'Baixando…' : 'Baixar imagem' }}
+    </button>
+    @if (erro()) { <small role="alert">{{ erro() }}</small> }

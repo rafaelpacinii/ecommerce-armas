@@ -1,0 +1,40 @@
+
+    <nav class="admin-pagination" [attr.aria-label]="label()">
+      <div class="meta">
+        <span aria-live="polite">{{ resumo() }}</span>
+        <label class="size-control">
+          <span>Itens por página</span>
+          <select
+            class="ed-select size-select"
+            [value]="size()"
+            [disabled]="disabled()"
+            (change)="trocarTamanho($event)"
+          >
+            @for (opt of tamanhos(); track opt) {
+              <option [value]="opt" [selected]="opt === size()">{{ opt }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <div class="controls">
+        <button
+          type="button"
+          class="ed-btn ed-btn-outline ed-btn-sm"
+          [disabled]="disabled() || page() <= 0"
+          (click)="pageChange.emit(page() - 1)"
+        >
+          Anterior
+        </button>
+        <span class="page-indicator">
+          Página {{ page() + 1 }} de {{ Math.max(1, totalPages()) }}
+        </span>
+        <button
+          type="button"
+          class="ed-btn ed-btn-outline ed-btn-sm"
+          [disabled]="disabled() || page() + 1 >= totalPages()"
+          (click)="pageChange.emit(page() + 1)"
+        >
+          Próxima
+        </button>
+      </div>
+    </nav>

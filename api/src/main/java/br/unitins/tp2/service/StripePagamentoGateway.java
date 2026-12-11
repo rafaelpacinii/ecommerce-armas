@@ -27,7 +27,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 public class StripePagamentoGateway implements PagamentoGateway {
     public static final class EstornoSemConfirmacaoException extends ConflitoNegocioException {
         EstornoSemConfirmacaoException() {
-            super("A sandbox Stripe ainda não confirmou este estorno.");
+            super("A Stripe ainda não confirmou este estorno.");
         }
     }
 
@@ -45,7 +45,7 @@ public class StripePagamentoGateway implements PagamentoGateway {
     @Override
     public Pagamento criarIntencaoPagamento(Pedido pedido, FormaPagamento forma, UUID chaveIdempotencia, boolean aprovarSimulado) {
         if (!estaConfigurado()) {
-            throw new ConflitoNegocioException("Configure a chave de teste e o segredo de webhook da sandbox Stripe.");
+            throw new ConflitoNegocioException("Pagamento indisponível no momento.");
         }
         BigDecimal total = pedido.getTotal();
         long centavos = total.movePointRight(2).longValueExact();
@@ -57,7 +57,7 @@ public class StripePagamentoGateway implements PagamentoGateway {
                     .addAllowedPaymentMethodType(PaymentIntentCreateParams.AllowedPaymentMethodType.CARD)
                     .setPaymentMethod("pm_card_visa")
                     .setConfirm(true)
-                    .setDescription("Demonstração acadêmica " + pedido.getCodigoPedido())
+                    .setDescription("Pedido " + pedido.getCodigoPedido())
                     .putMetadata("pedidoId", String.valueOf(pedido.getId()))
                     .putMetadata("codigoPedido", pedido.getCodigoPedido())
                     .putMetadata("formaPreferida", forma.name())
@@ -80,6 +80,13 @@ public class StripePagamentoGateway implements PagamentoGateway {
             pg.setValorCentavos(centavos);
             pg.setMoeda("BRL");
             pg.setStripePaymentIntentId(intent.getId());
+            if ("succeeded".equals(intent.getStatus())
+                    && "brl".equalsIgnoreCase(intent.getCurrency())
+                    && java.util.Objects.equals(centavos, intent.getAmountReceived())) {
+                pg.setStatus(StatusPagamento.APROVADO);
+                pg.setProcessadoEm(Instant.now());
+                pg.setStripeChargeId(intent.getLatestCharge());
+            }
             // The sandbox uses a provider test fixture and requires no browser secret.
             return pg;
         } catch (StripeException e) {
@@ -90,7 +97,7 @@ public class StripePagamentoGateway implements PagamentoGateway {
     @Override
     public void estornarPagamento(Pagamento pagamento, String motivo) {
         if (!estaConfigurado() || pagamento.getStripePaymentIntentId() == null) {
-            throw new ConflitoNegocioException("Estorno sem confirmação da sandbox Stripe.");
+            throw new ConflitoNegocioException("Estorno ainda não confirmado pela Stripe.");
         }
         try {
             RefundCreateParams params = RefundCreateParams.builder()

@@ -1,0 +1,35 @@
+app-campo-senha {
+  min-inline-size: 0;
+}
+
+app-campo-senha .campo-senha-entrada {
+  position: relative;
+}
+
+app-campo-senha input.ed-input {
+  padding-inline-end: 2.9rem;
+}
+
+app-campo-senha input::-ms-reveal {
+  display: none;
+}
+
+app-campo-senha .campo-senha-toggle {
+  position: absolute;
+  inset-block: 2px;
+  inset-inline-end: 2px;
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+app-campo-senha .campo-senha-toggle:hover {
+  background: var(--bg-stone);
+  color: var(--brand-forest);
+}

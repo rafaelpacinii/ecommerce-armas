@@ -1,100 +1,71 @@
 @startuml casos-de-uso
-title Diagrama de Casos de Uso — E-commerce de Comércio Controlado de Armas de Fogo (PCE)
+title EcommerceArmas — Casos de uso do catálogo e dos portais
 left to right direction
 skinparam shadowing false
 skinparam packageStyle rectangle
 skinparam usecase {
   BackgroundColor #F5F9FF
   BorderColor #355473
-  ArrowColor #355473
 }
-skinparam actorStyle stickman
 
-actor "Visitante" as Visitante
-actor "Cliente Habilitado\n(Cidadão / CAC / Agente)" as Cliente
-actor "Administrador /\nArmeiro Compliance" as Admin
-actor "Stripe Gateway\n(Pagamentos)" as Stripe <<External System>>
-actor "Keycloak OIDC\n(Identidade)" as Keycloak <<External System>>
+actor Visitante
+actor Cliente
+actor "Equipe administrativa" as Equipe
+actor "Keycloak OIDC" as IdP <<External System>>
+actor "Stripe em modo de teste" as Stripe <<External System>>
 
-Visitante <|-- Cliente
-
-rectangle "Plataforma E-commerce de Armas de Fogo (PCE)" {
-
-  package "Vitrine Restrita e Catálogo Técnico" {
-    usecase "UC01 - Confirmar Termo de Maioridade\ne Aviso Legal (Art. 33 Lei 10.826)" as UC01
-    usecase "UC02 - Consultar Catálogo Técnico\n(Calibre, Ação, Uso Permitido/Restrito)" as UC02
-    usecase "UC03 - Filtrar Armas por Espécie,\nCalibre, Marca e Classificação PCE" as UC03
-    usecase "UC04 - Simular Modalidades de Retirada\nou Frete PCE por UF/CEP" as UC04
+rectangle EcommerceArmas {
+  package "Vitrine" {
+    usecase "Consultar catálogo e detalhes" as Catalogo
+    usecase "Buscar e filtrar o catálogo" as Buscar
+    usecase "Consultar o guia da conta" as Guia
   }
-
-  package "Conta, Identidade e Habilitação Legal" {
-    usecase "UC05 - Cadastrar Conta e Perfil\ncom Validação de CPF e Idade (25+)" as UC05
-    usecase "UC06 - Autenticar Sessão OIDC\n(Login / Refresh / Logout)" as UC06
-    usecase "UC07 - Gerenciar Endereços de Guarda\ndo Acervo e Cofre Declarado (DSA)" as UC07
-    usecase "UC08 - Cadastrar Credenciais Legais\n(CR Sinarm-CAC / SIGMA / Funcional)" as UC08
-    usecase "UC09 - Gerenciar Lista de Desejos" as UC09
+  package "Conta do cliente" {
+    usecase "Criar conta e iniciar sessão" as Cadastro
+    usecase "Acompanhar etapas e retomar cadastro" as AndamentoCadastro
+    usecase "Gerenciar dados, endereços\ne credenciais" as Conta
+    usecase "Consultar favoritos" as Favoritos
   }
-
-  package "Checkout Controlado, Stripe e Compliance SINARM/SIGMA" {
-    usecase "UC10 - Realizar Checkout Transacional\ncom Reserva de Estoque" as UC10
-    usecase "UC11 - Validar Elegibilidade de Calibre\nvs. Perfil do Adquirente" as UC11
-    usecase "UC12 - Aplicar Cupom de Desconto" as UC12
-    usecase "UC13 - Pagar Pedido via Stripe\n(Cartão / PIX / Boleto)" as UC13
-    usecase "UC14 - Processar Webhook Assinado\nStripe (Idempotente)" as UC14
-    usecase "UC15 - Enviar Autorização Prévia de\nAquisição (PF / Exército)" as UC15
-    usecase "UC16 - Enviar CRAF Emitido e\nGuia de Tráfego (GT)" as UC16
-    usecase "UC17 - Acompanhar Linha do Tempo\ne Rastreio / Retirada" as UC17
-    usecase "UC18 - Avaliar Arma Adquirida" as UC18
+  package "Pedidos do catálogo" {
+    usecase "Revisar carrinho e pedido" as Carrinho
+    usecase "Acompanhar pagamento de teste" as Pagamento
+    usecase "Consultar pedido, pendências\ne histórico" as Historico
+    usecase "Enviar arquivo de referência" as Arquivo
   }
-
-  package "Administração, Cofre Serializado e Auditoria PCE" {
-    usecase "UC19 - Gerenciar Catálogo 3NF\n(Armas, Marcas, Calibres, Miras, Materiais)" as UC19
-    usecase "UC20 - Controlar Cofre de Exemplares\npor Número de Série Único" as UC20
-    usecase "UC21 - Analisar e Aprovar/Rejeitar\nAutorização de Aquisição" as UC21
-    usecase "UC22 - Alocar Nº de Série, Emitir NF-e\ne Registrar Comunicação 48h" as UC22
-    usecase "UC23 - Conferir CRAF + Guia de Tráfego\ne Liberar Retirada ou Remessa PCE" as UC23
-    usecase "UC24 - Registrar Entrega Presencial\nou Despacho em Transportadora CR PCE" as UC24
-    usecase "UC25 - Gerenciar Transportadoras PCE\ne Unidades de Retirada / TECA" as UC25
-    usecase "UC26 - Executar Estorno Atômico\nStripe e Reversão de Estoque/Série" as UC26
+  package "Administração" {
+    usecase "Consultar fila e detalhes\nde pedidos" as Fila
+    usecase "Revisar arquivos de referência" as Revisao
+    usecase "Manter catálogo e inventário" as Inventario
+    usecase "Consultar contas e equipe" as EquipeContas
   }
 }
 
-Visitante --> UC01
-Visitante --> UC02
-Visitante --> UC05
-UC02 ..> UC01 : <<include>>
-UC03 ..> UC02 : <<extend>>
-UC04 ..> UC02 : <<extend>>
+Visitante --> Catalogo
+Visitante --> Buscar
+Visitante --> Guia
+Visitante --> Cadastro
+Cliente --> Conta
+Cliente --> AndamentoCadastro
+Cliente --> Favoritos
+Cliente --> Carrinho
+Cliente --> Pagamento
+Cliente --> Historico
+Cliente --> Arquivo
+Equipe --> Fila
+Equipe --> Revisao
+Equipe --> Inventario
+Equipe --> EquipeContas
+Cadastro --> IdP
+Pagamento --> Stripe
 
-Cliente --> UC06
-Cliente --> UC07
-Cliente --> UC08
-Cliente --> UC09
-Cliente --> UC10
-Cliente --> UC13
-Cliente --> UC15
-Cliente --> UC16
-Cliente --> UC17
-Cliente --> UC18
-
-UC05 --> Keycloak
-UC06 --> Keycloak
-
-UC10 ..> UC06 : <<include>>
-UC10 ..> UC11 : <<include>>
-UC12 ..> UC10 : <<extend>>
-UC13 --> Stripe
-Stripe --> UC14
-
-Admin --> UC19
-Admin --> UC20
-Admin --> UC21
-Admin --> UC22
-Admin --> UC23
-Admin --> UC24
-Admin --> UC25
-Admin --> UC26
-UC22 ..> UC20 : <<include>>
-UC26 --> Stripe
-
+note bottom of Pagamento
+  O ambiente atual processa pagamentos sem cobrança.
+end note
+note bottom of Arquivo
+  Os arquivos de referência não têm validade documental.
+end note
+note bottom of AndamentoCadastro
+  O guia identifica etapas concluídas, pendências e a próxima ação.
+  A confirmação do e-mail pode ser feita depois.
+end note
 @enduml

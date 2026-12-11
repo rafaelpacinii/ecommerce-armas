@@ -1,0 +1,13 @@
+
+    <header class="admin-head">
+      <div class="admin-head-text">
+        <span class="ed-eyebrow">{{ eyebrow() }}</span>
+        <h1>{{ title() }}</h1>
+        @if (subtitle()) {
+          <p class="admin-subtitle">{{ subtitle() }}</p>
+        }
+      </div>
+      <div class="admin-head-actions">
+        <ng-content />
+      </div>
+    </header>

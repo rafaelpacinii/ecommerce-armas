@@ -1,6 +1,10 @@
 # EcommerceArmas Web (`web/`)
 
-Angular 22.2 standalone SPA with Angular Material 22.2, Signals, Reactive Forms, Stripe.js integration readiness, and Nginx reverse proxy for production VPS deployment.
+Angular 22.2 standalone SPA for the catalog, customer account, order tracking and administration. It uses Angular Material, signals, Reactive Forms and an Nginx reverse proxy. The current payment screens use the [test environment](../docs/SYSTEM_STATE.md#catalog-orders-and-test-payments).
+
+The enrollment form continues to `/como-funciona`. The guide shows the
+account checklist and existing test-order status using the signed-in
+customer's records. [Route and API contract](../docs/FRONTEND_HANDOFF.md#account-progress-and-test-orders)
 
 ## Environment API Routing
 
@@ -16,4 +20,15 @@ npm test -- --watch=false
 npm run build
 ```
 
-Consult [FRONTEND_HANDOFF.md](../docs/FRONTEND_HANDOFF.md) and [CONVENTIONS.md](../docs/CONVENTIONS.md) before adding screens.
+## Creating source files
+
+Use the [source layout](../docs/CONVENTIONS.md#source-layout) to choose the
+directory and basename. Preview Angular CLI output from `web/` and drop
+`--dry-run` when ready to create the files.
+
+```bash
+npm exec -- ng generate component components/clientes/cliente-form --dry-run
+npm exec -- ng generate service services/cliente-preferencias --type service --injectable --dry-run
+```
+
+Consult the [frontend handoff](../docs/FRONTEND_HANDOFF.md) for HTTP contracts.

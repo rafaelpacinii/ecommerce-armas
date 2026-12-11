@@ -16,6 +16,14 @@ public class PedidoRepository implements PanacheRepository<Pedido> {
         return find("chaveCheckout = ?1", chave).firstResultOptional();
     }
 
+    public Optional<Pedido> buscarPorCodigo(String codigo) {
+        return find("codigoPedido", codigo).firstResultOptional();
+    }
+
+    public Optional<Pedido> buscarPorCodigoDoCliente(String codigo, Long clienteId) {
+        return find("codigoPedido = ?1 AND cliente.id = ?2", codigo, clienteId).firstResultOptional();
+    }
+
     public Optional<Pedido> lockById(Long id) {
         return Optional.ofNullable(getEntityManager().find(Pedido.class, id, LockModeType.PESSIMISTIC_WRITE));
     }

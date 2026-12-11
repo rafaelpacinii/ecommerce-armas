@@ -1,0 +1,158 @@
+
+    <app-admin-page-header
+      eyebrow="Catálogo Bélico 3NF · Modelos"
+      [title]="idEdicao() ? 'Editar modelo do acervo' : 'Novo modelo do acervo'"
+      [subtitle]="idEdicao() ? 'Atualize os dados comerciais e técnicos do modelo selecionado.' : 'Cadastre um novo modelo no catálogo.'"
+    >
+      <a routerLink="/admin/armas" queryParamsHandling="preserve" class="ed-btn ed-btn-outline ed-btn-sm">Voltar para modelos</a>
+    </app-admin-page-header>
+
+    @if (carregando()) {
+      <section class="ed-card"><p role="status">Carregando formulário…</p></section>
+    } @else {
+      <form class="ed-card grade" [formGroup]="form" (ngSubmit)="salvar()">
+        @if (erro()) {
+          <div class="wide">
+            <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+            @if (idEdicao()) {
+              <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" (click)="carregar()">Recarregar dados atuais</button>
+            }
+          </div>
+        }
+
+        <label class="ed-field">SKU <input class="ed-input" formControlName="sku" required /></label>
+        <label class="ed-field">Nome <input class="ed-input" formControlName="nome" required /></label>
+        <label class="ed-field">Modelo comercial <input class="ed-input" formControlName="modeloComercial" required /></label>
+        <label class="ed-field">Marca
+          <select class="ed-select" formControlName="marcaId" required>
+            <option [ngValue]="0">Selecione</option>
+            @for (m of marcas(); track m.id) { <option [ngValue]="m.id">{{ m.nome }}</option> }
+          </select>
+        </label>
+        <label class="ed-field">Categoria
+          <select class="ed-select" formControlName="categoriaId" required>
+            <option [ngValue]="0">Selecione</option>
+            @for (c of categorias(); track c.id) { <option [ngValue]="c.id">{{ c.nome }}</option> }
+          </select>
+        </label>
+        <label class="ed-field">Calibre
+          <select class="ed-select" formControlName="calibreId" required>
+            <option [ngValue]="0">Selecione</option>
+            @for (cal of calibres(); track cal.id) { <option [ngValue]="cal.id">{{ cal.codigoNominal }}</option> }
+          </select>
+        </label>
+        <label class="ed-field">País de fabricação
+          <select class="ed-select" formControlName="paisFabricacaoId" required>
+            <option [ngValue]="0">Selecione</option>
+            @for (p of paises(); track p.id) { <option [ngValue]="p.id">{{ p.nome }}</option> }
+          </select>
+        </label>
+        <label class="ed-field">Material da armação
+          <select class="ed-select" formControlName="materialArmacaoId" required>
+            <option [ngValue]="0">Selecione</option>
+            @for (m of materiais(); track m.id) { <option [ngValue]="m.id">{{ m.nome }}</option> }
+          </select>
+        </label>
+        <label class="ed-field">Material do cano/ferrolho
+          <select class="ed-select" formControlName="materialCanoFerrolhoId" required>
+            <option [ngValue]="0">Selecione</option>
+            @for (m of materiais(); track m.id) { <option [ngValue]="m.id">{{ m.nome }}</option> }
+          </select>
+        </label>
+        <label class="ed-field">Acabamento
+          <select class="ed-select" formControlName="acabamentoId" required>
+            <option [ngValue]="0">Selecione</option>
+            @for (a of acabamentos(); track a.id) { <option [ngValue]="a.id">{{ a.nome }}</option> }
+          </select>
+        </label>
+        <label class="ed-field">Sistema de mira (opcional)
+          <select class="ed-select" formControlName="sistemaMiraId">
+            <option [ngValue]="null">Nenhum</option>
+            @for (s of miras(); track s.id) { <option [ngValue]="s.id">{{ s.modelo }}</option> }
+          </select>
+        </label>
+
+        <label class="ed-field">Espécie
+          <select class="ed-select" formControlName="especieId" required>
+            @for (e of dominios()?.['especies'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
+          </select>
+        </label>
+        <label class="ed-field">Classificação legal
+          <select class="ed-select" formControlName="classificacaoLegalId" required>
+            @for (e of dominios()?.['classificacoesLegais'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
+          </select>
+        </label>
+        <label class="ed-field">Regime de funcionamento
+          <select class="ed-select" formControlName="regimeFuncionamentoId" required>
+            @for (e of dominios()?.['regimesFuncionamento'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
+          </select>
+        </label>
+        <label class="ed-field">Sistema de ação
+          <select class="ed-select" formControlName="sistemaAcaoId" required>
+            @for (e of dominios()?.['sistemasAcao'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
+          </select>
+        </label>
+        <label class="ed-field">Alimentação
+          <select class="ed-select" formControlName="tipoAlimentacaoId" required>
+            @for (e of dominios()?.['tiposAlimentacao'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
+          </select>
+        </label>
+        <label class="ed-field">Alma do cano
+          <select class="ed-select" formControlName="tipoAlmaId" required>
+            @for (e of dominios()?.['tiposAlma'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
+          </select>
+        </label>
+        <label class="ed-field">Sentido das raias
+          <select class="ed-select" formControlName="sentidoRaiasId" required>
+            @for (e of dominios()?.['sentidosRaias'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
+          </select>
+        </label>
+        <label class="ed-field">Destreza
+          <select class="ed-select" formControlName="destrezaId" required>
+            @for (e of dominios()?.['destrezas'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
+          </select>
+        </label>
+
+        <label class="ed-field">Preço (R$) <input class="ed-input" type="number" step="0.01" min="0.01" formControlName="preco" required /></label>
+        <label class="ed-field">Estoque <input class="ed-input" type="number" min="0" formControlName="quantidadeEstoque" required /></label>
+        <label class="ed-field">Capacidade de tiros <input class="ed-input" type="number" min="1" formControlName="capacidadeTiros" required /></label>
+        <label class="ed-field">Carregadores inclusos <input class="ed-input" type="number" min="0" formControlName="quantidadeCarregadoresInclusos" required /></label>
+        <label class="ed-field">Cano (mm) <input class="ed-input" type="number" step="0.1" min="1" formControlName="comprimentoCanoMm" required /></label>
+        <label class="ed-field">Cano (pol) <input class="ed-input" formControlName="comprimentoCanoPol" required /></label>
+        <label class="ed-field">Comprimento total (mm) <input class="ed-input" type="number" step="0.1" min="1" formControlName="comprimentoTotalMm" required /></label>
+        <label class="ed-field">Peso desmuniciada (g) <input class="ed-input" type="number" step="1" min="1" formControlName="pesoDesmuniciadaGramas" required /></label>
+        <label class="ed-field">Código NCM <input class="ed-input" formControlName="codigoNcm" required /></label>
+        <label class="ed-field">Garantia (meses) <input class="ed-input" type="number" min="1" formControlName="garantiaMeses" /></label>
+        <label class="ed-field wide">Descrição <textarea class="ed-input" rows="3" formControlName="descricao" required></textarea></label>
+
+        @if (imagensAtuais().length) {
+          <div class="wide galeria-admin">
+            <strong>Imagens cadastradas</strong>
+            <div class="galeria-grid">
+              @for (img of imagensAtuais(); track img.id) {
+                <figure class="img-card">
+                  <img [src]="img.url" [alt]="img.textoAlternativo || form.controls.nome.value" width="160" height="120" />
+                  <figcaption>
+                    @if (img.capa) { <span class="ed-badge">Capa</span> }
+                    @if (idEdicao(); as prodId) {
+                      <app-admin-image-actions [url]="img.url" [produto]="prodId" [imagem]="img.id" />
+                    }
+                  </figcaption>
+                </figure>
+              }
+            </div>
+          </div>
+        }
+
+        <label><input type="checkbox" formControlName="possuiTrilhoPicatinny" /> Possui trilho Picatinny</label>
+        <label><input type="checkbox" formControlName="destaque" /> Destaque na vitrine</label>
+        <label><input type="checkbox" formControlName="ativo" /> Modelo ativo</label>
+
+        <div class="acoes wide">
+          <button type="submit" class="ed-btn ed-btn-primary" [disabled]="salvando()">
+            {{ salvando() ? "Salvando…" : idEdicao() ? "Salvar alterações" : "Criar modelo" }}
+          </button>
+          <a routerLink="/admin/armas" queryParamsHandling="preserve" class="ed-btn ed-btn-outline">Cancelar</a>
+        </div>
+      </form>
+    }

@@ -1,0 +1,210 @@
+:host {
+  --guia-fundo: #1b211e;
+  --guia-superficie: #252d28;
+  --guia-borda: #49544b;
+  --guia-texto: #f8f5ed;
+  --guia-secundario: #cbd0c7;
+  --guia-destaque: #f0cc91;
+  --guia-sucesso: #bbddc6;
+  display: block;
+}
+
+.orientacao {
+  display: grid;
+  align-items: start;
+  gap: clamp(1.5rem, 5vw, 4rem);
+  padding: clamp(1.25rem, 4.4vw, 3.5rem);
+  border: 1px solid var(--guia-borda);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(ellipse at 96% 0%, #353e30, transparent 65%),
+    var(--guia-fundo);
+  color: var(--guia-texto);
+  box-shadow: 0 16px 36px rgba(28, 36, 32, .14);
+}
+
+h2, h3, p, ol { margin: 0; }
+h2, h3 { color: inherit; }
+h2 { font-size: clamp(1.75rem, 3.4vw, 2.65rem); }
+.orientacao p { color: var(--guia-secundario); }
+.orientacao [role="alert"] { color: #ffc2af; }
+.orientacao :focus-visible { outline-color: var(--guia-destaque); }
+
+.resumo {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: .8rem;
+  min-width: 0;
+}
+
+.resumo p { max-width: 38ch; }
+
+.progresso {
+  display: grid;
+  gap: .65rem;
+  width: 100%;
+  padding: 1rem;
+  margin-block: .65rem .25rem;
+  border: 1px solid var(--guia-borda);
+  border-radius: var(--radius-sm);
+  background: var(--guia-superficie);
+}
+
+.progresso-cabecalho {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+  color: var(--guia-secundario);
+  font-size: .875rem;
+}
+
+.progresso-cabecalho strong {
+  color: var(--guia-destaque);
+  font-family: var(--font-mono);
+}
+
+.progresso-segmentos {
+  display: flex;
+  gap: .375rem;
+}
+
+.progresso-segmentos span {
+  flex: 1;
+  height: .375rem;
+  border-radius: var(--radius-pill);
+  background: var(--guia-borda);
+}
+
+.progresso-segmentos .preenchido { background: var(--guia-sucesso); }
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin-top: .45rem;
+}
+
+.orientacao a:not(.ed-btn) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--guia-texto);
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.orientacao .ed-btn-primary {
+  background: var(--guia-destaque);
+  color: var(--ink-primary);
+}
+
+.orientacao .ed-btn-primary:hover { background: #ffe0ae; }
+
+.orientacao .ed-btn-outline {
+  border-color: #758076;
+  background: transparent;
+  color: var(--guia-texto);
+}
+
+.orientacao .ed-btn-outline:hover {
+  border-color: var(--guia-destaque);
+  background: var(--guia-superficie);
+}
+
+.etapas {
+  --tamanho-marcador: 2.4rem;
+  --intervalo-etapa: .65rem;
+  display: grid;
+  gap: var(--intervalo-etapa);
+  padding: 0;
+  min-width: 0;
+  list-style: none;
+}
+
+.etapas li {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--tamanho-marcador) minmax(0, 1fr);
+  align-items: start;
+  gap: .75rem;
+}
+
+.etapas li:not(:last-child)::after {
+  position: absolute;
+  top: var(--tamanho-marcador);
+  bottom: calc(-1 * var(--intervalo-etapa));
+  left: calc(var(--tamanho-marcador) / 2);
+  border-left: 1px dashed #7f897f;
+  content: "";
+}
+
+.marcador {
+  display: grid;
+  place-items: center;
+  width: var(--tamanho-marcador);
+  height: var(--tamanho-marcador);
+  border: 1px solid var(--guia-borda);
+  border-radius: var(--radius-sm);
+  background: var(--guia-superficie);
+  color: var(--guia-secundario);
+}
+
+.cartao-etapa {
+  display: grid;
+  justify-items: start;
+  gap: .55rem;
+  min-width: 0;
+  padding: .7rem .9rem;
+  border: 1px solid var(--guia-borda);
+  border-radius: var(--radius-sm);
+  background: var(--guia-superficie);
+}
+
+.cabecalho-etapa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .3rem .8rem;
+  width: 100%;
+}
+
+.etapas h3 { font: 650 .95rem/1.45 var(--font-body); }
+.etapas p { font-size: .875rem; }
+
+.etapas .ed-badge {
+  background: #374039;
+  color: var(--guia-secundario);
+  line-height: 1.35;
+}
+
+.etapas .ed-badge-forest,
+.concluida .marcador {
+  background: #304539;
+  color: var(--guia-sucesso);
+}
+
+[aria-current="step"] .cartao-etapa {
+  border-color: var(--guia-destaque);
+  background: #353027;
+}
+
+[aria-current="step"] .marcador,
+[aria-current="step"] .ed-badge {
+  border-color: var(--guia-destaque);
+  background: var(--guia-destaque);
+  color: var(--ink-primary);
+}
+
+@media (min-width: 50rem) {
+  .com-etapas { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+}
+
+@media (max-width: 25rem) {
+  .etapas { --tamanho-marcador: 2rem; }
+  .etapas li { gap: .55rem; }
+  .cartao-etapa { padding-inline: .7rem; }
+}

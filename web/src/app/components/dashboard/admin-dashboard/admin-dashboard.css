@@ -1,0 +1,61 @@
+
+    :host {
+      display: block;
+      min-width: 0;
+    }
+    h2 {
+      margin: 0 0 1rem;
+    }
+    .indicadores {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.9rem;
+      margin: 0 0 1.5rem;
+    }
+    .indicador {
+      padding: 1.05rem;
+      min-width: 0;
+    }
+    .indicador dt {
+      color: var(--ink-secondary);
+      font-weight: 600;
+    }
+    .indicador dd {
+      margin: 0.3rem 0 0;
+      font: 600 clamp(1.5rem, 3vw, 2.45rem)/1.1 var(--font-display);
+      overflow-wrap: anywhere;
+    }
+    .urgente {
+      border-top: 3px solid var(--brand-terracotta);
+    }
+    .divisao {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+    .divisao > * {
+      min-width: 0;
+    }
+    nav a {
+      display: block;
+      padding: 0.65rem 0;
+      border-top: 1px solid var(--border-subtle);
+      color: var(--brand-forest);
+      text-decoration: underline;
+    }
+    @media (max-width: 960px) {
+      .indicadores {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 680px) {
+      .divisao {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 350px) {
+      .indicadores {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }

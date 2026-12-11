@@ -1,22 +1,42 @@
-# EcommerceArmas — Complete 3NF Domain, Behavioral & Relational Models (`V1`–`V4`)
+# EcommerceArmas — Data model and UML diagrams
 
-Canonical UML 2.5 and PostgreSQL 3NF modeling suite for `ecommerce-armas`, aligned with [Authoritative Business Rules (`docs/BUSINESS_RULES.md`)](../BUSINESS_RULES.md) and Unitins Requirements Engineering guidelines.
+The relational and class views document the numeric-ID model and its Flyway
+baseline. The behavioral views document the current catalog and portal
+experience, including the separate UUID-based catalog order workflow. Use the
+[system state](../SYSTEM_STATE.md), [business rules](../BUSINESS_RULES.md) and
+[catalog order module decision](../adr/0009-catalog-order-module-naming.md) to
+interpret their scope.
 
-V7 adds `convite_administrador` (email, issuing administrator, keyed code digest, expiry and remaining attempts) and `anexo_privado` (storage reference, order and uploader). The original diagrams describe the V1–V4 schema. [Migration](../../api/src/main/resources/db/migration/V7__identity_enrollment_and_private_uploads.sql)
+The behavioral diagrams cover enrollment, the `/como-funciona` account
+checklist, and the status of the owner's existing test orders. Source
+diagrams and rendered SVGs show the same routes and states.
 
-## 1. PlantUML Sources & Rendered PNGs
+## 1. Sources and rendered diagrams
 
-- **Master 3NF Class Diagram (34 classes/interfaces + 36 Enums + all 6 UML relationships):** [diagrama-de-classes.puml](diagrama-de-classes.puml) (`diagrama-de-classes.png`)
-- **Subsystem Class Views (High-Legibility Zoomed Slices):**
-  1. Users, Persons (`JOINED`), Customers & Administrators: [classes-01-usuarios-pessoas.puml](classes-01-usuarios-pessoas.puml) (`classes-01-usuarios-pessoas.png`)
-  2. Firearm Engineering Catalog & Serialized Vault: [classes-02-catalogo-belico.puml](classes-02-catalogo-belico.puml) (`classes-02-catalogo-belico.png`)
-  3. PCE Logistics & 2-Stage SINARM/SIGMA Compliance: [classes-03-logistica-compliance.puml](classes-03-logistica-compliance.puml) (`classes-03-logistica-compliance.png`)
-  4. Transactional Orders, Stripe Gateway & Reviews: [classes-04-pedidos-stripe.puml](classes-04-pedidos-stripe.puml) (`classes-04-pedidos-stripe.png`)
-- **PostgreSQL 16 3NF Relational (IE) Diagram:** [banco-de-dados.puml](banco-de-dados.puml) (`banco-de-dados.png`)
-- **Use Case Diagram:** [casos-de-uso.puml](casos-de-uso.puml) (`casos-de-uso.png`)
-- **Swimlane Activity Diagram (Legal PCE Purchase & CRAF/GT Flow):** [fluxo-atividades-compliance.puml](fluxo-atividades-compliance.puml) (`fluxo-atividades-compliance.png`)
-- **Dynamic Sequence Diagram (Checkout, Stripe Webhook & Serial Allocation):** [sequencia-compra-legal.puml](sequencia-compra-legal.puml) (`sequencia-compra-legal.png`)
-- **Angular Navigation & Route Guard Diagram:** [diagrama-navegacao.puml](diagrama-navegacao.puml) (`diagrama-navegacao.png`)
+| Diagram | PlantUML source | Rendered SVG |
+| --- | --- | --- |
+| Master class diagram | [Source](diagrama-de-classes.puml) | [SVG](diagrama-de-classes.svg) |
+| Users, customers and administrators | [Source](classes-01-usuarios-pessoas.puml) | [SVG](classes-01-usuarios-pessoas.svg) |
+| Catalog and inventory | [Source](classes-02-catalogo-belico.puml) | [SVG](classes-02-catalogo-belico.svg) |
+| Logistics and document review model | [Source](classes-03-logistica-compliance.puml) | [SVG](classes-03-logistica-compliance.svg) |
+| Orders, payments and reviews | [Source](classes-04-pedidos-stripe.puml) | [SVG](classes-04-pedidos-stripe.svg) |
+| Relational schema baseline | [Source](banco-de-dados.puml) | [SVG](banco-de-dados.svg) |
+| Use cases | [Source](casos-de-uso.puml) | [SVG](casos-de-uso.svg) |
+| Account progress and test-order tracking activity | [Source](fluxo-atividades-compliance.puml) | [SVG](fluxo-atividades-compliance.svg) |
+| Account and test-order tracking sequence | [Source](sequencia-compra-legal.puml) | [SVG](sequencia-compra-legal.svg) |
+| Angular navigation and route guards | [Source](diagrama-navegacao.puml) | [SVG](diagrama-navegacao.svg) |
+
+Later schema changes are recorded by Flyway. [V7](../../api/src/main/resources/db/migration/V7__identity_enrollment_and_private_uploads.sql)
+adds invitations and private attachments. [V9](../../api/src/main/resources/db/migration/V9__academic_order_simulator.sql)
+adds the catalog order tables. [V10](../../api/src/main/resources/db/migration/V10__storefront_stripe_test_checkout.sql)
+links hosted test sessions, and [V11](../../api/src/main/resources/db/migration/V11__unpublish_demonstration_products.sql)
+leaves the seeded catalog unpublished.
+
+The two specification PDFs at the repository root are historical sources for
+the local validation workflow. The attached
+`docs/others/especificacao_ecommerce_armas_brasil.md` is a product brief with a
+proposed external operating model. The [system state](../SYSTEM_STATE.md)
+records which behavior the application implements.
 
 ## 2. Coverage of All 6 UML Relationship Types
 
@@ -26,3 +46,5 @@ V7 adds `convite_administrador` (email, issuing administrator, keyed code digest
 4. **Association (`--` / `-->`):** Structural links with explicit role names and multiplicities (`Pessoa "1" -- "1" Usuario`, `Cliente "1" <-- "0..*" Pedido`, `Administrador` auditing `ProcessoConformidade`, `NotaFiscalPedido`, `GuiaTrafegoLogistica`, and `AlocacaoExemplarPedido`).
 5. **Realization (`..|>`):** `StripePagamentoGateway ..|> PagamentoGateway`, `SimuladorPagamentoGateway ..|> PagamentoGateway`, `ValidadorFormatoSinarmSigma ..|> ValidadorDocumentoLegal`.
 6. **Dependency (`..>`):** Explicit typed usage of all 36 `<<enumeration>>` types persisted via integer IDs and JPA `AttributeConverter`s.
+
+V8 adds `desafio_email` with one current challenge per user and purpose. Each challenge stores a keyed token digest, issuance and expiration times, and consumption status. Access challenges additionally store a keyed code digest and remaining guesses. The invitation records whether its code was delivered by email. [Migration](../../api/src/main/resources/db/migration/V8__account_email_challenges.sql)
