@@ -22,6 +22,9 @@ import com.stripe.param.PaymentIntentCreateParams;
 import com.stripe.param.RefundCreateParams;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import java.net.URI;
+import com.stripe.model.checkout.Session;
+import com.stripe.param.checkout.SessionCreateParams;
 
 @ApplicationScoped
 public class StripePagamentoGateway implements PagamentoGateway {
@@ -30,6 +33,9 @@ public class StripePagamentoGateway implements PagamentoGateway {
             super("A Stripe ainda não confirmou este estorno.");
         }
     }
+
+    @ConfigProperty(name = "compras.public-origin", defaultValue = "${loja.public-origin:http://localhost}")
+    String origemPublica;
 
     @ConfigProperty(name = "stripe.secret-key")
     Optional<String> stripeSecretKey;
@@ -43,32 +49,55 @@ public class StripePagamentoGateway implements PagamentoGateway {
     }
 
     @Override
-    public Pagamento criarIntencaoPagamento(Pedido pedido, FormaPagamento forma, UUID chaveIdempotencia, boolean aprovarSimulado) {
+    public Pagamento criarIntencaoPagamento(Pedido pedido, FormaPagamento forma, UUID chaveIdempotencia,
+            boolean aprovarSimulado) {
         if (!estaConfigurado()) {
             throw new ConflitoNegocioException("Pagamento indisponível no momento.");
         }
         BigDecimal total = pedido.getTotal();
         long centavos = total.movePointRight(2).longValueExact();
+        String urlDossie = resolverUrl("/minha-conta/meus-pedidos-" + pedido.getCodigoPedido());
+        String urlPagamento = resolverUrl("/pedidos/" + pedido.getCodigoPedido() + "/pagamento");
+
+        // Stripe exige expires_at entre 30 min e 24h a partir de agora
+        long minExpira = Instant.now().plusSeconds(1860).getEpochSecond();
+        long maxExpira = Instant.now().plusSeconds(86400).getEpochSecond();
+        long expiraEpoch = Math.min(maxExpira, Math.max(minExpira, pedido.getExpiraPagamentoEm().getEpochSecond()));
 
         try {
-            PaymentIntentCreateParams params = PaymentIntentCreateParams.builder()
-                    .setAmount(centavos)
-                    .setCurrency("brl")
-                    .addAllowedPaymentMethodType(PaymentIntentCreateParams.AllowedPaymentMethodType.CARD)
-                    .setPaymentMethod("pm_card_visa")
-                    .setConfirm(true)
-                    .setDescription("Pedido " + pedido.getCodigoPedido())
+            SessionCreateParams params = SessionCreateParams.builder()
+                    .setMode(SessionCreateParams.Mode.PAYMENT)
+                    .addAllowedPaymentMethodType(SessionCreateParams.AllowedPaymentMethodType.CARD)
+                    .setClientReferenceId(String.valueOf(pedido.getId()))
+                    .setExpiresAt(expiraEpoch)
+                    .setLocale(SessionCreateParams.Locale.PT_BR)
+                    .setSuccessUrl(urlDossie + "?pagamento=retorno")
+                    .setCancelUrl(urlPagamento + "?pagamento=cancelado")
                     .putMetadata("pedidoId", String.valueOf(pedido.getId()))
                     .putMetadata("codigoPedido", pedido.getCodigoPedido())
-                    .putMetadata("formaPreferida", forma.name())
+                    .addLineItem(SessionCreateParams.LineItem.builder()
+                            .setQuantity(1L)
+                            .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
+                                    .setCurrency("brl")
+                                    .setUnitAmount(centavos)
+                                    .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
+                                            .setName("Pedido " + pedido.getCodigoPedido())
+                                            .setDescription(
+                                                    "Aquisição controlada (inclui itens, frete, seguro PCE e descontos)")
+                                            .build())
+                                    .build())
+                            .build())
                     .build();
 
             RequestOptions opts = RequestOptions.builder()
                     .setApiKey(stripeSecretKey.get().strip())
-                    .setIdempotencyKey("demo-" + pedido.getChaveCheckout() + "-" + pedido.getPagamentos().size())
+                    .setIdempotencyKey("checkout-" + pedido.getChaveCheckout() + "-" + pedido.getPagamentos().size())
                     .build();
 
-            PaymentIntent intent = PaymentIntent.create(params, opts);
+            Session sessao = Session.create(params, opts);
+            if (!Boolean.FALSE.equals(sessao.getLivemode()) || sessao.getUrl() == null) {
+                throw new ConflitoNegocioException("Sessão de pagamento da Stripe indisponível.");
+            }
 
             Pagamento pg = new Pagamento();
             pg.setPedido(pedido);
@@ -79,19 +108,17 @@ public class StripePagamentoGateway implements PagamentoGateway {
             pg.setValor(total);
             pg.setValorCentavos(centavos);
             pg.setMoeda("BRL");
-            pg.setStripePaymentIntentId(intent.getId());
-            if ("succeeded".equals(intent.getStatus())
-                    && "brl".equalsIgnoreCase(intent.getCurrency())
-                    && java.util.Objects.equals(centavos, intent.getAmountReceived())) {
-                pg.setStatus(StatusPagamento.APROVADO);
-                pg.setProcessadoEm(Instant.now());
-                pg.setStripeChargeId(intent.getLatestCharge());
-            }
-            // The sandbox uses a provider test fixture and requires no browser secret.
+            pg.setStripeCheckoutSessionId(sessao.getId());
+            pg.setStripeCheckoutUrl(sessao.getUrl());
             return pg;
         } catch (StripeException e) {
-            throw new ConflitoNegocioException("Falha ao inicializar intenção de pagamento na Stripe: " + e.getCode());
+            throw new ConflitoNegocioException("Falha ao criar sessão de checkout na Stripe: " + e.getCode());
         }
+    }
+
+    private String resolverUrl(String caminho) {
+        URI origem = URI.create(origemPublica.strip());
+        return origem.resolve(caminho).toASCIIString();
     }
 
     @Override
@@ -133,7 +160,8 @@ public class StripePagamentoGateway implements PagamentoGateway {
         try {
             return Webhook.constructEvent(rawPayload, signatureHeader, stripeWebhookSecret.get().strip());
         } catch (SignatureVerificationException e) {
-            throw new ValidationException("Stripe-Signature", "Assinatura criptográfica HMAC do webhook Stripe inválida.");
+            throw new ValidationException("Stripe-Signature",
+                    "Assinatura criptográfica HMAC do webhook Stripe inválida.");
         }
     }
 }

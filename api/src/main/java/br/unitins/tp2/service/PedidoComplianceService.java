@@ -32,36 +32,53 @@ import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import com.stripe.model.checkout.Session;
 
 @ApplicationScoped
 public class PedidoComplianceService {
 
-    @Inject AuthService authService;
-    @Inject ArmaRepository armaRepository;
-    @Inject ExemplarArmaRepository exemplarRepository;
-    @Inject EnderecoRepository enderecoRepository;
-    @Inject TransportadoraPceRepository transportadoraRepository;
-    @Inject UnidadeRetiradaRepository unidadeRepository;
-    @Inject CupomRepository cupomRepository;
-    @Inject PedidoRepository pedidoRepository;
-    @Inject PagamentoRepository pagamentoRepository;
-    @Inject EventoWebhookPagamentoRepository webhookRepository;
-    @Inject DocumentoConformidadeRepository documentoRepository;
-    @Inject GuiaTrafegoLogisticaRepository guiaRepository;
-    @Inject StripePagamentoGateway stripeGateway;
-    @Inject SimuladorPagamentoGateway simuladorGateway;
-    @Inject ValidadorDocumentoLegal validador;
-    @Inject ArmazenamentoArquivoService armazenamentoArquivoService;
-    @Inject ImagemPublicaService imagensPublicas;
-    @Inject ClienteRepository clienteRepository;
+    @Inject
+    AuthService authService;
+    @Inject
+    ArmaRepository armaRepository;
+    @Inject
+    ExemplarArmaRepository exemplarRepository;
+    @Inject
+    EnderecoRepository enderecoRepository;
+    @Inject
+    TransportadoraPceRepository transportadoraRepository;
+    @Inject
+    UnidadeRetiradaRepository unidadeRepository;
+    @Inject
+    CupomRepository cupomRepository;
+    @Inject
+    PedidoRepository pedidoRepository;
+    @Inject
+    PagamentoRepository pagamentoRepository;
+    @Inject
+    EventoWebhookPagamentoRepository webhookRepository;
+    @Inject
+    DocumentoConformidadeRepository documentoRepository;
+    @Inject
+    GuiaTrafegoLogisticaRepository guiaRepository;
+    @Inject
+    StripePagamentoGateway stripeGateway;
+    @Inject
+    SimuladorPagamentoGateway simuladorGateway;
+    @Inject
+    ValidadorDocumentoLegal validador;
+    @Inject
+    ArmazenamentoArquivoService armazenamentoArquivoService;
+    @Inject
+    ImagemPublicaService imagensPublicas;
+    @Inject
+    ClienteRepository clienteRepository;
 
     @ConfigProperty(name = "pedidos.prazo-pagamento-minutos", defaultValue = "30")
     long prazoPagamentoMinutos;
 
     @ConfigProperty(name = "pagamentos.simulacao.habilitada", defaultValue = "false")
     boolean simulacaoHabilitada;
-
-
 
     @Transactional
     public List<Long> consultarAptidaoCarrinho(List<Long> armas) {
@@ -153,7 +170,8 @@ public class PedidoComplianceService {
         // Advisory lock on chaveCheckout for deterministic idempotency
         pedidoRepository.getEntityManager()
                 .createNativeQuery("SELECT pg_advisory_xact_lock(:k)")
-                .setParameter("k", dto.chaveCheckout().getMostSignificantBits() ^ dto.chaveCheckout().getLeastSignificantBits())
+                .setParameter("k",
+                        dto.chaveCheckout().getMostSignificantBits() ^ dto.chaveCheckout().getLeastSignificantBits())
                 .getSingleResult();
 
         Optional<Pedido> existente = pedidoRepository.findByChaveCheckout(dto.chaveCheckout());
@@ -193,7 +211,8 @@ public class PedidoComplianceService {
             }
             validador.validarElegibilidadeCompraArma(cliente, arma, hoje);
             if (reqItem.precoEsperado() != null && arma.getPreco().compareTo(reqItem.precoEsperado()) != 0) {
-                throw new ConflitoNegocioException("O preço da arma '" + arma.getNome() + "' foi atualizado. Revise o checkout.");
+                throw new ConflitoNegocioException(
+                        "O preço da arma '" + arma.getNome() + "' foi atualizado. Revise o checkout.");
             }
             if (arma.getQuantidadeEstoque() < reqItem.quantidade()) {
                 throw new ConflitoNegocioException("Estoque insuficiente para '" + arma.getNome() + "'.");
@@ -222,13 +241,15 @@ public class PedidoComplianceService {
         pedido.setCliente(cliente);
         pedido.setChaveCheckout(dto.chaveCheckout());
         pedido.setRequisicaoHash(hashReq);
-        pedido.setCodigoPedido("PED-" + hoje.getYear() + "-" + String.format("%06d", (System.nanoTime() % 900000L) + 100000L));
+        pedido.setCodigoPedido(
+                "PED-" + hoje.getYear() + "-" + String.format("%06d", (System.nanoTime() % 900000L) + 100000L));
         pedido.setStatus(StatusPedido.AGUARDANDO_PAGAMENTO);
         pedido.setModalidadeEntrega(modalidade);
         pedido.setUnidadeRetirada(logistica.unidade());
         pedido.setTransportadoraPce(logistica.transportadora());
         pedido.setUnidadeRetiradaSnapshot(logistica.unidade() != null ? logistica.unidade().getNome() : null);
-        pedido.setTransportadoraSnapshot(logistica.transportadora() != null ? logistica.transportadora().getNomeFantasia() : null);
+        pedido.setTransportadoraSnapshot(
+                logistica.transportadora() != null ? logistica.transportadora().getNomeFantasia() : null);
         pedido.setCupom(cupom);
         pedido.setCodigoCupomSnapshot(cupom != null ? cupom.getCodigo() : null);
         pedido.setValorDesconto(desconto);
@@ -270,7 +291,8 @@ public class PedidoComplianceService {
 
         ProcessoConformidade proc = new ProcessoConformidade();
         proc.setPedido(pedido);
-        proc.setProtocoloInterno("CMP-" + hoje.getYear() + "-" + String.format("%06d", (System.nanoTime() % 900000L) + 100000L));
+        proc.setProtocoloInterno(
+                "CMP-" + hoje.getYear() + "-" + String.format("%06d", (System.nanoTime() % 900000L) + 100000L));
         proc.setOrgaoRegulador(definirOrgaoReguladorPadrao(cliente.getCategoriaAdquirente()));
         proc.setFaseAtual(FaseConformidadeLegal.AGUARDANDO_AUTORIZACAO_COMPRA);
         pedido.setConformidade(proc);
@@ -298,7 +320,8 @@ public class PedidoComplianceService {
             throw new ConflitoNegocioException("Este pedido não está aguardando pagamento.");
         }
 
-        Optional<Pagamento> idemp = pagamentoRepository.find("chaveIdempotencia = ?1", dto.chaveIdempotencia()).firstResultOptional();
+        Optional<Pagamento> idemp = pagamentoRepository.find("chaveIdempotencia = ?1", dto.chaveIdempotencia())
+                .firstResultOptional();
         if (idemp.isPresent()) {
             Pagamento pg = idemp.get();
             if (!pg.getPedido().getId().equals(pedido.getId())) {
@@ -362,12 +385,50 @@ public class PedidoComplianceService {
             throw new ConflitoNegocioException("Evento de pagamento incompatível com esta operação.");
         }
         boolean sucesso = "payment_intent.succeeded".equals(event.getType());
+        if ("checkout.session.completed".equals(event.getType())
+                || "checkout.session.expired".equals(event.getType())) {
+            Session session = event.getDataObjectDeserializer().getObject()
+                    .filter(Session.class::isInstance).map(Session.class::cast)
+                    .orElseThrow(() -> new ConflitoNegocioException("Evento de checkout pendente de reconciliação."));
+
+            Pagamento pg = pagamentoRepository.find("stripeCheckoutSessionId = ?1", session.getId())
+                    .firstResultOptional()
+                    .orElseThrow(() -> new ConflitoNegocioException("Pagamento da sessão ainda não encontrado."));
+
+            Pedido pedido = pedidoRepository.lockById(pg.getPedido().getId()).orElseThrow();
+            pagamentoRepository.getEntityManager().refresh(pg);
+            log.setPagamento(pg);
+
+            if ("checkout.session.completed".equals(event.getType()) && pg.getStatus() != StatusPagamento.APROVADO) {
+                boolean pago = "paid".equals(session.getPaymentStatus());
+                if (!pago
+                        || pedido.getStatus() != StatusPedido.AGUARDANDO_PAGAMENTO
+                        || pg.getStatus() == StatusPagamento.CANCELADO
+                        || pg.getStatus() == StatusPagamento.ESTORNADO
+                        || pedido.getExpiraPagamentoEm().isBefore(Instant.now())
+                        || !pg.getMoeda().equalsIgnoreCase(session.getCurrency())
+                        || !java.util.Objects.equals(pg.getValorCentavos(), session.getAmountTotal())) {
+                    log.setStatusProcessamento(StatusProcessamentoWebhook.AGUARDANDO_RECONCILIACAO);
+                } else {
+                    pg.setStripePaymentIntentId(session.getPaymentIntent());
+                    pg.setStatus(StatusPagamento.APROVADO);
+                    pg.setProcessadoEm(Instant.now());
+                    confirmarPedidoPago(pedido, "Pagamento confirmado via Stripe Checkout.");
+                }
+            } else if ("checkout.session.expired".equals(event.getType())
+                    && pg.getStatus() == StatusPagamento.PENDENTE) {
+                pg.setStatus(StatusPagamento.CANCELADO);
+            }
+        } else if (sucesso || "payment_intent.payment_failed".equals(event.getType())) {
+            // bloco existente de PaymentIntent
+        }
         if (sucesso || "payment_intent.payment_failed".equals(event.getType())) {
             PaymentIntent pi = event.getDataObjectDeserializer().getObject()
                     .filter(PaymentIntent.class::isInstance).map(PaymentIntent.class::cast)
                     .orElseThrow(() -> new ConflitoNegocioException("Evento pendente de reconciliação."));
             Pagamento pg = pagamentoRepository.find("stripePaymentIntentId = ?1", pi.getId()).firstResultOptional()
-                    .orElseThrow(() -> new ConflitoNegocioException("Pagamento ainda não disponível para reconciliação."));
+                    .orElseThrow(
+                            () -> new ConflitoNegocioException("Pagamento ainda não disponível para reconciliação."));
             Pedido pedido = pedidoRepository.lockById(pg.getPedido().getId()).orElseThrow();
             pagamentoRepository.getEntityManager().refresh(pg);
             log.setPagamento(pg);
@@ -399,7 +460,8 @@ public class PedidoComplianceService {
                 .filter(p -> p.getCliente().getId().equals(cliente.getId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
         if (pedido.getStatus() != StatusPedido.AGUARDANDO_PAGAMENTO) {
-            throw new ConflitoNegocioException("Apenas pedidos aguardando pagamento podem ser cancelados diretamente pelo cliente.");
+            throw new ConflitoNegocioException(
+                    "Apenas pedidos aguardando pagamento podem ser cancelados diretamente pelo cliente.");
         }
         expirarOuCancelarInterno(pedido, StatusPedido.CANCELADO, "Pedido cancelado pelo titular antes do pagamento.");
         return ResponseMappers.toPedido(pedido);
@@ -457,7 +519,8 @@ public class PedidoComplianceService {
         Administrador admin = authService.obterAdministradorAutenticado();
         Pedido pedido = pedidoRepository.lockById(pedidoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
-        DocumentoConformidade doc = documentoRepository.find("id = ?1 AND processoConformidade.pedido.id = ?2", docId, pedidoId)
+        DocumentoConformidade doc = documentoRepository
+                .find("id = ?1 AND processoConformidade.pedido.id = ?2", docId, pedidoId)
                 .firstResultOptional()
                 .orElseThrow(() -> new ResourceNotFoundException("Documento não encontrado neste pedido."));
 
@@ -510,16 +573,20 @@ public class PedidoComplianceService {
                         && d.getStatusValidacao() == StatusValidacaoDocumento.APROVADO
                         && armazenamentoArquivoService.pertenceAoPedido(pedidoId, d.getArquivoUrl()));
         if (!possuiAutorizacaoAprovada) {
-            throw new ConflitoNegocioException("Não é permitido emitir NF-e nem alocar nº de série antes da aprovação da Autorização de Aquisição.");
+            throw new ConflitoNegocioException(
+                    "Não é permitido emitir NF-e nem alocar nº de série antes da aprovação da Autorização de Aquisição.");
         }
 
         String chaveLimpa = validador.normalizarEValidarChaveNfe(dto.chaveAcessoNfe());
         Instant agora = Instant.now();
 
         for (ItemPedido item : pedido.getItens()) {
-            List<ExemplarArma> disponiveis = exemplarRepository.lockDisponiveisPorArma(item.getArma().getId(), item.getQuantidade());
+            List<ExemplarArma> disponiveis = exemplarRepository.lockDisponiveisPorArma(item.getArma().getId(),
+                    item.getQuantidade());
             if (disponiveis.size() < item.getQuantidade()) {
-                throw new ConflitoNegocioException("Não há exemplares físicos com nº de série DISPONÍVEL suficientes no cofre para " + item.getSkuSnapshot());
+                throw new ConflitoNegocioException(
+                        "Não há exemplares físicos com nº de série DISPONÍVEL suficientes no cofre para "
+                                + item.getSkuSnapshot());
             }
             for (ExemplarArma ex : disponiveis) {
                 ex.setStatusExemplar(StatusExemplarArma.ALOCADO_NF_EMITIDA);
@@ -558,7 +625,8 @@ public class PedidoComplianceService {
         pedido.setStatus(StatusPedido.FATURADO_AGUARDANDO_CRAF_GT);
         registrarEvento(pedido, admin, StatusPedido.FATURADO_AGUARDANDO_CRAF_GT,
                 "NF-e emitida e nº de série alocado",
-                "Exemplar(es) vinculado(s) à NF-e " + nf.getNumeroNota() + " e venda comunicada (art. 17 §1º Dec. 11.615/2023). Aguardando CRAF e Guia de Tráfego.");
+                "Exemplar(es) vinculado(s) à NF-e " + nf.getNumeroNota()
+                        + " e venda comunicada (art. 17 §1º Dec. 11.615/2023). Aguardando CRAF e Guia de Tráfego.");
 
         return ResponseMappers.toPedido(pedido);
     }
@@ -586,7 +654,8 @@ public class PedidoComplianceService {
                     "O transporte legal exige confirmação expressa de arma desmuniciada.");
         }
 
-        String numGuia = validador.validarFormatoGuiaTrafego(dto.numeroGuia(), dto.validaDe(), dto.validaAte(), LocalDate.now());
+        String numGuia = validador.validarFormatoGuiaTrafego(dto.numeroGuia(), dto.validaDe(), dto.validaAte(),
+                LocalDate.now());
 
         GuiaTrafegoLogistica gt = new GuiaTrafegoLogistica();
         gt.setPedido(pedido);
@@ -618,7 +687,8 @@ public class PedidoComplianceService {
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
 
         if (pedido.getStatus() != StatusPedido.FATURADO_AGUARDANDO_CRAF_GT) {
-            throw new ConflitoNegocioException("O pedido precisa estar faturado aguardando validação final de CRAF/GT.");
+            throw new ConflitoNegocioException(
+                    "O pedido precisa estar faturado aguardando validação final de CRAF/GT.");
         }
         if (pedido.getNotaFiscal() == null) {
             throw new ConflitoNegocioException("Nota Fiscal obrigatória ausente.");
@@ -630,7 +700,9 @@ public class PedidoComplianceService {
                         && d.getStatusValidacao() == StatusValidacaoDocumento.APROVADO
                         && d.getDataValidade() != null && !d.getDataValidade().isBefore(hoje)
                         && armazenamentoArquivoService.pertenceAoPedido(pedidoId, d.getArquivoUrl()));
-        if (!crafAprovado) throw new ConflitoNegocioException("É necessário possuir o CRAF vigente e aprovado no dossiê antes da liberação.");
+        if (!crafAprovado)
+            throw new ConflitoNegocioException(
+                    "É necessário possuir o CRAF vigente e aprovado no dossiê antes da liberação.");
         var guia = pedido.getGuiasTrafego().stream().filter(g -> g.getId().equals(dto.guiaId())
                 && !g.getValidaDe().isAfter(hoje) && !g.getValidaAte().isBefore(hoje)
                 && Boolean.TRUE.equals(g.getArmaDesmuniciadaConfirmada())).findFirst()
@@ -649,7 +721,8 @@ public class PedidoComplianceService {
         var informadas = dto.seriesConferidas().stream().map(String::strip).collect(Collectors.toSet());
         if (series.isEmpty() || !series.equals(informadas))
             throw new ConflitoNegocioException("As séries informadas na guia divergem da alocação.");
-        if (pedido.getTransportadoraPce() != null && pedido.getTransportadoraPce().getValidadeCrExercito().isBefore(hoje)) {
+        if (pedido.getTransportadoraPce() != null
+                && pedido.getTransportadoraPce().getValidadeCrExercito().isBefore(hoje)) {
             throw new ConflitoNegocioException("O CR do Exército da transportadora selecionada está vencido.");
         }
 
@@ -764,14 +837,17 @@ public class PedidoComplianceService {
             case "antigos" -> "criadoEm, id";
             default -> throw new ValidationException("ordenar", "Ordenação inválida.");
         };
-        var consulta = pedidoRepository.find("cliente.id = ?1 order by " + ordem, authService.obterClienteAutenticado().getId());
+        var consulta = pedidoRepository.find("cliente.id = ?1 order by " + ordem,
+                authService.obterClienteAutenticado().getId());
         long total = consulta.count();
         page = PageResponse.limitarPagina(page, size, total);
         var pedidos = consulta.page(page, size).list().stream().map(p -> new PedidoHistoricoDTO(
                 p.getId(), p.getCodigoPedido(), p.getCriadoEm(),
                 ResponseMappers.enumDto(p.getStatus().getId(), p.getStatus().name(), p.getStatus().getLabel()),
-                p.getItens().stream().map(i -> new ItemHistoricoDTO(i.getId(), i.getNomeArmaSnapshot(), i.getQuantidade())).toList()
-        )).toList();
+                p.getItens().stream()
+                        .map(i -> new ItemHistoricoDTO(i.getId(), i.getNomeArmaSnapshot(), i.getQuantidade()))
+                        .toList()))
+                .toList();
         return PageResponse.of(pedidos, page, size, total);
     }
 
@@ -896,7 +972,8 @@ public class PedidoComplianceService {
             ip.getExemplaresAlocados().clear();
         }
         if (pedido.getCupom() != null && pedido.getCupom().getQuantidadeUsada() > 0) {
-            Cupom c = cupomRepository.getEntityManager().find(Cupom.class, pedido.getCupom().getId(), LockModeType.PESSIMISTIC_WRITE);
+            Cupom c = cupomRepository.getEntityManager().find(Cupom.class, pedido.getCupom().getId(),
+                    LockModeType.PESSIMISTIC_WRITE);
             if (c != null && c.getQuantidadeUsada() > 0) {
                 c.setQuantidadeUsada(c.getQuantidadeUsada() - 1);
             }
@@ -905,7 +982,8 @@ public class PedidoComplianceService {
 
     private record CalculoLogistico(
             UnidadeRetirada unidade, TransportadoraPce transportadora,
-            BigDecimal frete, BigDecimal seguro, int prazoDias, String resumoDestino) {}
+            BigDecimal frete, BigDecimal seguro, int prazoDias, String resumoDestino) {
+    }
 
     private CalculoLogistico calcularLogistica(
             ModalidadeEntregaPce modalidade, Long unidadeId, Long transportadoraId,
@@ -914,17 +992,20 @@ public class PedidoComplianceService {
         String ufDestino = endereco.getMunicipio().getEstado().getSigla();
         if (modalidade == ModalidadeEntregaPce.RETIRADA_PRESENCIAL_UNIDADE) {
             if (unidadeId == null) {
-                throw new ValidationException("unidadeRetiradaId", "Selecione a unidade credenciada para retirada presencial.");
+                throw new ValidationException("unidadeRetiradaId",
+                        "Selecione a unidade credenciada para retirada presencial.");
             }
             UnidadeRetirada u = unidadeRepository.findByIdOptional(unidadeId)
                     .filter(un -> Boolean.TRUE.equals(un.getAtivo())
                             && un.getTipoUnidade() != TipoUnidadeRetirada.TERMINAL_CARGAS_AEROPORTO_TECA)
-                    .orElseThrow(() -> new ValidationException("unidadeRetiradaId", "Unidade de retirada inválida ou inativa."));
+                    .orElseThrow(() -> new ValidationException("unidadeRetiradaId",
+                            "Unidade de retirada inválida ou inativa."));
             return new CalculoLogistico(u, null,
                     u.getTaxaOperacionalRetirada().setScale(2, RoundingMode.HALF_UP),
                     BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
                     u.getPrazoDisponibilizacaoDias(),
-                    u.getNome() + " (" + u.getMunicipio().getNome() + "-" + u.getMunicipio().getEstado().getSigla() + ")");
+                    u.getNome() + " (" + u.getMunicipio().getNome() + "-" + u.getMunicipio().getEstado().getSigla()
+                            + ")");
         }
 
         if (modalidade == ModalidadeEntregaPce.RETIRADA_TERMINAL_AEREO_TECA) {
@@ -938,7 +1019,8 @@ public class PedidoComplianceService {
                     .orElseThrow(() -> new ValidationException("unidadeRetiradaId", "Terminal aéreo TECA inválido."));
             TransportadoraPce aerea = validarTransportadoraAtiva(transportadoraId,
                     teca.getMunicipio().getEstado().getSigla(), ModalTransportePce.AEREO_CARGA_CONTROLADA, hoje);
-            BigDecimal frete = aerea.getValorBaseFrete().add(teca.getTaxaOperacionalRetirada()).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal frete = aerea.getValorBaseFrete().add(teca.getTaxaOperacionalRetirada()).setScale(2,
+                    RoundingMode.HALF_UP);
             BigDecimal seguro = subtotal.multiply(aerea.getAliquotaSeguroPercentual())
                     .divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
             return new CalculoLogistico(teca, aerea, frete, seguro,
@@ -954,25 +1036,31 @@ public class PedidoComplianceService {
         BigDecimal seguro = subtotal.multiply(transp.getAliquotaSeguroPercentual())
                 .divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
         return new CalculoLogistico(null, transp, frete, seguro, transp.getPrazoMedioDiasUteis(),
-                transp.getNomeFantasia() + " (CR " + transp.getNumeroCrExercito() + ") -> " + endereco.getMunicipio().getNome() + "-" + ufDestino);
+                transp.getNomeFantasia() + " (CR " + transp.getNumeroCrExercito() + ") -> "
+                        + endereco.getMunicipio().getNome() + "-" + ufDestino);
     }
 
-    private TransportadoraPce validarTransportadoraAtiva(Long id, String uf, ModalTransportePce modalExigido, LocalDate hoje) {
+    private TransportadoraPce validarTransportadoraAtiva(Long id, String uf, ModalTransportePce modalExigido,
+            LocalDate hoje) {
         TransportadoraPce t = transportadoraRepository.findByIdOptional(id)
                 .filter(tr -> Boolean.TRUE.equals(tr.getAtivo()))
-                .orElseThrow(() -> new ValidationException("transportadoraPceId", "Transportadora PCE não encontrada ou inativa."));
+                .orElseThrow(() -> new ValidationException("transportadoraPceId",
+                        "Transportadora PCE não encontrada ou inativa."));
         if (t.getValidadeCrExercito().isBefore(hoje)) {
-            throw new ConflitoNegocioException("Transportadora PCE com Certificado de Registro (CR) vencido no Exército.");
+            throw new ConflitoNegocioException(
+                    "Transportadora PCE com Certificado de Registro (CR) vencido no Exército.");
         }
         if (!Boolean.TRUE.equals(t.getPlanoSegurancaAprovado())) {
             throw new ConflitoNegocioException("Transportadora sem Plano de Segurança de PCE aprovado pelo COLOG.");
         }
         if (modalExigido != null && t.getModalTransporte() != modalExigido) {
-            throw new ValidationException("transportadoraPceId", "Modal da transportadora incompatível com TECA aéreo.");
+            throw new ValidationException("transportadoraPceId",
+                    "Modal da transportadora incompatível com TECA aéreo.");
         }
         boolean cobreUf = t.getEstadosAtendidos().stream().anyMatch(e -> e.getSigla().equalsIgnoreCase(uf));
         if (!cobreUf) {
-            throw new ConflitoNegocioException("A transportadora PCE selecionada não possui cobertura autorizada para a UF " + uf + ".");
+            throw new ConflitoNegocioException(
+                    "A transportadora PCE selecionada não possui cobertura autorizada para a UF " + uf + ".");
         }
         return t;
     }
@@ -980,7 +1068,8 @@ public class PedidoComplianceService {
     private Endereco buscarEnderecoDoCliente(Cliente cliente, Long enderecoId) {
         return enderecoRepository.find("id = ?1 AND cliente.id = ?2", enderecoId, cliente.getId())
                 .firstResultOptional()
-                .orElseThrow(() -> new ResourceNotFoundException("Endereço de guarda não pertence ao cliente autenticado."));
+                .orElseThrow(
+                        () -> new ResourceNotFoundException("Endereço de guarda não pertence ao cliente autenticado."));
     }
 
     private Cupom validarCupom(String codigo, BigDecimal subtotal, Instant agora) {
@@ -991,7 +1080,8 @@ public class PedidoComplianceService {
             throw new ConflitoNegocioException("Cupom expirado, inativo ou com limite de uso esgotado.");
         }
         if (subtotal.compareTo(c.getValorMinimoPedido()) < 0) {
-            throw new ConflitoNegocioException("Subtotal mínimo de R$ " + c.getValorMinimoPedido() + " não atingido para este cupom.");
+            throw new ConflitoNegocioException(
+                    "Subtotal mínimo de R$ " + c.getValorMinimoPedido() + " não atingido para este cupom.");
         }
         return c;
     }
@@ -1009,7 +1099,8 @@ public class PedidoComplianceService {
         };
     }
 
-    private void registrarEvento(Pedido pedido, Administrador admin, StatusPedido status, String etapa, String descricao) {
+    private void registrarEvento(Pedido pedido, Administrador admin, StatusPedido status, String etapa,
+            String descricao) {
         EventoPedido ev = new EventoPedido();
         ev.setPedido(pedido);
         ev.setResponsavelAdmin(admin);
@@ -1047,9 +1138,11 @@ public class PedidoComplianceService {
                 .filter(d -> d.getProcessoConformidade() != null
                         && d.getProcessoConformidade().getPedido() != null
                         && pedidoId.equals(d.getProcessoConformidade().getPedido().getId()))
-                .orElseThrow(() -> new ResourceNotFoundException("Documento de compliance não encontrado para este pedido."));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Documento de compliance não encontrado para este pedido."));
 
-        return armazenamentoArquivoService.carregarDocumentoPrivadoPorUrlOuChave(armazenamentoArquivoService.confirmarVinculo(pedidoId,doc.getArquivoUrl()));
+        return armazenamentoArquivoService.carregarDocumentoPrivadoPorUrlOuChave(
+                armazenamentoArquivoService.confirmarVinculo(pedidoId, doc.getArquivoUrl()));
     }
 
     public AdminDashboardResumoResponseDTO obterResumoDashboardAdmin() {

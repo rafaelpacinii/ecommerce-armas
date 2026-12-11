@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.InetSocketAddress;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -34,6 +36,7 @@ class StripeSandboxTest {
     @Test
     void aguardaWebhookEExigeConfirmacaoDoEstorno() throws IOException {
         var gateway = new StripePagamentoGateway();
+        gateway.origemPublica = "http://localhost";
         gateway.stripeSecretKey = Optional.of("sk_test_fixture");
         gateway.stripeWebhookSecret = Optional.of("whsec_fixture");
         var pedido = new Pedido();
@@ -41,13 +44,16 @@ class StripeSandboxTest {
         pedido.setCodigoPedido("DEMO");
         pedido.setChaveCheckout(UUID.randomUUID());
         pedido.setFrete(new BigDecimal("1.00"));
+        pedido.setExpiraPagamentoEm(Instant.now().plusSeconds(900));
 
         var servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         var request = new AtomicReference<String>();
-        var piResponse = new AtomicReference<>("{\"id\":\"pi_demo\",\"object\":\"payment_intent\",\"status\":\"processing\"}");
-        servidor.createContext("/v1/payment_intents", exchange -> {
+        servidor.createContext("/v1/checkout/sessions", exchange -> {
             request.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            responder(exchange, piResponse.get());
+            responder(exchange, """
+                    {"id":"cs_test_demo","object":"checkout.session","livemode":false,
+                     "url":"https://checkout.stripe.com/c/pay/cs_test_demo"}
+                    """);
         });
         var statusEstorno = new AtomicReference<>("pending");
         servidor.createContext("/v1/refunds", exchange -> {
@@ -59,8 +65,13 @@ class StripeSandboxTest {
         try {
             Stripe.overrideApiBase("http://127.0.0.1:" + servidor.getAddress().getPort());
             var pg = gateway.criarIntencaoPagamento(pedido, FormaPagamento.CARTAO_CREDITO, UUID.randomUUID(), false);
-            assertTrue(request.get().contains("pm_card_visa"));
+            String form = URLDecoder.decode(request.get(), StandardCharsets.UTF_8);
+            assertTrue(form.contains("[unit_amount]=100"), form);
             assertEquals(StatusPagamento.PENDENTE, pg.getStatus());
+            assertEquals("cs_test_demo", pg.getStripeCheckoutSessionId());
+            assertEquals("https://checkout.stripe.com/c/pay/cs_test_demo", pg.getStripeCheckoutUrl());
+            assertNull(pg.getStripePaymentIntentId());
+            pg.setStripePaymentIntentId("pi_demo");
             pg.setStatus(StatusPagamento.APROVADO);
             assertThrows(ConflitoNegocioException.class, () -> gateway.estornarPagamento(pg, "Demo"));
             assertEquals(StatusPagamento.APROVADO, pg.getStatus());
@@ -70,12 +81,6 @@ class StripeSandboxTest {
             gateway.estornarPagamento(pg, "Demo");
             assertEquals(StatusPagamento.ESTORNADO, pg.getStatus());
             assertEquals("re_demo", pg.getStripeRefundId());
-
-            piResponse.set("{\"id\":\"pi_ok\",\"object\":\"payment_intent\",\"status\":\"succeeded\",\"currency\":\"brl\",\"amount_received\":100,\"latest_charge\":\"ch_demo\"}");
-            var pgOk = gateway.criarIntencaoPagamento(pedido, FormaPagamento.CARTAO_CREDITO, UUID.randomUUID(), false);
-            assertEquals(StatusPagamento.APROVADO, pgOk.getStatus());
-            assertEquals("ch_demo", pgOk.getStripeChargeId());
-            assertNotNull(pgOk.getProcessadoEm());
         } finally {
             Stripe.overrideApiBase(base);
             servidor.stop(0);

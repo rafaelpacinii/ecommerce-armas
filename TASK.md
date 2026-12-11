@@ -64,3 +64,14 @@ historical checks and the modeling audit.
   files, and authenticated the restored administrator.
 - [x] Synchronized the local stack. Health, readiness, OpenAPI, and Swagger UI
   returned HTTP 200.
+
+## Local VPS rebuild with hosted test checkout
+
+- [x] Fixed webhook handler placement and the order dossier template scope.
+  Updated the Stripe fixture to assert hosted session creation and pending status.
+- [x] Passed the Java 17 release verification with 25 JUnit tests, the web
+  typecheck with 82 Vitest tests, and the Angular production build.
+- [x] Validated V14 against fresh and upgraded disposable PostgreSQL 16 schemas.
+  The checkout URL column is nullable, so existing payment records need no backfill.
+- [x] Rebuilt and recreated the local API and web containers. Flyway applied
+  V14, and health, readiness, OpenAPI, and Swagger UI returned HTTP 200.

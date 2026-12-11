@@ -29,6 +29,7 @@ export interface PagamentoResponseDTO {
   moeda: string;
   stripePaymentIntentId: string | null;
   stripeClientSecret: string | null;
+  stripeCheckoutUrl: string | null;
   bandeiraCartao: string | null;
   ultimosQuatroDigitos: string | null;
   comprovanteUrl: string | null;
