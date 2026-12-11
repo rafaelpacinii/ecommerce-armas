@@ -29,3 +29,38 @@ historical checks and the modeling audit.
 - [x] Archived completed work and kept open tasks in this file.
 - [x] Passed the governance check and all 14 Python tests. Built the submission
   archive under 2 MB and verified its documentation links after extraction.
+
+## Automatic public image cleanup
+
+- [x] Replaced the administrative media screen and its manual endpoints with a scheduled local and S3 sweep.
+- [x] Passed 25 JUnit tests, 80 Vitest tests, the web typecheck and the production build. Storage-provider failure and retry were verified with fixtures.
+- [x] Rebuilt the local API and frontend. The first scheduled sweep removed a synthetic aged local upload. OpenAPI dropped the manual endpoints and retained linked original downloads. Health, readiness, OpenAPI and Swagger UI returned HTTP 200.
+
+## How it works guide redesign
+
+- [x] Replaced the guide with a chapter index, scroll progress and responsive reading layout.
+- [x] Preserved account and order states, contextual model links and error recovery. The web typecheck and 82 Vitest tests passed.
+- [x] Verified deep links, Back and Forward, keyboard focus, reduced motion, and layout in Chromium fixtures at 320, 375, 768, 1024 and 1440 px. Scoped Axe passed at 320 and 1440 px. Mobile chapter links passed in Firefox. The local WebKit executable lacks a shared library.
+- [x] Passed the production build and synchronized the local web container. The guide serves the new bundle. Health, API readiness, OpenAPI and Swagger UI returned HTTP 200.
+
+## Personal data contact heading
+
+- [x] Matched the contact editor heading to the customer section headings and named its form. Verified computed typography in Chromium with fixtures at 320, 375, 768, 1024 and 1440 px. Scoped Axe passed at 320 and 1440 px.
+- [x] Passed the web typecheck, all 82 Vitest tests and the production build.
+- [x] Synchronized the local web container. Health, API readiness, OpenAPI and Swagger UI returned HTTP 200.
+
+## Pre-PR verification
+
+- [x] Updated the guide's chapter navigation test to match the published guide.
+- [x] Updated the transitive `css-what` dependency to 8.1.0. A clean `npm ci`,
+  `npm audit --audit-level=moderate`, TypeScript check, all 82 Vitest tests,
+  and the Angular production build passed.
+- [x] Passed the Java 17 release build and all 25 JUnit tests. The build
+  excluded the local application configuration.
+- [x] Passed governance validation, all 14 Python tests, and disposable
+  Compose bootstrap and configuration validation.
+- [x] Reproduced the Compose recovery job with disposable projects. Restored
+  both PostgreSQL databases and both storage volumes, verified the two fixture
+  files, and authenticated the restored administrator.
+- [x] Synchronized the local stack. Health, readiness, OpenAPI, and Swagger UI
+  returned HTTP 200.

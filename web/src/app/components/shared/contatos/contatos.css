@@ -1,3 +1,4 @@
+h2, h3 { margin: 0; font-size: 1.2rem; }
 fieldset { border: 0; margin: 0; padding: .5rem 0; min-width: 0 } legend { font-weight: 600 }
     fieldset fieldset { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end }
     .ed-field { max-width: 23rem } button { margin: .25rem }

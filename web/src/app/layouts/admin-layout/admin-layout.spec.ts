@@ -51,7 +51,8 @@ describe('Administrative navigation', () => {
     const grupo = shell.querySelector('[aria-labelledby="admin-nav-configuracoes"]');
 
     expect(Array.from(grupo?.querySelectorAll('a') ?? [], (link) => link.getAttribute('href')))
-      .toEqual(['/admin/perfil', '/admin/equipe', '/admin/midia']);
+      .toEqual(['/admin/perfil', '/admin/equipe']);
+    expect(adminRoutes.some(({ path }) => path === 'midia')).toBe(false);
     expect(shell.querySelector('a[href="/admin/marcas"]')?.getAttribute('aria-current')).toBe('true');
     expect(shell.querySelector('header a[href="/admin/alterar-senha"]')).toBeNull();
   });

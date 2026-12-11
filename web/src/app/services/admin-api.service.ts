@@ -22,7 +22,6 @@ import {
   SistemaMiraResponseDTO,
 } from '../models/catalogo.model';
 import { AdminDashboardResumoResponseDTO } from '../models/admin.model';
-import { PaginaMidiaDTO } from '../models/midia.model';
 import {
   ClienteResponseDTO,
   ClienteResumoDTO,
@@ -401,16 +400,6 @@ export class AdminApiService {
   }
   inativarCupom(id: number): Promise<void> {
     return firstValueFrom(this.http.delete<void>(this.config.buildApiUrl(`/admin/cupons/${id}`)));
-  }
-
-  midiaOrfa(destino: string, cursor: string | null, size = 20): Promise<PaginaMidiaDTO> {
-    let params = new HttpParams().set('size', size);
-    if (cursor) params = params.set('cursor', cursor);
-    return firstValueFrom(this.http.get<PaginaMidiaDTO>(this.config.buildApiUrl(`/admin/midia/orfas/${destino}`), {params}));
-  }
-
-  excluirMidia(destino: string, nome: string): Promise<void> {
-    return firstValueFrom(this.http.delete<void>(this.config.buildApiUrl(`/admin/midia/orfas/${destino}/${encodeURIComponent(nome)}`)));
   }
 
   pesquisarClientes(busca: string, ordenar: string, page: number, size = 20): Promise<PageResponse<ClienteResumoDTO>> {

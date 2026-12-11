@@ -144,11 +144,6 @@ export const adminRoutes: Routes = [
         (m) => m.AdminCupomFormPageComponent,
       ),
   },
-  {
-    path: 'midia',
-    canActivate: [administradorGuard],
-    loadComponent: () => import('../components/midia/admin-midia/admin-midia').then(m => m.AdminMidiaPage),
-  },
   ...['equipe', 'equipe/novo'].map((path) => ({
     path,
     data: { novo: path.endsWith('/novo') },

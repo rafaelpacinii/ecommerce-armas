@@ -1,7 +1,11 @@
 
-    <form [formGroup]="form" class="ed-card" (ngSubmit)="enviar()">
+    <form [formGroup]="form" class="ed-card" aria-labelledby="dados-contato-titulo" (ngSubmit)="enviar()">
+      @if (nivelTitulo() === 2) {
+        <h2 id="dados-contato-titulo">Dados de contato</h2>
+      } @else {
+        <h3 id="dados-contato-titulo">Dados de contato</h3>
+      }
       <fieldset [disabled]="ocupado()">
-        <legend>Dados de contato</legend>
         <label class="ed-field">Ocupação
           <input class="ed-input" formControlName="ocupacaoLicita" maxlength="120">
         </label>

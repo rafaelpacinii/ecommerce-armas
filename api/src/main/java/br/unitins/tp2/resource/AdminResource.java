@@ -30,18 +30,6 @@ public class AdminResource {
                 .header("X-Content-Type-Options", "nosniff").build();
     }
 
-    @GET @Path("/midia/orfas/{destino}") @RolesAllowed("ADMINISTRADOR")
-    public Response imagensOrfas(@PathParam("destino") String destino, @QueryParam("cursor") String cursor,
-            @QueryParam("size") @DefaultValue("20") int size) {
-        return Response.ok(imagens.listar(destino, cursor, size)).build();
-    }
-
-    @DELETE @Path("/midia/orfas/{destino}/{nome}") @RolesAllowed("ADMINISTRADOR")
-    public Response excluirImagemOrfa(@PathParam("destino") String destino, @PathParam("nome") String nome) {
-        imagens.excluir(destino, nome);
-        return Response.noContent().build();
-    }
-
     @Inject AdminDominioService adminService;
     @Inject br.unitins.tp2.service.ClientePortalService clientePortalService;
     @Inject PedidoComplianceService pedidoService;

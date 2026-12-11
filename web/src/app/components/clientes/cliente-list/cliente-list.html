@@ -20,7 +20,7 @@
         @if (detalhe(); as ficha) {
           <p>{{ ficha.email }} · {{ formatarCpf(ficha.cpf) }} · {{ ficha.categoriaAdquirente.label }}</p>
           @if (podeEditar()) {
-            <app-contatos [perfil]="ficha" [ocupado]="salvando()" (salvar)="salvarContatos(ficha.id, $event)" />
+            <app-contatos [perfil]="ficha" [ocupado]="salvando()" [nivelTitulo]="2" (salvar)="salvarContatos(ficha.id, $event)" />
           }
           <div class="credenciais">
             @for (cred of ficha.credenciais; track cred.id) {
