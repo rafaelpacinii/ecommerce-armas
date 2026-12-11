@@ -47,6 +47,9 @@ RUNTIME_FILES = {
     'docs/ROADMAP.md', 'docs/DEPLOY_VPS_LOCAL.md', 'docs/FRONTEND_HANDOFF.md',
     'docs/ai-governance.md', 'docs/ui-wireframes/README.md',
     'docs/verification-history.md', 'docs/PROJECT_AUDIT_2026-12-06.md',
+    'docs/MODELING_AUDIT_2026-12-10.md',
+    'docs/audit/2026-12-10-modeling-behavioral-matrix.md',
+    'docs/audit/2026-12-10-modeling-structural-matrix.md',
     'docs/others/versioning.md', 'docs/others/cloudflare-r2.md',
 }
 RUNTIME_TREES = (
