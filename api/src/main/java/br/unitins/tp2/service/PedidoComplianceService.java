@@ -1,6 +1,5 @@
 package br.unitins.tp2.service;
 
-import br.unitins.tp2.dto.PageResponse;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
@@ -8,7 +7,6 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
@@ -71,8 +69,6 @@ public class PedidoComplianceService {
     ArmazenamentoArquivoService armazenamentoArquivoService;
     @Inject
     ImagemPublicaService imagensPublicas;
-    @Inject
-    ClienteRepository clienteRepository;
 
     @ConfigProperty(name = "pedidos.prazo-pagamento-minutos", defaultValue = "30")
     long prazoPagamentoMinutos;
@@ -824,105 +820,6 @@ public class PedidoComplianceService {
         return ResponseMappers.toPedido(pedido);
     }
 
-    public List<PedidoResponseDTO> listarMeusPedidos() {
-        Cliente cliente = authService.obterClienteAutenticado();
-        return pedidoRepository.find("cliente.id = ?1 ORDER BY criadoEm DESC", cliente.getId())
-                .list().stream().map(ResponseMappers::toPedido).toList();
-    }
-
-    public PageResponse<PedidoHistoricoDTO> paginaMeusPedidos(String ordenar, int page, int size) {
-        PageResponse.validarPagina(page, size);
-        String ordem = switch (ordenar) {
-            case "recentes" -> "criadoEm desc, id desc";
-            case "antigos" -> "criadoEm, id";
-            default -> throw new ValidationException("ordenar", "Ordenação inválida.");
-        };
-        var consulta = pedidoRepository.find("cliente.id = ?1 order by " + ordem,
-                authService.obterClienteAutenticado().getId());
-        long total = consulta.count();
-        page = PageResponse.limitarPagina(page, size, total);
-        var pedidos = consulta.page(page, size).list().stream().map(p -> new PedidoHistoricoDTO(
-                p.getId(), p.getCodigoPedido(), p.getCriadoEm(),
-                ResponseMappers.enumDto(p.getStatus().getId(), p.getStatus().name(), p.getStatus().getLabel()),
-                p.getItens().stream()
-                        .map(i -> new ItemHistoricoDTO(i.getId(), i.getNomeArmaSnapshot(), i.getQuantidade()))
-                        .toList()))
-                .toList();
-        return PageResponse.of(pedidos, page, size, total);
-    }
-
-    public PedidoResponseDTO buscarMeuPedido(Long id) {
-        Cliente cliente = authService.obterClienteAutenticado();
-        Pedido p = pedidoRepository.find("id = ?1 AND cliente.id = ?2", id, cliente.getId())
-                .firstResultOptional()
-                .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
-        return ResponseMappers.toPedido(p);
-    }
-
-    public PedidoResponseDTO buscarMeuPedidoPorCodigo(String codigo) {
-        Long clienteId = authService.obterClienteAutenticado().getId();
-        return pedidoRepository.buscarPorCodigoDoCliente(codigo.toUpperCase(Locale.ROOT), clienteId)
-                .map(ResponseMappers::toPedido)
-                .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
-    }
-
-    public List<PedidoResponseDTO> listarPedidosAdmin(Integer statusId) {
-        List<Pedido> list = statusId == null
-                ? pedidoRepository.find("ORDER BY criadoEm DESC").list()
-                : pedidoRepository.find("status = ?1 ORDER BY criadoEm DESC", StatusPedido.valueOf(statusId)).list();
-        return list.stream().map(ResponseMappers::toPedido).toList();
-    }
-
-    public PageResponse<PedidoResponseDTO> paginaPedidosAdmin(
-            String busca, Integer statusId, String ordenar, int page, int size) {
-        PageResponse.validarPagina(page, size);
-        String ordem = switch (ordenar == null || ordenar.isBlank() ? "recentes" : ordenar) {
-            case "recentes" -> "p.criadoEm DESC, p.id DESC";
-            case "antigos" -> "p.criadoEm ASC, p.id ASC";
-            case "maior-valor" -> "p.valorTotal DESC, p.id DESC";
-            case "menor-valor" -> "p.valorTotal ASC, p.id ASC";
-            default -> throw new ValidationException("ordenar", "Ordenação inválida.");
-        };
-        StringBuilder jpql = new StringBuilder("FROM Pedido p WHERE 1 = 1");
-        Map<String, Object> params = new java.util.HashMap<>();
-        if (statusId != null) {
-            jpql.append(" AND p.status = :status");
-            params.put("status", StatusPedido.valueOf(statusId));
-        }
-        if (busca != null && !busca.isBlank()) {
-            String termo = "%" + busca.strip().toLowerCase(java.util.Locale.ROOT) + "%";
-            String cpf = busca.strip().replaceAll("[^0-9]", "");
-            jpql.append(" AND (LOWER(p.codigoPedido) LIKE :termo OR LOWER(p.cliente.nomeCompleto) LIKE :termo");
-            params.put("termo", termo);
-            if (!cpf.isEmpty()) {
-                jpql.append(" OR p.cliente.cpf LIKE :cpf");
-                params.put("cpf", "%" + cpf + "%");
-            }
-            jpql.append(")");
-        }
-        long total = pedidoRepository.count(jpql.toString(), params);
-        page = PageResponse.limitarPagina(page, size, total);
-        List<PedidoResponseDTO> itens = pedidoRepository.find("SELECT p " + jpql + " ORDER BY " + ordem, params)
-                .page(page, size)
-                .list()
-                .stream()
-                .map(ResponseMappers::toPedido)
-                .toList();
-        return PageResponse.of(itens, page, size, total);
-    }
-
-    public PedidoResponseDTO buscarPedidoAdmin(Long id) {
-        Pedido p = pedidoRepository.findByIdOptional(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
-        return ResponseMappers.toPedido(p);
-    }
-
-    public PedidoResponseDTO buscarPedidoAdminPorCodigo(String codigo) {
-        return pedidoRepository.buscarPorCodigo(codigo.toUpperCase(Locale.ROOT))
-                .map(ResponseMappers::toPedido)
-                .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
-    }
-
     @Scheduled(every = "{pedidos.expiracao.intervalo:60s}")
     @Transactional
     public void expirarPedidosVencidosJob() {
@@ -1143,78 +1040,6 @@ public class PedidoComplianceService {
 
         return armazenamentoArquivoService.carregarDocumentoPrivadoPorUrlOuChave(
                 armazenamentoArquivoService.confirmarVinculo(pedidoId, doc.getArquivoUrl()));
-    }
-
-    public AdminDashboardResumoResponseDTO obterResumoDashboardAdmin() {
-        List<Pedido> todos = pedidoRepository.find("ORDER BY criadoEm DESC").list();
-        Instant agora = Instant.now();
-        Instant limiteAlerta = agora.plus(Duration.ofHours(12));
-
-        long aguardandoPagamento = 0;
-        long emCompliance = 0;
-        long aguardandoCrafGt = 0;
-        long sla48hCritico = 0;
-        long entregues = 0;
-        BigDecimal receita = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-
-        List<PedidoUrgenteResumoDTO> prioritarios = new ArrayList<>();
-        for (Pedido p : todos) {
-            StatusPedido st = p.getStatus();
-            if (st == StatusPedido.AGUARDANDO_PAGAMENTO) {
-                aguardandoPagamento++;
-            } else if (st == StatusPedido.PAGO_AGUARDANDO_DOCUMENTOS || st == StatusPedido.EM_ANALISE_COMPLIANCE) {
-                emCompliance++;
-            } else if (st == StatusPedido.FATURADO_AGUARDANDO_CRAF_GT
-                    || st == StatusPedido.PRONTO_PARA_RETIRADA
-                    || st == StatusPedido.EM_TRANSITO_PCE) {
-                aguardandoCrafGt++;
-            } else if (st == StatusPedido.ENTREGUE_AO_TITULAR) {
-                entregues++;
-            }
-
-            if (p.getPagoEm() != null && st != StatusPedido.REEMBOLSADO
-                    && st != StatusPedido.CANCELADO && st != StatusPedido.EXPIRADO) {
-                receita = receita.add(p.getTotal());
-            }
-
-            ProcessoConformidade proc = p.getConformidade();
-            Instant prazo48h = proc != null ? proc.getPrazoLimite48h() : null;
-            boolean critico = prazo48h != null && proc.getVendaComunicadaEm() == null
-                    && !prazo48h.isAfter(limiteAlerta)
-                    && st != StatusPedido.CANCELADO
-                    && st != StatusPedido.EXPIRADO
-                    && st != StatusPedido.REEMBOLSADO
-                    && st != StatusPedido.ENTREGUE_AO_TITULAR;
-            if (critico) {
-                sla48hCritico++;
-            }
-
-            if (st == StatusPedido.PAGO_AGUARDANDO_DOCUMENTOS
-                    || st == StatusPedido.EM_ANALISE_COMPLIANCE
-                    || st == StatusPedido.FATURADO_AGUARDANDO_CRAF_GT
-                    || st == StatusPedido.PRONTO_PARA_RETIRADA) {
-                prioritarios.add(new PedidoUrgenteResumoDTO(
-                        p.getId(), p.getCodigoPedido(), p.getCliente().getNomeCompleto(),
-                        ResponseMappers.enumDto(st.getId(), st.name(), st.getLabel()),
-                        p.getTotal(), prazo48h, critico, p.getCriadoEm()));
-            }
-        }
-
-        prioritarios.sort(Comparator
-                .comparing(PedidoUrgenteResumoDTO::sla48hCritico).reversed()
-                .thenComparing(PedidoUrgenteResumoDTO::criadoEm));
-        if (prioritarios.size() > 8) {
-            prioritarios = prioritarios.subList(0, 8);
-        }
-
-        long armasAtivas = armaRepository.count("ativo = true");
-        long exemplaresDisponiveis = exemplarRepository.count("statusExemplar = ?1", StatusExemplarArma.DISPONIVEL);
-        long clientesCadastrados = clienteRepository.count();
-
-        return new AdminDashboardResumoResponseDTO(
-                todos.size(), aguardandoPagamento, emCompliance, aguardandoCrafGt,
-                sla48hCritico, entregues, receita.setScale(2, RoundingMode.HALF_UP),
-                armasAtivas, exemplaresDisponiveis, clientesCadastrados, prioritarios);
     }
 
     private String sha256Hex(String s) {

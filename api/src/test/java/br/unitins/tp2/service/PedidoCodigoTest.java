@@ -15,7 +15,7 @@ class PedidoCodigoTest {
     void customerLookupUsesTheAuthenticatedOwnerAndNormalizedCode() {
         var cliente = new Cliente();
         cliente.setId(27L);
-        var service = new PedidoComplianceService();
+        var service = new PedidoConsultaServiceImpl();
         service.authService = new AuthService() {
             @Override
             public Cliente obterClienteAutenticado() {
@@ -37,7 +37,7 @@ class PedidoCodigoTest {
 
     @Test
     void staffLookupUsesTheExactNormalizedCode() {
-        var service = new PedidoComplianceService();
+        var service = new PedidoConsultaServiceImpl();
         service.pedidoRepository = new PedidoRepository() {
             @Override
             public Optional<Pedido> buscarPorCodigo(String codigo) {

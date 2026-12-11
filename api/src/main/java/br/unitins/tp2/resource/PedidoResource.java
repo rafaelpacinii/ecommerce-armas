@@ -3,6 +3,7 @@ package br.unitins.tp2.resource;
 import br.unitins.tp2.dto.OperacoesDTOs.*;
 import br.unitins.tp2.service.ArmazenamentoArquivoService;
 import br.unitins.tp2.service.PedidoComplianceService;
+import br.unitins.tp2.service.PedidoConsultaService;
 import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
@@ -21,6 +22,7 @@ import java.util.List;
 public class PedidoResource {
 
     @Inject PedidoComplianceService service;
+    @Inject PedidoConsultaService consultas;
 
     @POST
     @Path("/pedidos/revisao")
@@ -47,7 +49,7 @@ public class PedidoResource {
     @Path("/pedidos/me")
     @RolesAllowed({"CLIENTE", "ADMINISTRADOR"})
     public Response meusPedidos() {
-        return Response.ok(service.listarMeusPedidos()).build();
+        return Response.ok(consultas.listarMeusPedidos()).build();
     }
 
     @GET
@@ -55,21 +57,21 @@ public class PedidoResource {
     @RolesAllowed({"CLIENTE", "ADMINISTRADOR"})
     public Response historico(@QueryParam("ordenar") @DefaultValue("recentes") String ordenar,
             @QueryParam("page") @DefaultValue("0") int page, @QueryParam("size") @DefaultValue("20") int size) {
-        return Response.ok(service.paginaMeusPedidos(ordenar, page, size)).build();
+        return Response.ok(consultas.paginaMeusPedidos(ordenar, page, size)).build();
     }
 
     @GET
     @Path("/pedidos/me/{id}")
     @RolesAllowed({"CLIENTE", "ADMINISTRADOR"})
     public Response detalheMeuPedido(@PathParam("id") Long id) {
-        return Response.ok(service.buscarMeuPedido(id)).build();
+        return Response.ok(consultas.buscarMeuPedido(id)).build();
     }
 
     @GET
     @Path("/pedidos/me/codigo/{codigo}")
     @RolesAllowed({"CLIENTE", "ADMINISTRADOR"})
     public Response detalheMeuPedidoPorCodigo(@PathParam("codigo") String codigo) {
-        return Response.ok(service.buscarMeuPedidoPorCodigo(codigo)).build();
+        return Response.ok(consultas.buscarMeuPedidoPorCodigo(codigo)).build();
     }
 
     @POST

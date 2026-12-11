@@ -4,6 +4,7 @@ import br.unitins.tp2.dto.CatalogoDTOs.*;
 import br.unitins.tp2.dto.OperacoesDTOs.*;
 import br.unitins.tp2.service.AdminDominioService;
 import br.unitins.tp2.service.PedidoComplianceService;
+import br.unitins.tp2.service.PedidoConsultaService;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -33,6 +34,7 @@ public class AdminResource {
     @Inject AdminDominioService adminService;
     @Inject br.unitins.tp2.service.ClientePortalService clientePortalService;
     @Inject PedidoComplianceService pedidoService;
+    @Inject PedidoConsultaService pedidosConsulta;
 
     @PATCH @Path("/{colecao}/{id}/ativo")
     public Response atualizarAtivo(@PathParam("colecao") String colecao, @PathParam("id") Long id,
@@ -49,7 +51,7 @@ public class AdminResource {
 
     @GET @Path("/dashboard/resumo")
     public Response resumoDashboard() {
-        return Response.ok(pedidoService.obterResumoDashboardAdmin()).build();
+        return Response.ok(pedidosConsulta.obterResumoDashboardAdmin()).build();
     }
 
     @GET @Path("/paises") public Response paises() { return Response.ok(adminService.listarPaises()).build(); }
@@ -267,7 +269,7 @@ public class AdminResource {
     }
 
     @GET @Path("/pedidos") public Response pedidos(@QueryParam("statusId") Integer statusId) {
-        return Response.ok(pedidoService.listarPedidosAdmin(statusId)).build();
+        return Response.ok(pedidosConsulta.listarPedidosAdmin(statusId)).build();
     }
     @GET @Path("/pedidos/pagina") public Response pedidosPagina(
             @QueryParam("busca") @DefaultValue("") String busca,
@@ -275,16 +277,16 @@ public class AdminResource {
             @QueryParam("ordenar") @DefaultValue("recentes") String ordenar,
             @QueryParam("page") @DefaultValue("0") int page,
             @QueryParam("size") @DefaultValue("20") int size) {
-        return Response.ok(pedidoService.paginaPedidosAdmin(busca, statusId, ordenar, page, size)).build();
+        return Response.ok(pedidosConsulta.paginaPedidosAdmin(busca, statusId, ordenar, page, size)).build();
     }
 
     @GET @Path("/pedidos/{id}") public Response detalhePedido(@PathParam("id") Long id) {
-        return Response.ok(pedidoService.buscarPedidoAdmin(id)).build();
+        return Response.ok(pedidosConsulta.buscarPedidoAdmin(id)).build();
     }
 
     @GET @Path("/pedidos/codigo/{codigo}")
     public Response detalhePedidoPorCodigo(@PathParam("codigo") String codigo) {
-        return Response.ok(pedidoService.buscarPedidoAdminPorCodigo(codigo)).build();
+        return Response.ok(pedidosConsulta.buscarPedidoAdminPorCodigo(codigo)).build();
     }
 
     @POST @Path("/pedidos/{id}/documentos/{docId}/analise")
