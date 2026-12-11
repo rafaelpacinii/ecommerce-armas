@@ -1,0 +1,416 @@
+<div class="store-container pagina">
+  @if (carregando()) {
+    <p role="status">Carregando a ficha do modelo…</p>
+  }
+  @if (erro()) {
+    <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+    <button class="ed-btn ed-btn-outline" type="button" (click)="recarregar()">
+      Tentar novamente
+    </button>
+  }
+  @if (arma(); as ficha) {
+    <app-breadcrumbs [items]="[
+      { label: 'Catálogo', link: retornoCatalogo.rota() },
+      novaAvaliacao
+        ? { label: ficha.nome, link: ['/armas', referenciaRota(ficha.nome, ficha.id)],
+            fragment: 'avaliacoes', state: retornoCatalogo.estado() }
+        : { label: ficha.nome },
+      ...(novaAvaliacao ? [{ label: 'Nova avaliação' }] : [])
+    ]" />
+    @if (novaAvaliacao) {
+      <h1>Nova avaliação</h1>
+      <p>{{ ficha.nome }}</p>
+      <form
+        class="ed-card-stone avaliacao-form"
+        [formGroup]="form"
+        (ngSubmit)="publicar(ficha.id)"
+      >
+        <h3>Escrever avaliação</h3>
+        <label class="ed-field"
+          >Nota
+          <select class="ed-select" formControlName="nota">
+            @for (nota of [5, 4, 3, 2, 1]; track nota) {
+              <option [ngValue]="nota">{{ nota }} de 5</option>
+            }
+          </select>
+        </label>
+        <label class="ed-field"
+          >Título (opcional)
+          <input class="ed-input" formControlName="titulo" maxlength="120" />
+        </label>
+        <label class="ed-field"
+          >Comentário
+          <small
+            >Seu comentário será público. Evite incluir dados pessoais ou
+            números de pedido.</small
+          >
+          <textarea
+            class="ed-textarea"
+            formControlName="comentario"
+            rows="4"
+            maxlength="2000"
+            required
+          ></textarea>
+        </label>
+        @if (erroPublicacao()) {
+          <p class="ed-alert ed-alert-danger" role="alert">
+            {{ erroPublicacao() }}
+          </p>
+        }
+        <button
+          type="submit"
+          class="ed-btn ed-btn-primary"
+          [disabled]="enviando()"
+        >
+          Publicar avaliação
+        </button>
+      </form>
+    } @else {
+      <div class="introducao">
+        <div class="resumo">
+          <p class="ed-eyebrow">
+            {{ ficha.marca.nome }} ·
+            <span class="ed-mono">SKU {{ ficha.sku }}</span>
+          </p>
+          <h1>{{ ficha.nome }}</h1>
+          <div class="preco-classificacao">
+            <p class="preco-detalhe">{{ formatarBrl(ficha.preco) }}</p>
+            @if (ficha.classificacaoLegal.id === 2) {
+              <a
+                class="ed-badge ed-badge-terracotta guia"
+                routerLink="/como-funciona"
+                [state]="retornoCatalogo.estado()"
+                [queryParams]="{ arma: referenciaRota(ficha.nome, ficha.id) }"
+              >
+                {{ ficha.classificacaoLegal.label }}
+              </a>
+            } @else {
+              <span class="ed-badge ed-badge-forest">{{
+                ficha.classificacaoLegal.label
+              }}</span>
+            }
+          </div>
+          <p class="descricao">{{ ficha.descricao }}</p>
+        </div>
+
+        <div class="coluna-visual">
+          <section class="galeria" aria-label="Galeria do modelo">
+            <div class="foto">
+              @if (imagemAtual(); as foto) {
+                <img
+                  [src]="foto.url"
+                  [alt]="foto.textoAlternativo || ficha.nome"
+                  width="1000"
+                  height="750"
+                />
+              } @else {
+                <p>Imagem indisponível.</p>
+              }
+              @if (auth.isAuthenticated() && !auth.isAdmin()) {
+                <button
+                  type="button"
+                  class="favorito"
+                  aria-label="Salvar nos favoritos"
+                  [attr.aria-pressed]="favorito()"
+                  [attr.title]="
+                    favorito()
+                      ? 'Remover dos favoritos'
+                      : 'Salvar nos favoritos'
+                  "
+                  [disabled]="!favoritoPronto() || pendenteFavorito()"
+                  (click)="alternarFavorito(ficha.id)"
+                >
+                  <span class="material-icons" aria-hidden="true">{{
+                    favorito() ? "favorite" : "favorite_border"
+                  }}</span>
+                </button>
+              }
+            </div>
+            @if (galeria().length > 1) {
+              <div
+                class="miniaturas"
+                role="group"
+                aria-label="Imagens do modelo"
+              >
+                @for (foto of galeria(); track foto.id; let posicao = $index) {
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="foto.id === imagemAtual()?.id"
+                    [attr.aria-label]="'Mostrar imagem ' + (posicao + 1)"
+                    (click)="fotoId.set(foto.id)"
+                  >
+                    <img
+                      [src]="foto.url"
+                      alt=""
+                      width="160"
+                      height="100"
+                      loading="lazy"
+                    />
+                  </button>
+                }
+              </div>
+            }
+            @if (erroFavorito()) {
+              <p class="ed-alert ed-alert-danger" role="alert">
+                {{ erroFavorito() }}
+              </p>
+            }
+          </section>
+          <section
+            class="secao-ficha ficha-tecnica"
+            aria-labelledby="especificacoes"
+          >
+            <h2 id="especificacoes">Especificações técnicas</h2>
+            <dl class="dados especificacoes">
+              @for (entrada of especificacoes(); track entrada[0]) {
+                <div>
+                  <dt>{{ entrada[0] }}</dt>
+                  <dd>{{ entrada[1] }}</dd>
+                </div>
+              }
+            </dl>
+          </section>
+        </div>
+        <div class="informacoes">
+          <div class="ficha-resumida">
+            <dl class="dados">
+              <div>
+                <dt>Calibre</dt>
+                <dd>{{ ficha.calibre.codigoNominal }}</dd>
+              </div>
+              <div>
+                <dt>Espécie</dt>
+                <dd>{{ ficha.especie.label }}</dd>
+              </div>
+              <div>
+                <dt>Origem</dt>
+                <dd>{{ ficha.paisFabricacao.nome }}</dd>
+              </div>
+            </dl>
+            @if (ficha.perfisHabilitados.length) {
+              <section class="perfis" aria-labelledby="perfis">
+                <h2 id="perfis">Perfis previstos na classificação</h2>
+                <ul>
+                  @for (perfil of ficha.perfisHabilitados; track perfil.id) {
+                    <li>{{ perfil.label }}</li>
+                  }
+                </ul>
+              </section>
+            }
+          </div>
+
+          <div class="acoes-modelo">
+            <p
+              class="estoque-detalhe"
+              [class.sem-estoque]="ficha.quantidadeEstoque <= 0"
+            >
+              {{
+                ficha.quantidadeEstoque > 0
+                  ? "Em estoque no cofre · " +
+                    ficha.quantidadeEstoque +
+                    " unidade(s) disponível(is)"
+                  : "Indisponível no momento"
+              }}
+            </p>
+            @let situacao = aptidaoCarrinho.situacao(ficha.id);
+            @if (situacao === "apto") {
+              @if (ficha.quantidadeEstoque > 0) {
+                <div class="compra-box">
+                  <div
+                    class="qtd-controle"
+                    role="group"
+                    aria-label="Quantidade"
+                  >
+                    <button
+                      type="button"
+                      class="ed-btn ed-btn-outline ed-btn-sm"
+                      aria-label="Diminuir quantidade"
+                      [disabled]="quantidade() <= 1"
+                      (click)="alterarQuantidade(-1, ficha.quantidadeEstoque)"
+                    >
+                      −
+                    </button>
+                    <span class="qtd-valor" aria-live="polite">{{
+                      quantidade()
+                    }}</span>
+                    <button
+                      type="button"
+                      class="ed-btn ed-btn-outline ed-btn-sm"
+                      aria-label="Aumentar quantidade"
+                      [disabled]="quantidade() >= ficha.quantidadeEstoque"
+                      (click)="alterarQuantidade(1, ficha.quantidadeEstoque)"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    class="ed-btn ed-btn-primary"
+                    (click)="adicionarAoCarrinho(ficha)"
+                  >
+                    Adicionar ao carrinho
+                  </button>
+                  <button
+                    type="button"
+                    class="ed-btn ed-btn-outline"
+                    (click)="comprarAgora(ficha)"
+                  >
+                    Comprar agora
+                  </button>
+                </div>
+                @if (adicionadoCarrinho()) {
+                  <div
+                    class="ed-alert ed-alert-success compra-retorno"
+                    role="status"
+                  >
+                    <span>Modelo adicionado ao carrinho.</span>
+                    <div class="compra-links">
+                      <a routerLink="/carrinho">Ir para o carrinho</a>
+                      <a routerLink="/checkout">Finalizar no checkout</a>
+                    </div>
+                  </div>
+                }
+              } @else {
+                <p class="ed-alert ed-alert-warning">
+                  No momento não há unidades disponíveis no cofre para este
+                  modelo.
+                </p>
+              }
+            }
+
+            @switch (situacao) {
+              @case ("visitante") {
+                <a
+                  routerLink="/login"
+                  [queryParams]="{
+                    returnUrl: '/armas/' + referenciaRota(ficha.nome, ficha.id),
+                  }"
+                  class="guia"
+                  >Entrar para consultar a elegibilidade</a
+                >
+              }
+              @case ("verificando") {
+                <p class="aptidao-retorno" role="status">
+                  Verificando os requisitos da conta…
+                </p>
+              }
+              @case ("erro") {
+                <p class="aptidao-retorno" role="alert">
+                  Não foi possível verificar os requisitos.
+                </p>
+                <button
+                  type="button"
+                  class="ed-btn ed-btn-outline ed-btn-sm"
+                  (click)="aptidaoCarrinho.recarregar()"
+                >
+                  Tentar novamente
+                </button>
+              }
+              @case ("pendente") {
+                <p class="aptidao-retorno">
+                  A conta ainda não atende aos requisitos verificados para este
+                  modelo.
+                </p>
+                <a
+                  routerLink="/como-funciona"
+                  [state]="retornoCatalogo.estado()"
+                  [queryParams]="
+                    ficha.classificacaoLegal.id === 2
+                      ? { arma: referenciaRota(ficha.nome, ficha.id) }
+                      : null
+                  "
+                  class="guia"
+                  >Entender as etapas da aquisição</a
+                >
+              }
+            }
+          </div>
+        </div>
+      </div>
+
+      <section class="secao-ficha avaliacoes" aria-labelledby="avaliacoes">
+        <h2 id="avaliacoes">Avaliações verificadas</h2>
+        @if (carregandoAvaliacoes()) {
+          <p role="status">Carregando avaliações…</p>
+        }
+        @if (erroAvaliacoes()) {
+          <p class="ed-alert ed-alert-danger" role="alert">
+            {{ erroAvaliacoes() }}
+          </p>
+          <button
+            type="button"
+            class="ed-btn ed-btn-outline"
+            (click)="carregarAvaliacoes(ficha.id)"
+          >
+            Tentar novamente
+          </button>
+        }
+        @if (avaliacoes(); as resumo) {
+          @if (resumo.totalAvaliacoes) {
+            <p>
+              {{ resumo.mediaNotas }} de 5 ·
+              {{ resumo.totalAvaliacoes }} avaliações
+            </p>
+            <label class="ed-field ordem-avaliacoes">
+              Ordenar avaliações
+              <select
+                class="ed-select"
+                [value]="ordemAvaliacoes()"
+                [disabled]="carregandoAvaliacoes()"
+                (change)="
+                  mudarOrdemAvaliacoes($any($event.target).value, ficha.id)
+                "
+              >
+                <option value="recentes">Mais recentes</option>
+                <option value="maior-nota">Maior nota</option>
+                <option value="menor-nota">Menor nota</option>
+              </select>
+            </label>
+          }
+          @for (avaliacao of avaliacoesLista(); track avaliacao.id) {
+            <article class="ed-card">
+              <h3>
+                {{ avaliacao.titulo || "Avaliação" }}
+              </h3>
+              <p>{{ avaliacao.comentario }}</p>
+              <small
+                >Avaliação pública · {{ formatarDataBr(avaliacao.criadoEm) }} ·
+                {{ avaliacao.nota }} de 5</small
+              >
+            </article>
+          } @empty {
+            <p>Ainda não há avaliações deste modelo.</p>
+          }
+          @if (resumo.totalAvaliacoes > 0) {
+            <app-admin-pagination
+              label="Páginas de avaliações"
+              [opcoes]="[5, 10, 20]"
+              [page]="paginaAvaliacoes()"
+              [size]="tamanhoAvaliacoes()"
+              [totalPages]="totalPaginasAvaliacoes()"
+              [totalElements]="resumo.totalAvaliacoes"
+              [disabled]="carregandoAvaliacoes()"
+              (pageChange)="carregarAvaliacoes(ficha.id, $event)"
+              (sizeChange)="
+                tamanhoAvaliacoes.set($event); carregarAvaliacoes(ficha.id, 0)
+              "
+            />
+          }
+        }
+        @if (auth.isAuthenticated() && !auth.isAdmin()) {
+          <a
+            class="ed-btn ed-btn-outline"
+            [routerLink]="[
+              '/armas',
+              referenciaRota(ficha.nome, ficha.id),
+              'avaliacoes',
+              'novo',
+            ]"
+            [state]="retornoCatalogo.estado()"
+            >Nova avaliação</a
+          >
+        }
+      </section>
+    }
+  }
+</div>

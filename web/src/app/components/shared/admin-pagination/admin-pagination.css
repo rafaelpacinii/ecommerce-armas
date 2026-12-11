@@ -1,0 +1,35 @@
+
+    .admin-pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      padding-top: 0.9rem;
+      margin-top: 0.5rem;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.88rem;
+      color: var(--ink-secondary);
+    }
+    .meta,
+    .controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .size-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .size-select {
+      width: auto;
+      min-width: 4.5rem;
+      padding: 0.3rem 0.55rem;
+      font-size: 0.86rem;
+    }
+    .page-indicator {
+      font-weight: 600;
+      color: var(--ink-primary);
+    }

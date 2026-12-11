@@ -24,7 +24,7 @@ Authoritative integration guide enabling the **Frontend (Angular 22)** agent/dev
 - `GET /auth/me` — `[Authenticated]` → `200 UsuarioLogadoResponseDTO`
 - `PUT /auth/alterar-senha` — `[Authenticated]` `{ senhaAtual, novaSenha }` → `204 No Content`
 
-### 2.2 Public Storefront Catalog & Logistics Simulation
+### 2.2 Public Catalog and Logistics Options
 - `GET /catalogo/armas` — query params: `busca`, `marcaId`, `categoriaId`, `calibreId`, `especieId`, `classificacaoLegalId`, `funcionamentoId`, `precoMin`, `precoMax`, `emEstoque`, `destaque`, `ordenar` (`recentes`, `menor-preco`, `maior-preco`, `nome`), `page`, `size` → `200 PageResponse<ArmaCatalogoResponseDTO>`
 - `GET /catalogo/armas/destaques` → `200 List<ArmaCatalogoResponseDTO>`
 - `GET /catalogo/armas/{id}` → `200 ArmaCatalogoResponseDTO`
@@ -60,7 +60,9 @@ Authoritative integration guide enabling the **Frontend (Angular 22)** agent/dev
 
 ## 3. Canonical TypeScript Interfaces
 
-Ready-to-import TypeScript models matching all DTOs and enum IDs are pre-generated in `web/src/app/models/api.models.ts`. Errors always follow RFC 7807 `application/problem+json` (`{ title, status, detail, errors: [{ field, message }] }`).
+Import TypeScript DTOs and enum IDs from the matching domain module under `web/src/app/models/`. Shared API errors use `api.model.ts` and follow RFC 7807 `application/problem+json` (`{ title, status, detail, errors: [{ field, message }] }`).
+
+The UUID-based catalog order workflow uses `pedido-catalogo.model.ts` and `ComprasApiService`. Its `/compras` API covers the published catalog, account eligibility, reference files, customer orders and staff orders. The earlier `/loja` API continues to route to the same handlers. [Catalog order module naming](adr/0009-catalog-order-module-naming.md)
 
 ## Phase 3 & IAM Additions (Keycloak OIDC, ViaCEP, MinIO S3, Reviews & Admin KPIs)
 
@@ -71,7 +73,7 @@ Ready-to-import TypeScript models matching all DTOs and enum IDs are pre-generat
 - **Customer Lists:** `GET /clientes/me/credenciais` and `GET /clientes/me/enderecos`.
 - **Private document retrieval from the upload volume:** `GET /pedidos/{pedidoId}/documentos/{docId}/arquivo` (`@Authenticated`, owner or `ADMINISTRADOR`/`ARMEIRO_COMPLIANCE` only).
 - **Admin Additions:** `GET /admin/dashboard/resumo`, `GET /admin/armas/{id}`, logical `DELETE` on 3NF admin resources, full CRUD `/admin/cupons`, and `PATCH /admin/clientes/{clienteId}/credenciais/{credId}/validacao`.
-• Administrator enrollment and academic Stripe configuration follow [the deployment guide](DEPLOY_VPS_LOCAL.md).
+- Administrator enrollment and Stripe test configuration follow the [local deployment guide](DEPLOY_VPS_LOCAL.md).
 
 ## Account maintenance and public media
 
@@ -79,7 +81,7 @@ Ready-to-import TypeScript models matching all DTOs and enum IDs are pre-generat
 | --- | --- | --- |
 | Edit personal contacts | `PUT /clientes/me/contatos` accepts `ocupacaoLicita`, the complete `telefones` array and the last read `versao`. Returns the updated profile. Empty phones clears the list. | Minha conta → Dados pessoais |
 | Find customers | `GET /admin/clientes/pagina?busca=&ordenar=nome&page=0&size=20` returns `PageResponse<ClienteResumoDTO>` with ID, name, active status and record version. Search accepts a name fragment or CPF digits. Sort accepts `nome`, `nome-desc` and `recentes`. | Administração → Clientes e credenciais |
-| Read or edit an individual | `GET /admin/clientes/{id}` for locally authorized staff. `PUT /admin/clientes/{id}/contatos` requires `ADMINISTRADOR` and uses the owner contact payload. An outdated version returns 409. | The edit icon opens `/admin/clientes/cliente-{id}`. Reopen the record to refresh its version after a conflict. |
+| Read or edit an individual | `GET /admin/clientes/{id}` for locally authorized staff. `PUT /admin/clientes/{id}/contatos` requires `ADMINISTRADOR` and uses the owner contact payload. An outdated version returns 409. | The edit icon opens `/admin/clientes/cliente--{reference}`. Reopen the record to refresh its version after a conflict. |
 | Browse personal history | `GET /pedidos/me/pagina?ordenar=recentes&page=0&size=20` returns order ID, code, creation time, status and item names/quantities scoped to the authenticated customer. `antigos` reverses chronological order. | Minha conta → Meus pedidos |
 | Remove saved personal data | Existing owned DELETE routes for addresses and favorites. Address deletion retains order snapshots and the last address. Credential deletion accepts only a pre-submission record. | Endereços and Favoritos under Minha conta |
 | Preview or download an original | `GET /admin/armas/{produto}/imagens/{imagem}/original` returns an attachment to staff if both IDs match the association, including inactive records. | Administração → Armas do catálogo. Brands and orphan media also provide preview and download actions. |
@@ -89,16 +91,57 @@ Numbered API collections start at page zero, accept sizes 1–50, break sort tie
 
 The contact forms display registered identity fields for reference and send only occupation and phones. Customer enrollment uses Keycloak. Administrative contact maintenance updates contacts. The customer list offers a separate active switch to administrators. The order dossier retains its existing private upload flow. A submitted or reviewed credential cannot be removed or returned to a draft for deletion.
 
+### Account progress and test orders
+
+`/cadastro` keeps existing account creation validation and continues to
+`/como-funciona` after success. The same guide is linked from technical records
+and **Minha conta**. It reads `GET /compras/elegibilidade` and the session's
+`emailVerificado` field to render current account progress. The first pending
+step has `aria-current="step"`. A required password change can return to the
+guide after success. Email confirmation is optional, and the application uses
+the existing **Minha conta → Dados pessoais** screen to request it.
+
+The storefront checks cart eligibility through authenticated
+`GET /pedidos/me/aptidao-carrinho?arma=<id>`. The response lists requested
+model IDs that pass the current customer and model checks. The catalogue,
+detail and quantity controls wait for this result before allowing increases.
+The detail shows the account guidance link when the check returns a pending
+status. A restricted model badge links to
+`/como-funciona?arma=<reference>` for classification and account status.
+
+For a customer who can open their personal area, the guide lists records from
+`GET /compras/pedidos`. Each row shows the stage returned by the API and links
+to the existing detail. Visitors and staff receive the public account guidance.
+
 Administrative create and edit screens use `/admin/{collection}/novo` and
-`/admin/{collection}/:slug`. The UI generates the slug from a display label
-and an immutable numeric suffix. Existing numeric links resolve to the same
-record, and a rename keeps previously shared URLs usable. Customer and vault
-links use generic labels with the record ID. The API retains its numeric IDs.
+`/admin/{collection}/:slug`. Categories use their registered slug.
+Other catalog and administrative records use a readable label and a stable
+route reference. Customer, address and vault references use generic labels to
+keep personal data and serial numbers out of the URL. A label change keeps
+previous reference-based URLs usable. Existing numeric links still resolve.
+The API retains its numeric identifiers.
 Staff invitations are listed under **Configurações** and begin at
-`/admin/equipe/novo`. The account header links to password changes at
-`/admin/alterar-senha`. Customer addresses
-use `/minha-conta/enderecos/novo` and `/minha-conta/enderecos/:id`. Checkout
+`/admin/equipe/novo`. Staff change their password in **Meu perfil** at
+`/admin/perfil`. The password form precedes the email form. Staff with a
+temporary password go to this profile before opening other admin screens.
+Customer addresses
+use `/minha-conta/enderecos/novo` and `/minha-conta/enderecos/:referencia`. Checkout
 links to the same creation screen and selects the newly saved address on return.
+
+The private customer account opens at `/minha-conta/meus-pedidos`. The menu
+also links to `/minha-conta/dados-pessoais`, `/minha-conta/credenciais`,
+`/minha-conta/enderecos`, and `/minha-conta/favoritos`. The account root
+redirects legacy `?secao=` links to their corresponding sections.
+
+Customer order dossier, payment and administrative detail routes use the
+business order code, for example `/minha-conta/meus-pedidos-PED-2026-441015`,
+`/pedidos/PED-2026-441015/pagamento` and `/admin/pedidos/PED-2026-441015`.
+Catalog orders retain their UUIDs. Previous customer order URLs remain usable
+with their query parameters, including Stripe return status. Read-only API
+aliases at `/pedidos/me/codigo/{codigo}` and `/admin/pedidos/codigo/{codigo}`
+apply the existing owner and staff restrictions. Customers change
+their passwords in **Dados pessoais**. Required password rotation directs
+customers to the same form before the rest of the private account opens.
 
 Catalog filter links use readable slugs, the one-based `pagina` and the page
 limit `itens`. Category slugs are generated when absent and kept on a rename

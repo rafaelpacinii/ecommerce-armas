@@ -1,0 +1,228 @@
+
+    <div class="store-container pagina">
+      <div class="catalogo-topo">
+        <div>
+          <h1>Catálogo de Armas de Fogo</h1>
+          <p class="catalogo-subtitulo">Selecione o modelo compatível com seu perfil, confira disponibilidade no cofre e inicie a aquisição regulamentada.</p>
+        </div>
+        <div class="catalogo-atalhos">
+          <a routerLink="/como-funciona" class="ed-btn ed-btn-outline ed-btn-sm">Como funciona</a>
+          @if (cart.totalItens() > 0 && !auth.isAdmin()) {
+            <a routerLink="/carrinho" class="ed-btn ed-btn-primary ed-btn-sm">Ver carrinho ({{ cart.totalItens() }})</a>
+          }
+        </div>
+      </div>
+      <div class="catalogo">
+        <aside class="ed-card-stone">
+          <h2>Filtros</h2>
+          <form [formGroup]="form" (ngSubmit)="aplicar()">
+            <label class="ed-field"
+              >Buscar no acervo
+              <input
+                class="ed-input"
+                type="search"
+                formControlName="busca"
+                maxlength="120"
+              />
+            </label>
+            @for (filtro of filtros(); track filtro.campo) {
+              <div class="ed-field">
+                <label [attr.for]="'acervo-' + filtro.campo">{{
+                  filtro.rotulo
+                }}</label>
+                <select
+                  class="ed-select"
+                  [id]="'acervo-' + filtro.campo"
+                  [formControlName]="filtro.campo"
+                >
+                  <option [ngValue]="null">Todos</option>
+                  @for (opcao of filtro.opcoes; track opcao.id) {
+                    <option [ngValue]="opcao.id">{{ opcao.label }}</option>
+                  }
+                </select>
+              </div>
+            }
+            <label class="ed-field"
+              >Preço mínimo (R$)
+              <input
+                class="ed-input"
+                type="number"
+                min="0"
+                step="0.01"
+                formControlName="precoMin"
+              />
+            </label>
+            <label class="ed-field"
+              >Preço máximo (R$)
+              <input
+                class="ed-input"
+                type="number"
+                min="0"
+                step="0.01"
+                formControlName="precoMax"
+              />
+            </label>
+            <label>
+              <input type="checkbox" formControlName="emEstoque" />
+              Apenas em estoque
+            </label>
+            @if (erroFaixa()) {
+              <p class="ed-alert ed-alert-danger" role="alert">{{ erroFaixa() }}</p>
+            }
+            <button class="ed-btn ed-btn-primary" type="submit">Buscar</button>
+            <button
+              class="ed-btn ed-btn-outline"
+              type="button"
+              (click)="limpar()"
+            >
+              Limpar filtros
+            </button>
+          </form>
+          @if (erroFiltros()) {
+            <p role="alert">{{ erroFiltros() }}</p>
+            <button
+              class="ed-btn ed-btn-outline ed-btn-sm"
+              type="button"
+              (click)="carregarFacetas()"
+            >
+              Recarregar filtros
+            </button>
+          }
+        </aside>
+        <section aria-label="Resultados" [attr.aria-busy]="carregando()">
+          <div class="resultados">
+            <p role="status">
+              {{
+                carregando()
+                  ? "Buscando modelos…"
+                  : (resultado()?.totalElements ?? 0) + " modelos"
+              }}
+            </p>
+            <div [formGroup]="form" class="ed-field">
+              <label for="acervo-ordenar">Ordenar</label>
+              <select
+                class="ed-select"
+                id="acervo-ordenar"
+                formControlName="ordenar"
+              >
+                <option value="recentes">Mais recentes</option>
+                <option value="menor-preco">Menor preço</option>
+                <option value="maior-preco">Maior preço</option>
+                <option value="nome">Nome (A–Z)</option>
+              </select>
+            </div>
+          </div>
+          @if (erro()) {
+            <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+            <button
+              type="button"
+              class="ed-btn ed-btn-outline"
+              (click)="recarregar()"
+            >
+              Tentar novamente
+            </button>
+          }
+          @if (erroFavoritos()) {
+            <p class="ed-alert ed-alert-danger" role="alert">
+              {{ erroFavoritos() }}
+            </p>
+          }
+          <div class="produtos">
+            @for (arma of resultado()?.content ?? []; track arma.id) {
+              <article>
+                <a
+                  class="foto"
+                  [routerLink]="['/armas', referenciaRota(arma.nome, arma.id)]"
+                  [state]="estadoCatalogo()"
+                  [attr.aria-label]="'Ver detalhes de ' + arma.nome"
+                >
+                  @if (imagem(arma); as capa) {
+                    <img
+                      [src]="capa.url"
+                      [alt]="capa.textoAlternativo || arma.nome"
+                      width="1000"
+                      height="750"
+                      loading="lazy"
+                    />
+                  }
+                </a>
+                <p class="meta">
+                  {{ arma.marca.nome }} · {{ arma.calibre.codigoNominal }}
+                </p>
+                <h2>
+                  <a [routerLink]="['/armas', referenciaRota(arma.nome, arma.id)]" [state]="estadoCatalogo()">
+                    {{ arma.nome }}
+                  </a>
+                </h2>
+                @if (arma.classificacaoLegal.id === 2) {
+                  <a class="ed-badge ed-badge-terracotta" routerLink="/como-funciona"
+                    [queryParams]="{ arma: referenciaRota(arma.nome, arma.id) }"
+                    [state]="estadoCatalogo()"
+                  >{{ arma.classificacaoLegal.label }}</a>
+                } @else {
+                  <span class="ed-badge ed-badge-forest">{{ arma.classificacaoLegal.label }}</span>
+                }
+                <p class="preco-card">{{ formatarBrl(arma.preco) }}</p>
+                <p class="estoque-card" [class.sem-estoque]="arma.quantidadeEstoque <= 0">
+                  {{ arma.quantidadeEstoque > 0 ? 'Em estoque (' + arma.quantidadeEstoque + ' un.)' : 'Indisponível no momento' }}
+                </p>
+                <div class="acoes">
+                  @if (aptidaoCarrinho.situacao(arma.id) === 'apto' && arma.quantidadeEstoque > 0) {
+                    <button
+                      type="button"
+                      class="ed-btn ed-btn-primary ed-btn-sm"
+                      [attr.aria-label]="'Adicionar ao carrinho: ' + arma.nome"
+                      (click)="adicionarAoCarrinho(arma)"
+                    >
+                      Adicionar ao carrinho
+                    </button>
+                  }
+                  <a
+                    class="ed-btn ed-btn-outline ed-btn-sm"
+                    [routerLink]="['/armas', referenciaRota(arma.nome, arma.id)]"
+                    [state]="estadoCatalogo()"
+                    >Ver detalhes</a
+                  >
+                  @if (auth.isAuthenticated() && !auth.isAdmin()) {
+                    <button
+                      type="button"
+                      class="ed-btn ed-btn-outline ed-btn-sm"
+                      [disabled]="
+                        !favoritosProntos() || pendente().has(arma.id)
+                      "
+                      [attr.aria-label]="'Favorito: ' + arma.nome"
+                      [attr.aria-pressed]="favoritos().has(arma.id)"
+                      (click)="alternarFavorito(arma.id)"
+                    >
+                      {{ favoritos().has(arma.id) ? "Salvo" : "Salvar" }}
+                    </button>
+                  }
+                </div>
+                @if (adicionadoId() === arma.id) {
+                  <p class="adicionado-msg" role="status">
+                    Adicionado ao carrinho. <a routerLink="/carrinho">Ver carrinho</a>
+                  </p>
+                }
+              </article>
+            } @empty {
+              @if (!carregando() && !erro()) {
+                <p>Nenhum modelo corresponde aos filtros selecionados.</p>
+              }
+            }
+          </div>
+          @if (resultado(); as pagina) {
+            <app-admin-pagination
+              label="Páginas do acervo"
+              [opcoes]="[6, 12, 24, 48]"
+              [page]="pagina.page"
+              [size]="tamanhoPagina()"
+              [totalPages]="pagina.totalPages"
+              [totalElements]="pagina.totalElements"
+              [disabled]="carregando()"
+              (pageChange)="aplicar($event)"
+              (sizeChange)="mudarTamanho($event)"
+            />
+          }
+        </section>
+      </div>
+    </div>

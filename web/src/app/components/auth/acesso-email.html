@@ -1,0 +1,64 @@
+
+    <section class="ed-card" aria-labelledby="titulo-email">
+      <h1 id="titulo-email">{{ titulo }}</h1>
+      @if (mensagem()) {
+        <p class="ed-alert ed-alert-success" role="status">{{ mensagem() }}</p>
+      }
+      @if (erro()) {
+        <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+      }
+      @if (!concluido()) {
+        @if (token()) {
+          @if (recuperacao) {
+            <form [formGroup]="senhas" (ngSubmit)="redefinirSenha()">
+              <app-campo-senha rotulo="Nova senha">
+                <input #senha class="ed-input" id="recuperacao-senha" type="password"
+                  autocomplete="new-password" formControlName="nova" minlength="8" maxlength="128"
+                  required aria-describedby="regra-senha" />
+              </app-campo-senha>
+              <small id="regra-senha">Use pelo menos 8 caracteres.</small>
+              <app-campo-senha rotulo="Confirmar nova senha">
+                <input #senha class="ed-input" id="recuperacao-confirmar-senha" type="password"
+                  autocomplete="new-password" formControlName="confirmacao" minlength="8" maxlength="128" required />
+              </app-campo-senha>
+              <button class="ed-btn ed-btn-primary" [disabled]="enviando()">Redefinir senha</button>
+            </form>
+          } @else {
+            <button type="button" class="ed-btn ed-btn-primary" [disabled]="enviando()" (click)="usarLink()">
+              {{ confirmacao ? 'Confirmar e-mail' : 'Entrar na conta' }}
+            </button>
+          }
+        } @else if (confirmacao) {
+          <p>Abra o link enviado para seu e-mail para concluir a confirmação.</p>
+        } @else {
+          <form [formGroup]="form" (ngSubmit)="solicitar()">
+            <label class="ed-field">E-mail
+              <input class="ed-input" type="email" autocomplete="email" formControlName="email" maxlength="254" required />
+            </label>
+            <button class="ed-btn ed-btn-primary" [disabled]="enviando()">
+              {{ recuperacao ? 'Enviar link de recuperação' : 'Enviar código e link de acesso' }}
+            </button>
+          </form>
+          @if (!recuperacao && solicitado()) {
+            <form [formGroup]="form" (ngSubmit)="usarCodigo()">
+              <label class="ed-field">Código de acesso
+                <input class="ed-input" formControlName="codigo" appMask="convite"
+                  inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
+              </label>
+              <button class="ed-btn ed-btn-outline" [disabled]="enviando()">Entrar com código</button>
+            </form>
+          }
+        }
+      }
+      <div class="links">
+        @if (confirmacao && concluido() && !auth.isAdmin()) {
+          <a routerLink="/como-funciona">Acompanhar cadastro</a>
+        }
+        @if (token() && !confirmacao && !concluido()) {
+          <a [routerLink]="['/', fluxo]" (click)="solicitarNovo()">Solicitar um novo e-mail</a>
+        }
+        <a [routerLink]="auth.isAuthenticated() ? (auth.isAdmin() ? '/admin/perfil' : '/minha-conta') : '/login'">
+          {{ auth.isAuthenticated() ? 'Voltar para minha conta' : 'Voltar ao login' }}
+        </a>
+      </div>
+    </section>

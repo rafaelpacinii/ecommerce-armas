@@ -17,6 +17,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 @Path("/")
 @Produces(MediaType.APPLICATION_JSON)
@@ -27,6 +28,9 @@ public class CatalogoResource {
     @Inject ClientePortalService localidadeService;
     @Inject ViaCepService viaCepService;
     @Inject StripePagamentoGateway stripeGateway;
+
+    @ConfigProperty(name = "pagamentos.simulacao.habilitada", defaultValue = "false")
+    boolean simulacaoHabilitada;
 
     @GET
     @Path("/catalogo/armas")
@@ -110,8 +114,9 @@ public class CatalogoResource {
     @GET
     @Path("/pagamentos/config")
     public Response configuracaoPagamento() {
+        boolean stripePronto = stripeGateway.estaConfigurado();
         return Response.ok(new PagamentoConfigResponseDTO(
-                stripeGateway.estaConfigurado(), false, "")).build();
+                stripePronto, !stripePronto && simulacaoHabilitada, "")).build();
     }
 
     @GET

@@ -1,0 +1,197 @@
+
+    <section class="ed-card" aria-labelledby="cadastro-title">
+      <h1 id="cadastro-title">Criar conta</h1>
+      <p>Preencha seus dados conforme o documento oficial.</p>
+      <form [formGroup]="form" (ngSubmit)="cadastrar()">
+        <div class="ed-field wide">
+          <label for="cadastro-nomeCompleto">Nome completo</label>
+          <input
+            class="ed-input"
+            id="cadastro-nomeCompleto"
+            formControlName="nomeCompleto"
+            [attr.aria-invalid]="errosCampos().nomeCompleto ? 'true' : null"
+            [attr.aria-describedby]="errosCampos().nomeCompleto ? 'cadastro-erro-nome' : null"
+            autocomplete="name"
+            required
+          />
+          @if (errosCampos().nomeCompleto; as mensagem) {
+            <small id="cadastro-erro-nome" class="field-error">{{ mensagem }}</small>
+          }
+        </div>
+        <div class="ed-field">
+          <label for="cadastro-cpf">CPF</label>
+          <input
+            class="ed-input"
+            id="cadastro-cpf"
+            formControlName="cpf"
+            [attr.aria-invalid]="errosCampos().cpf ? 'true' : null"
+            [attr.aria-describedby]="errosCampos().cpf ? 'cadastro-erro-cpf' : null"
+            inputmode="numeric"
+            maxlength="14"
+            appMask="cpf"
+            required
+          />
+          @if (errosCampos().cpf; as mensagem) {
+            <small id="cadastro-erro-cpf" class="field-error">{{ mensagem }}</small>
+          }
+        </div>
+        <div class="ed-field">
+          <label for="cadastro-dataNascimento">Data de nascimento</label>
+          <input
+            class="ed-input"
+            type="date"
+            id="cadastro-dataNascimento"
+            formControlName="dataNascimento"
+            [attr.aria-invalid]="errosCampos().dataNascimento ? 'true' : null"
+            [attr.aria-describedby]="errosCampos().dataNascimento ? 'cadastro-erro-nascimento' : null"
+            autocomplete="bday"
+            required
+          />
+          @if (errosCampos().dataNascimento; as mensagem) {
+            <small id="cadastro-erro-nascimento" class="field-error">{{ mensagem }}</small>
+          }
+        </div>
+        <div class="ed-field wide">
+          <label for="cadastro-categoriaAdquirenteId">Perfil do cadastro</label>
+          <select
+            class="ed-select"
+            id="cadastro-categoriaAdquirenteId"
+            formControlName="categoriaAdquirenteId"
+            [attr.aria-invalid]="errosCampos().categoriaAdquirenteId ? 'true' : null"
+            [attr.aria-describedby]="errosCampos().categoriaAdquirenteId ? 'cadastro-erro-perfil' : null"
+            required
+          >
+            <option [ngValue]="0">
+              {{ carregando() ? "Carregando perfis…" : "Selecione um perfil" }}
+            </option>
+            @for (perfil of perfis(); track perfil.id) {
+              <option [ngValue]="perfil.id">{{ perfil.label }}</option>
+            }
+          </select>
+          @if (errosCampos().categoriaAdquirenteId; as mensagem) {
+            <small id="cadastro-erro-perfil" class="field-error">{{ mensagem }}</small>
+          }
+        </div>
+        @if (erroPerfis()) {
+          <p class="wide ed-alert ed-alert-danger" role="alert">
+            {{ erroPerfis() }}
+            <button
+              type="button"
+              class="ed-btn ed-btn-outline ed-btn-sm"
+              (click)="carregarPerfis()"
+            >
+              Tentar novamente
+            </button>
+          </p>
+        }
+        <div class="ed-field wide">
+          <label for="cadastro-ocupacaoLicita">Ocupação</label>
+          <input
+            class="ed-input"
+            id="cadastro-ocupacaoLicita"
+            formControlName="ocupacaoLicita"
+            autocomplete="organization-title"
+          />
+        </div>
+        <div class="ed-field">
+          <label for="cadastro-ddd">DDD</label>
+          <input
+            class="ed-input"
+            id="cadastro-ddd"
+            formControlName="ddd"
+            [attr.aria-invalid]="errosCampos().ddd ? 'true' : null"
+            [attr.aria-describedby]="errosCampos().ddd ? 'cadastro-erro-ddd' : null"
+            appMask="ddd"
+            inputmode="numeric"
+            autocomplete="tel-area-code"
+            maxlength="2"
+          />
+          @if (errosCampos().ddd; as mensagem) {
+            <small id="cadastro-erro-ddd" class="field-error">{{ mensagem }}</small>
+          }
+        </div>
+        <div class="ed-field">
+          <label for="cadastro-telefone">Telefone</label>
+          <input
+            class="ed-input"
+            id="cadastro-telefone"
+            formControlName="telefone"
+            [attr.aria-invalid]="errosCampos().telefone ? 'true' : null"
+            [attr.aria-describedby]="errosCampos().telefone ? 'cadastro-erro-telefone' : null"
+            appMask="telefone"
+            inputmode="numeric"
+            autocomplete="tel-local"
+            maxlength="10"
+          />
+          @if (errosCampos().telefone; as mensagem) {
+            <small id="cadastro-erro-telefone" class="field-error">{{ mensagem }}</small>
+          }
+        </div>
+        <div class="ed-field wide">
+          <label for="cadastro-email">E-mail</label>
+          <input
+            class="ed-input"
+            type="email"
+            id="cadastro-email"
+            formControlName="email"
+            [attr.aria-invalid]="errosCampos().email ? 'true' : null"
+            [attr.aria-describedby]="errosCampos().email ? 'cadastro-erro-email' : null"
+            autocomplete="email"
+            required
+          />
+          @if (errosCampos().email; as mensagem) {
+            <small id="cadastro-erro-email" class="field-error">{{ mensagem }}</small>
+          }
+        </div>
+        <div class="ed-field">
+          <app-campo-senha rotulo="Senha">
+            <input
+              #senha
+              class="ed-input"
+              type="password"
+              id="cadastro-senha"
+              formControlName="senha"
+              [attr.aria-invalid]="errosCampos().senha ? 'true' : null"
+              [attr.aria-describedby]="errosCampos().senha ? 'cadastro-erro-senha' : null"
+              autocomplete="new-password"
+              minlength="8"
+              maxlength="128"
+              required
+            />
+          </app-campo-senha>
+          @if (errosCampos().senha; as mensagem) {
+            <small id="cadastro-erro-senha" class="field-error">{{ mensagem }}</small>
+          }
+        </div>
+        <div class="ed-field">
+          <app-campo-senha rotulo="Confirmar senha">
+            <input
+              #senha
+              class="ed-input"
+              type="password"
+              id="cadastro-confirmar-senha"
+              formControlName="confirmacaoSenha"
+              [attr.aria-invalid]="errosCampos().confirmacaoSenha ? 'true' : null"
+              [attr.aria-describedby]="errosCampos().confirmacaoSenha ? 'cadastro-erro-confirmacao' : null"
+              autocomplete="new-password"
+              maxlength="128"
+              required
+            />
+          </app-campo-senha>
+          @if (errosCampos().confirmacaoSenha; as mensagem) {
+            <small id="cadastro-erro-confirmacao" class="field-error">{{ mensagem }}</small>
+          }
+        </div>
+        @if (erro()) {
+          <p class="wide ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+        }
+        <button
+          class="wide ed-btn ed-btn-primary"
+          type="submit"
+          [disabled]="enviando() || carregando() || !perfis().length"
+        >
+          {{ enviando() ? "Criando…" : "Criar minha conta" }}
+        </button>
+      </form>
+      <p>Já possui conta? <a routerLink="/login">Entrar</a></p>
+    </section>

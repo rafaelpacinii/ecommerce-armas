@@ -61,4 +61,12 @@ This document is the **single authoritative catalog of business rules** for the 
 | **`BR-PAY-01`** | **Authoritative BigDecimal & Stripe Cents:** Server computes `subtotal`, `valorDesconto`, `frete`, `valorSeguroPce`, and `total` using `BigDecimal(scale=2, HALF_UP)` and converts to exact integer `valorCentavos` for Stripe `PaymentIntent`. |
 | **`BR-PAY-02`** | **Zero Card Data on Server & Signed Webhooks:** The academic profile uses a provider-supplied test payment method and accepts no card data. `/webhooks/stripe` verifies `Stripe-Signature` HMAC-SHA256 and deduplicates `(provedor, evento_externo_id)` in `evento_webhook_pagamento`. Unpaid orders past `expiraPagamentoEm` restore `Arma.quantidadeEstoque` exactly once. |
 
-Academic presentations use fictitious records. Document review establishes file format, record consistency and dates. Payment settlement is limited to signed Stripe sandbox events.
+Local validation uses synthetic test records. Document review checks file format, record consistency and dates. Stripe settlement in the current environment is limited to signed sandbox events.
+
+## 5. Catalog orders in the test environment
+
+The catalog order workflow has its own seeded products and stock. Payment confirmation reserves stock in one transaction. New orders require published products in that catalog. Unpublished products remain in existing records and cannot be reserved or paid again through a new payment request. A correction retains the prior reference file and reason. The approved first reference file generates one internal receipt without fiscal validity. The second approval unlocks the selected completion mode in the application. Customer and team views share the same order history. When the storefront uses hosted Stripe Checkout, a signed test event must match the persisted checkout session and amount before payment can reserve stock. [Current module layout](adr/0009-catalog-order-module-naming.md)
+
+The account guide presents existing customer account checks and owner-scoped
+test-order status. Its checklist is informational. The authority for account
+access, order access and state transitions remains with the API.

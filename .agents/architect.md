@@ -5,7 +5,8 @@ register a native subagent or authorize parallel work.
 
 1. Read [policy](../AGENTS.md), [business rules](../docs/BUSINESS_RULES.md),
    [system state](../docs/SYSTEM_STATE.md), current `TASK.md`, applicable ADRs,
-   [PlantUML models](../docs/modelagem/README.md) and affected contracts before proposing changes.
+   [PlantUML models](../docs/modelagem/README.md),
+   [source layout](../docs/CONVENTIONS.md#source-layout) and affected contracts before proposing changes.
 2. Trace domain invariants, service boundaries, relational ownership, transaction
    scopes and query cost. Preserve single-store identity ownership, `BigDecimal`
    money, historical orders and the existing Quarkus/Angular separation.

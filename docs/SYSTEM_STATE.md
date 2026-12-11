@@ -5,7 +5,7 @@ endpoints, migrations, VPS deployment or Angular screens.
 
 ## December 2026 remediation
 
-V7 introduces order-bound private uploads and administrator invitations. Keycloak owns passwords. New installations receive operator-supplied credentials. The Angular client implements two-step login and staff activation. The academic payment flow accepts Stripe sandbox events, and the recovery scripts cover both databases and both local storage volumes. See the [deployment guide](DEPLOY_VPS_LOCAL.md) for first installation and upgrade instructions.
+V7 introduced order-bound private uploads and administrator invitations. Keycloak manages passwords. The Angular client implements two-step login and staff activation. Payment processing accepts Stripe test events, and recovery scripts cover both databases and both local storage volumes. See the [local deployment guide](DEPLOY_VPS_LOCAL.md) for first installation and upgrade instructions.
 
 ## Historical baseline implemented in `v1.0.0` (Backend, Database & VPS Infrastructure)
 
@@ -22,6 +22,12 @@ V7 introduces order-bound private uploads and administrator invitations. Keycloa
 ## Account and media update (8 December 2026)
 
 The customer portal edits occupation and telephone contacts with a version check, paginates the owner's history and removes saved addresses and favorites. The staff customer directory searches and paginates summary rows and loads personal data on demand. Administrators can edit contacts. Submitted credentials are retained. Staff can preview images and download originals by association in the administration area. The administrator media tool lists aged, unreferenced uploads in S3 and reserves their keys before conditional deletion. The original V2 schema provides the reservation table. [HTTP and UI contracts](FRONTEND_HANDOFF.md) · [Storage and concurrency](others/cloudflare-r2.md)
+
+
+Browser record links use category slugs, business order codes, existing
+catalog order UUIDs or stable record references. Numeric links remain
+compatible. Reads by order code use the existing owner and staff boundaries.
+[Route reference decision](adr/0010-stable-browser-route-references.md)
 
 
 Administrative editors, staff invitations, customer addresses and review
@@ -41,3 +47,33 @@ activation is limited to administrators. [Administrative contracts](FRONTEND_HAN
 ## Transactional email and account profiles
 
 The administrator settings include a personal profile at `/admin/perfil`, accessible to the administrator and compliance roles. The application uses a configurable SMTP relay for invitations, sign-in by code or link, recovery and address confirmation. Flyway V8 adds the expiring, single-use challenge records. Keycloak continues to issue user tokens and manage passwords. The local deployment includes the new API and UI. The operator enables real delivery and grants by configuring SMTP and updating an existing realm. [Deployment configuration](DEPLOY_VPS_LOCAL.md#transactional-smtp-and-administrator-profile)
+
+## Catalog orders and test payments
+
+The catalog, checkout and order components live under their corresponding storefront and order areas. The customer history is under **Minha conta → Meus pedidos** and the staff queue is at `/admin/pedidos`. Both use the `/compras` API. Older `/loja` URLs remain available for client and webhook compatibility. Migration V9 adds the underlying tables and seeds the two fictional products. [Current module layout](adr/0009-catalog-order-module-naming.md)
+
+
+Earlier orders retain their items and history. V11 leaves the seeded catalog unpublished. The review uses reference documents, and the internal receipt has no fiscal validity.
+V13 withdraws the temporary V12 demonstration product and removes its seed
+stock when no order references it. Flyway retains both versions.
+
+Stripe hosted Checkout operates in test mode when configured. Migration V10 links each hosted session to its order. [Storefront and test checkout](adr/0007-storefront-test-checkout.md)
+
+## Account progress
+
+Enrollment continues at `/como-funciona`. Customers can leave the checklist
+and reopen it from technical catalog records or **Minha conta**. The checklist
+uses the authenticated account's recorded status for initial password,
+profile, date of birth and enrollment confirmation. It marks the first pending
+required step and explains the available action. After the fourth required
+step, the guide marks enrollment complete. Optional email confirmation
+remains available in **Dados pessoais**. The completed state describes the
+technical catalog as a reference and the orders as test records. The page
+lists only the logged-in customer's existing catalog test orders and shows
+the current recorded stage of each order. [Frontend contract](FRONTEND_HANDOFF.md#account-progress-and-test-orders) ·
+[Behavioral diagrams](modelagem/README.md)
+
+The attached `docs/others/especificacao_ecommerce_armas_brasil.md` describes a
+proposed external operating model. Its payment, inventory, document, and
+shipping proposals remain outside the current test deployment. Account
+progress uses the existing endpoints, rules and schema.

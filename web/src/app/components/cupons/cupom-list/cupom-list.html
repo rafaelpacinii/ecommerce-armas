@@ -1,0 +1,95 @@
+
+    <app-admin-page-header
+      eyebrow="Comercial · Campanhas"
+      title="Cupons institucionais"
+      subtitle="Consulte vigências, crie novos cupons, edite regras ou inative códigos."
+    >
+      <a routerLink="/admin/cupons/novo" class="ed-btn ed-btn-primary ed-btn-sm">+ Novo cupom</a>
+    </app-admin-page-header>
+
+    <section class="ed-card" aria-label="Cupons cadastrados">
+      <form class="filtros" (submit)="$event.preventDefault(); aplicar()">
+        <label class="ed-field busca">
+          Buscar
+          <input class="ed-input" type="search" placeholder="Código ou descrição" [value]="busca()" (input)="busca.set($any($event.target).value)" />
+        </label>
+        <label class="ed-field">
+          Situação
+          <select class="ed-select" [value]="ativoFiltro()" (change)="ativoFiltro.set($any($event.target).value); aplicar()">
+            <option value="">Todas</option>
+            <option value="true">Ativos</option>
+            <option value="false">Inativos</option>
+          </select>
+        </label>
+        <label class="ed-field">
+          Ordenar
+          <select class="ed-select" [value]="ordenar()" (change)="ordenar.set($any($event.target).value); aplicar()">
+            <option value="recentes">Mais recentes</option>
+            <option value="codigo">Código (A–Z)</option>
+            <option value="validade">Validade</option>
+          </select>
+        </label>
+        <button type="submit" class="ed-btn ed-btn-outline" [disabled]="carregando()">Buscar</button>
+      </form>
+
+      @if (carregando()) {
+        <p role="status">Carregando cupons…</p>
+      }
+      @if (erro()) {
+        <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+        <button class="ed-btn ed-btn-sm ed-btn-outline" type="button" (click)="carregar()">Recarregar dados atuais</button>
+      }
+      @if (cupons().length) {
+        <div class="ed-table-wrap">
+          <table class="ed-table" aria-label="Cupons institucionais">
+            <thead>
+              <tr>
+                <th scope="col">Código</th>
+                <th scope="col">Tipo / valor</th>
+                <th scope="col">Pedido mínimo</th>
+                <th scope="col">Usos</th>
+                <th scope="col">Vigência</th>
+                <th scope="col">Ativo?</th>
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (cupom of cupons(); track cupom.id) {
+                <tr>
+                  <th scope="row"><span class="ed-mono">{{ cupom.codigo }}</span></th>
+                  <td>{{ cupom.tipoDesconto.label }}<small>{{ valorCupom(cupom) }}</small></td>
+                  <td>{{ formatarBrl(cupom.valorMinimoPedido) }}</td>
+                  <td>{{ cupom.quantidadeUsada }} / {{ cupom.limiteUsos ?? "sem limite" }}</td>
+                  <td>{{ formatarDataHoraBr(cupom.validoDe) }}<small>até {{ formatarDataHoraBr(cupom.validoAte) }}</small>
+                    @if (cupom.ativo && !cupom.vigenteAgora) { <small>Fora da vigência ou do limite de uso</small> }
+                  </td>
+                  <td>
+                    <app-admin-active-toggle colecao="cupons" [id]="cupom.id" [nome]="cupom.codigo"
+                      [ativo]="cupom.ativo" [versao]="cupom.versao" [desabilitado]="carregando()"
+                      (atualizado)="carregar()" />
+                  </td>
+                  <td>
+                    <app-admin-edit-link [rota]="['/admin/cupons', slugAdmin(cupom.codigo, cupom.id)]"
+                      [rotulo]="'Editar ' + cupom.codigo" />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (!carregando() && !erro()) {
+        <p>Nenhum cupom encontrado.</p>
+      }
+      @if (!carregando()) {
+        <app-admin-pagination
+          label="Páginas de cupons"
+          [page]="pagina()"
+          [size]="tamanhoPagina()"
+          [totalPages]="totalPaginas()"
+          [totalElements]="totalElementos()"
+          [disabled]="carregando()"
+          (pageChange)="urlLista.paginar($event)"
+          (sizeChange)="urlLista.limitar($event)"
+        />
+      }
+    </section>

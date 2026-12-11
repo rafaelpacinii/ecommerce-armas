@@ -7,8 +7,9 @@ description: "Implement or review EcommerceArmas Java/Quarkus Resources, Service
 
 1. Read [policy](../../../AGENTS.md), [business rules](../../../docs/BUSINESS_RULES.md),
    [3NF models](../../../docs/modelagem/README.md), [conventions](../../../docs/CONVENTIONS.md),
-   relevant domain docs and `TASK.md`. Inspect `api/pom.xml`, the affected
-   Resource/Service/Repository/DTO chain and neighboring tests before editing.
+   relevant domain docs and `TASK.md`. Follow the Java package and file conventions
+   in the [source layout](../../../docs/CONVENTIONS.md#source-layout). Inspect
+   `api/pom.xml`, the affected Resource/Service/Repository/DTO chain and neighboring tests.
 2. Identify approved `BR-*` invariants and unresolved domain decisions; never relax
    or alter a business rule without explicit user approval. Preserve Java 17,
    Quarkus-managed versions and existing endpoint paths; do not invent fields,

@@ -1,8 +1,14 @@
 # EcommerceArmas
 
-Academic simulation of a Brazilian PCE storefront and administration portal using fictitious records. Built with **Quarkus 3.40 (Java 17)**, **PostgreSQL 16 (3NF + Flyway)**, **Keycloak OIDC**, **Stripe sandbox**, **Angular 22.2**, and a **Production-Like Local VPS Docker Stack (Nginx Reverse Proxy on `:80`)**.
+EcommerceArmas is a catalog, customer account, order tracking and administration application for the Brazilian controlled-products (PCE) domain. It uses **Quarkus 3.40 (Java 17)**, **PostgreSQL 16 (Flyway)**, **Keycloak OIDC**, **Angular 22.2**, and a local **Docker Compose** environment behind Nginx.
 
-## Quick Start — Local Production VPS Stack (Docker Compose)
+The current deployment supports local validation. Payments run in Stripe test mode, the catalog order workflow uses reference documents, and its internal receipts have no fiscal validity. The seeded order catalog is unpublished. See the [system state](docs/SYSTEM_STATE.md) for the implemented scope.
+
+**Como funciona** shows the customer's account progress and the recorded stage
+of existing test orders. Customers can return to the guide from a technical
+catalog record or **Minha conta**.
+
+## Quick Start — Local Validation Stack (Docker Compose)
 
 ```bash
 sh deploy/scripts/setup-vps.sh
@@ -17,8 +23,8 @@ Existing installations require a coordinated backup and realm migration before u
 
 ## Architecture & Documentation
 
-- **[Authoritative Business & Legal Rules (`BR-*`)](docs/BUSINESS_RULES.md)** — Lei 10.826/2003, Decretos 10.030/2019, 11.615/2023 & 12.345/2024, 25+ age gate, Mod-11 & SINARM/SIGMA document format rules, 2-stage compliance (`Autorização` → `NF-e + Série` → `CRAF + GT`), and hybrid PCE logistics.
-- **[Complete 3NF Domain & UML Diagrams](docs/modelagem/README.md)** — Master Class Diagram (34 classes/interfaces, 36 integer-ID enums, all 6 UML relationships), Relational ER, Use Cases, Swimlane Activity, Sequence, and Navigation diagrams.
+- **[Business Rules and Domain Constraints (`BR-*`)](docs/BUSINESS_RULES.md)** — Rules recorded for the project, including identity, catalog, order review, and test settlement safeguards.
+- **[Data Model and UML Diagrams](docs/modelagem/README.md)** — Relational and class baselines, use cases, activity, sequence, and navigation views.
 - **[Parallel Frontend Integration Contract](docs/FRONTEND_HANDOFF.md)** — REST endpoints, DTO shapes, enum tables, Stripe sandbox flow, and Angular route guards.
 - **[Engineering Conventions](docs/CONVENTIONS.md)** | **[System State](docs/SYSTEM_STATE.md)** | **[Roadmap](docs/ROADMAP.md)** | **[AI Governance](docs/ai-governance.md)** | **[API Guide](api/README.md)** | **[Web Guide](web/README.md)**.
 

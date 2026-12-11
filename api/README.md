@@ -1,6 +1,6 @@
 # EcommerceArmas API (`api/`)
 
-Quarkus 3.40 REST API (`Java 17`, Hibernate ORM Panache, Flyway `V1`–`V4`, PostgreSQL 16, SmallRye JWT RSA PKCS#8, PBKDF2-SHA256 600k iterations, Stripe SDK).
+Quarkus 3.40 REST API (Java 17, Hibernate ORM with Panache, Flyway, PostgreSQL 16, Keycloak OIDC and the Stripe SDK). The local payment integration runs in test mode. See the [current system state](../docs/SYSTEM_STATE.md#catalog-orders-and-test-payments).
 
 ## Development Setup
 

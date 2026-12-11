@@ -1,0 +1,7 @@
+ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
+    .midia-item { display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem; padding: 0.65rem; border: 1px solid var(--border-subtle); border-radius: 8px; }
+    .midia-info { flex: 1 1 16rem; display: grid; gap: 0.2rem; overflow-wrap: anywhere; }
+    .midia-info small { color: var(--ink-muted); }
+    .midia-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .thumb { width: 56px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-subtle); display: block; }
+    nav { display: flex; gap: 1rem; align-items: center; margin-top: 1rem; }

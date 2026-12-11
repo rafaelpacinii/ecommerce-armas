@@ -1,0 +1,53 @@
+:host {
+  display: block;
+}
+
+.ed-card {
+  container: formulario-senha / inline-size;
+}
+
+h2, h3 {
+  margin: 0 0 1rem;
+  font-size: 1.2rem;
+}
+
+form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.primeira-coluna {
+  grid-column: 1;
+}
+
+form > :not(app-campo-senha) {
+  grid-column: 1 / -1;
+}
+
+.senha-admin form {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.senha-admin app-campo-senha {
+  flex: 1 1 14rem;
+}
+
+.senha-admin form > :is(small, p) {
+  flex-basis: 100%;
+}
+
+small {
+  color: var(--ink-muted);
+}
+
+form .ed-btn {
+  justify-self: start;
+}
+
+@container formulario-senha (max-width: 21rem) {
+  form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

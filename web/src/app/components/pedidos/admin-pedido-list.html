@@ -1,0 +1,111 @@
+
+    <app-admin-page-header
+      eyebrow="Mesa do Armeiro · Compliance SINARM / SIGMA"
+      title="Fila de Pedidos e Dossiês"
+      subtitle="Filtre por status, busque por código/cliente/CPF e inspecione dossiês."
+    />
+
+    <app-lista-pedidos [equipe]="true" />
+
+    <section class="ed-card" aria-labelledby="fila-dossies">
+      <h2 id="fila-dossies">Dossiês</h2>
+      <form class="search-form" (submit)="$event.preventDefault(); aplicarBusca()">
+        <input
+          class="ed-input"
+          type="search"
+          name="busca"
+          [ngModel]="busca()"
+          (ngModelChange)="busca.set($event)"
+          placeholder="Buscar código, cliente ou CPF..."
+        />
+        <select
+          class="ed-select"
+          name="ordenar"
+          [ngModel]="ordenar()"
+          (ngModelChange)="ordenar.set($event); aplicarBusca()"
+          aria-label="Ordenar pedidos"
+        >
+          <option value="recentes">Mais recentes</option>
+          <option value="antigos">Mais antigos</option>
+          <option value="maior-valor">Maior valor</option>
+          <option value="menor-valor">Menor valor</option>
+        </select>
+        <button type="submit" class="ed-btn ed-btn-outline">Buscar</button>
+      </form>
+
+      <div class="filter-bar">
+      @for (f of filtros; track f.id) {
+        <button
+          type="button"
+          class="filter-chip"
+          [class.chip-active]="statusFiltro() === f.id"
+          (click)="filtrarStatus(f.id)"
+        >
+          {{ f.label }}
+        </button>
+      }
+    </div>
+
+    @if (erro()) {
+      <div class="ed-alert ed-alert-danger mb-16">{{ erro() }}</div>
+    }
+
+    @if (carregando()) {
+      <div class="ed-card">Carregando fila de pedidos...</div>
+    } @else {
+      <div class="ed-table-wrap">
+        <table class="ed-table">
+          <thead>
+            <tr>
+              <th>Pedido</th>
+              <th>Adquirente</th>
+              <th>Status</th>
+              <th>Modalidade</th>
+              <th>Total</th>
+              <th>Criado em</th>
+              <th scope="col">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of pedidos(); track p.id) {
+              <tr>
+                <td>
+                  <strong class="ed-mono">{{ p.codigoPedido }}</strong>
+                </td>
+                <td>
+                  <strong>{{ p.clienteNome }}</strong>
+                  <div class="muted-xs ed-mono">{{ formatarCpf(p.clienteCpf) }}</div>
+                </td>
+                <td>
+                  <span [class]="badgeClasseStatusPedido(p.status.id)">{{ p.status.label }}</span>
+                </td>
+                <td>{{ p.modalidadeEntrega.label }}</td>
+                <td>
+                  <strong>{{ formatarBrl(p.total) }}</strong>
+                </td>
+                <td>{{ formatarDataHoraBr(p.criadoEm) }}</td>
+                <td>
+                  <app-admin-edit-link [rota]="['/admin/pedidos', p.codigoPedido]"
+                    [rotulo]="'Editar pedido ' + p.codigoPedido" />
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="empty-cell">Nenhum dossiê encontrado para este filtro.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-admin-pagination
+        label="Páginas de pedidos"
+        [page]="pagina()"
+        [size]="tamanhoPagina()"
+        [totalPages]="totalPaginas()"
+        [totalElements]="totalElementos()"
+        [disabled]="carregando()"
+        (pageChange)="urlLista.paginar($event)"
+        (sizeChange)="urlLista.limitar($event)"
+      />
+    }
+    </section>

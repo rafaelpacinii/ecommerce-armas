@@ -1,6 +1,6 @@
-# Academic identity enrollment, evidence and payment settlement
+# Identity enrollment, private evidence and test settlement
 
-Accepted on 7 December 2026 for the academic demonstration.
+Accepted on 7 December 2026 for the local validation environment.
 
 Keycloak owns passwords. Installation supplies the initial administrator's credentials. A local invitation is bound to a normalized email and its issuing administrator. Six-digit codes use SecureRandom, a keyed digest, a 15-minute lifetime, five serialized attempts and single-use activation. The login discovery response reveals only whether an active invitation exists. Established local identities bind to the subject of the configured issuer. Account recovery requires a separate operator action.
 

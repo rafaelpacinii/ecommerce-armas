@@ -12,4 +12,6 @@ Read [root policy](../../AGENTS.md), use
 Preserve approved hero composition, theme tokens, Material controls, responsive
 containment and public/private metadata. Keep implementation terminology out of
 product screens. UI changes do not authorize pricing, auth or contract changes.
+The account guide uses the signed-in customer's existing checks and test-order
+statuses. Follow the frontend handoff for labels, routes and account actions.
 Record actual browser/viewport/Axe evidence separately from compile-only checks.

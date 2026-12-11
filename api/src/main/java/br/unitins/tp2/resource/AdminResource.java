@@ -294,6 +294,11 @@ public class AdminResource {
         return Response.ok(pedidoService.buscarPedidoAdmin(id)).build();
     }
 
+    @GET @Path("/pedidos/codigo/{codigo}")
+    public Response detalhePedidoPorCodigo(@PathParam("codigo") String codigo) {
+        return Response.ok(pedidoService.buscarPedidoAdminPorCodigo(codigo)).build();
+    }
+
     @POST @Path("/pedidos/{id}/documentos/{docId}/analise")
     public Response analisarDocumento(@PathParam("id") Long id, @PathParam("docId") Long docId,
             @NotNull @Valid AnalisarDocumentoAdminDTO dto) {

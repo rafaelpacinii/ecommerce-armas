@@ -1,0 +1,9 @@
+
+    .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.9rem; }
+    .wide { grid-column: 1 / -1; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+    .galeria-admin { display: grid; gap: 0.65rem; padding: 0.85rem; background: var(--bg-stone); border-radius: 8px; }
+    .galeria-grid { display: flex; flex-wrap: wrap; gap: 0.85rem; }
+    .img-card { margin: 0; display: grid; gap: 0.45rem; background: var(--bg-surface); padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-subtle); }
+    .img-card img { width: 160px; height: 110px; object-fit: cover; border-radius: 4px; display: block; }
+    .img-card figcaption { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }

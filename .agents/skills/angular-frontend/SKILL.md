@@ -7,8 +7,9 @@ description: "Implement or review EcommerceArmas Angular standalone components, 
 
 1. Read [policy](../../../AGENTS.md), [business rules](../../../docs/BUSINESS_RULES.md),
    [web setup](../../../web/README.md), relevant domain contracts and `TASK.md`.
-   Inspect existing component/service/model/resolver patterns, `web/package.json`
-   and the matching canonical SVG before editing.
+   Follow the [source layout](../../../docs/CONVENTIONS.md#source-layout) for
+   component folders, external HTML/CSS, colocated specs, domain models and
+   route files. Inspect `web/package.json` and the matching canonical SVG before editing.
 2. Reuse standalone components, Material/CDK, Reactive Forms, functional resolvers
    and services/signals. Do not invent API endpoints, fields, role names or global
    state libraries. New contracts/backend/dependency changes need task authorization.

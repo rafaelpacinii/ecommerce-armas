@@ -1,0 +1,241 @@
+import { ComprasApiService } from '../../../services/compras-api.service';
+import { type Resumo } from '../../../models/pedido-catalogo.model';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { vi } from 'vitest';
+import { AuthService } from '../../../services/auth.service';
+import { CatalogoApiService } from '../../../services/catalogo-api.service';
+import { ClienteApiService } from '../../../services/cliente-api.service';
+import { PedidoApiService } from '../../../services/pedido-api.service';
+import { ContaDoTitularComponent } from './conta-do-titular';
+import { MinhaContaPageComponent } from './minha-conta';
+import { By } from '@angular/platform-browser';
+import { rotasMinhaConta } from '../../../resolvers/minha-conta.routes';
+import { referenciaRota } from '../../../utils/referencia-rota';
+
+describe('Account data and saved items', () => {
+  async function setup(
+    pedidosCatalogo: Resumo[] = [],
+    caminho = '/minha-conta',
+    autenticado = true,
+    senhaObrigatoria = false,
+  ) {
+    const usuario = signal({ usuarioId: 1, emailVerificado: true, nomeCompleto: 'Pessoa um' });
+    const trocaSenhaObrigatoria = signal(senhaObrigatoria);
+    const alterarSenha = vi.fn().mockImplementation(() => {
+      trocaSenhaObrigatoria.set(false);
+      return Promise.resolve();
+    });
+    const cliente = {
+      obterPerfil: vi.fn().mockResolvedValue(null),
+      listarCredenciais: vi.fn().mockResolvedValue([]),
+      listarEnderecos: vi.fn().mockResolvedValue([{
+        id: 12, apelido: 'Local cadastrado', destinatario: 'Pessoa da fixture',
+        cep: '77000000', logradouro: 'Rua da fixture', numero: '42', bairro: 'Centro',
+        municipio: { uf: 'TO', nome: 'Palmas' }, tipoEndereco: { id: 1 },
+        possuiCofreHomologado: false, principal: true,
+      }]),
+      listarDesejos: vi.fn().mockResolvedValue([{ id: 1, nome: 'Item de exemplo', calibre: { codigoNominal: 'A' } }]),
+      desfavoritar: vi.fn(),
+    };
+    const pedido = { paginaMeusPedidos: vi.fn().mockResolvedValue({ content: [], totalPages: 0 }) };
+    await TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'minha-conta', children: rotasMinhaConta },
+          { path: 'login', component: MinhaContaPageComponent },
+        ]),
+        { provide: AuthService, useValue: {
+          usuario: autenticado ? usuario : signal(null),
+          isAuthenticated: () => autenticado,
+          isAdmin: () => false,
+          trocaSenhaObrigatoria,
+          alterarSenha,
+        } },
+        { provide: ClienteApiService, useValue: cliente },
+        { provide: PedidoApiService, useValue: pedido },
+        { provide: CatalogoApiService, useValue: {
+          listarEstados: vi.fn().mockResolvedValue([]),
+          obterDominios: vi.fn().mockResolvedValue({}),
+        } },
+        { provide: ComprasApiService, useValue: {
+          listar: vi.fn().mockResolvedValue({ pedidos: pedidosCatalogo, total: pedidosCatalogo.length }),
+        } },
+      ],
+    }).compileComponents();
+    const harness = await RouterTestingHarness.create(caminho);
+    const fixture = harness.fixture;
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { usuario, cliente, fixture, harness, pedido, alterarSenha };
+  }
+
+  it.each([
+    ['meus-pedidos', 'Meus pedidos'],
+    ['dados-pessoais', 'Dados pessoais'],
+    ['credenciais', 'Credenciais CR / Funcional'],
+    ['enderecos', 'Endereços de guarda (DSA)'],
+    ['favoritos', 'Favoritos'],
+  ])('renders %s on a direct visit and marks its navigation link', async (caminho, titulo) => {
+    const url = '/minha-conta/' + caminho;
+    const { fixture, pedido } = await setup([], url);
+    expect(TestBed.inject(Router).url).toBe(url);
+    expect(fixture.nativeElement.querySelector('#conta-titulo').textContent.trim()).toBe(titulo);
+    expect(fixture.nativeElement.querySelector('a[aria-current="page"]').getAttribute('href')).toBe(url);
+    expect(pedido.paginaMeusPedidos).toHaveBeenCalledTimes(caminho === 'meus-pedidos' ? 1 : 0);
+  });
+
+  it('redirects old links and follows the account navigation', async () => {
+    const { fixture } = await setup([], '/minha-conta?secao=perfil&origem=teste');
+    expect(TestBed.inject(Router).url).toBe('/minha-conta/dados-pessoais?origem=teste');
+    fixture.nativeElement.querySelector('a[href="/minha-conta/favoritos"]').click();
+    await fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/minha-conta/favoritos');
+  });
+
+  it('preserves the private destination when login is required', async () => {
+    const destino = '/minha-conta/dados-pessoais';
+    const { cliente } = await setup([], destino, false);
+    const router = TestBed.inject(Router);
+    expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe(destino);
+    expect(cliente.obterPerfil).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('changes the password inside personal data (required: %s)', async (senhaObrigatoria) => {
+    const destino = '/minha-conta/dados-pessoais';
+    const { cliente, fixture, alterarSenha } = await setup(
+      [], senhaObrigatoria ? '/minha-conta/credenciais' : destino, true, senhaObrigatoria,
+    );
+    expect(TestBed.inject(Router).url).toBe(destino);
+    const tela = fixture.nativeElement as HTMLElement;
+    expect(cliente.obterPerfil).toHaveBeenCalledTimes(senhaObrigatoria ? 0 : 1);
+    expect(Boolean(tela.querySelector('nav[aria-label="Seções da conta"]'))).toBe(!senhaObrigatoria);
+
+    const form = tela.querySelector<HTMLFormElement>('section[aria-label="Alterar senha"] form')!;
+    for (const [nome, valor] of Object.entries({
+      senhaAtual: 'senha-atual-fixture',
+      novaSenha: 'senha-nova-fixture',
+      confirmacao: 'senha-nova-fixture',
+    })) {
+      const input = form.querySelector<HTMLInputElement>(`[formControlName="${nome}"]`)!;
+      input.value = valor;
+      input.dispatchEvent(new Event('input'));
+    }
+    form.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(alterarSenha).toHaveBeenCalledOnce();
+    expect(TestBed.inject(Router).url).toBe(destino);
+    expect(form.querySelector('[role="status"]')?.textContent).toContain('Senha atualizada');
+    expect(form.querySelector<HTMLInputElement>('[autocomplete="current-password"]')?.value).toBe('');
+    expect(cliente.obterPerfil).toHaveBeenCalledOnce();
+  });
+
+  it('preserves the address editor return to checkout', async () => {
+    const { fixture } = await setup([], '/minha-conta/enderecos/novo?origem=checkout');
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('#conta-titulo')?.textContent).toContain('Novo endereço de guarda');
+    expect(page.querySelector('a[aria-current="page"]')?.getAttribute('href')).toBe('/minha-conta/enderecos');
+    expect(page.querySelector('.acoes a[href="/checkout"]')).toBeTruthy();
+  });
+
+  it('links to a stable address reference and reloads its owned record', async () => {
+    const { fixture, harness } = await setup([], '/minha-conta/enderecos');
+    const destino = '/minha-conta/enderecos/' + referenciaRota('endereco', 12);
+    expect(fixture.nativeElement.querySelector(`a[href="${destino}"]`)).toBeTruthy();
+    await harness.navigateByUrl(destino);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(TestBed.inject(Router).url).toBe(destino);
+    expect(fixture.nativeElement.textContent).toContain('Editar endereço de guarda');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const campo = fixture.nativeElement.querySelector('input[placeholder="Ex.: residência principal"]');
+      expect(campo?.value).toBe('Local cadastrado');
+    });
+  });
+
+  it('shows a catalog order in the normal account history', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const { fixture } = await setup([{
+      id, perfil: 'CIDADAO', modalidade: 'RETIRADA', etapa: 'RETIRADA_CONCLUIDA',
+      pagamento: 'CONFIRMADO', criadoEm: '2026-12-09T12:00:00Z', atualizadoEm: '2026-12-09T12:30:00Z',
+    }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('a[href="/minha-conta/meus-pedidos-' + id + '"]')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).not.toContain('Nenhum pedido registrado');
+  });
+
+  it('links firearm orders to payment and compliance dossier pages', async () => {
+    const usuario = signal({usuarioId: 1, emailVerificado: true, nomeCompleto: 'Pessoa um'});
+    const pedido = {
+      paginaMeusPedidos: vi.fn().mockResolvedValue({
+        content: [{
+          id: 42,
+          codigoPedido: 'PED-2026-100042',
+          criadoEm: '2026-12-09T12:00:00Z',
+          status: { id: 1, nome: 'AGUARDANDO_PAGAMENTO', label: 'Aguardando pagamento' },
+          itens: [{ id: 1, nomeArma: 'Pistola Taurus G3c', quantidade: 1 }],
+        }],
+        page: 0,
+        totalPages: 1,
+        totalElements: 1,
+      }),
+    };
+    await TestBed.configureTestingModule({
+      imports: [MinhaContaPageComponent],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { usuario, isAuthenticated: () => true, trocaSenhaObrigatoria: () => false } },
+        { provide: ClienteApiService, useValue: { listarDesejos: vi.fn().mockResolvedValue([]) } },
+        { provide: PedidoApiService, useValue: pedido },
+        { provide: CatalogoApiService, useValue: {} },
+        { provide: ComprasApiService, useValue: { listar: vi.fn().mockResolvedValue({pedidos: [], total: 0}) } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(MinhaContaPageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('a[href="/pedidos/PED-2026-100042/pagamento"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('a[href="/minha-conta/meus-pedidos-PED-2026-100042"]')).toBeTruthy();
+  });
+
+  it('keeps a saved item on failure and confirms removal once per successful request', async () => {
+    const { cliente, fixture } = await setup([], '/minha-conta/favoritos');
+    const portal = fixture.debugElement.query(By.directive(ContaDoTitularComponent)).componentInstance as ContaDoTitularComponent;
+    cliente.desfavoritar.mockRejectedValueOnce(new Error('Rede indisponível'));
+    await portal.removerFavorito(1);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Item de exemplo');
+    expect(fixture.nativeElement.textContent).toContain('Rede indisponível');
+    let finish!: () => void;
+    cliente.desfavoritar.mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }));
+    const removal = portal.removerFavorito(1);
+    await portal.removerFavorito(1);
+    expect(cliente.desfavoritar).toHaveBeenCalledTimes(2);
+    expect(portal.favoritos()).toHaveLength(1);
+    finish();
+    await removal;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Nenhum modelo salvo.');
+  });
+
+  it('discards late results when the account changes', async () => {
+    const { cliente, fixture, usuario, harness } = await setup();
+    let finish!: (items: unknown[]) => void;
+    cliente.listarDesejos.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    await harness.navigateByUrl('/minha-conta/favoritos');
+    usuario.set({usuarioId: 2, emailVerificado: true, nomeCompleto: 'Pessoa dois'});
+    fixture.detectChanges();
+    finish([{id: 1, nome: 'Registro privado', calibre: {codigoNominal: 'A'}}]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Pessoa dois');
+    expect(fixture.nativeElement.textContent).not.toContain('Registro privado');
+  });
+});

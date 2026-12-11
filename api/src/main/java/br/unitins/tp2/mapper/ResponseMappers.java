@@ -253,7 +253,17 @@ public final class ResponseMappers {
                 p.getEventos().stream().map(ev -> new EventoPedidoResponseDTO(
                         ev.getId(),
                         enumDto(ev.getStatus().getId(), ev.getStatus().name(), ev.getStatus().getLabel()),
-                        ev.getOcorridoEm(), ev.getEtapa(), ev.getDescricao())).toList(),
+                        ev.getOcorridoEm(), ev.getEtapa(), descricaoEvento(ev.getDescricao()))).toList(),
                 p.getVersao());
+    }
+
+    private static String descricaoEvento(String descricao) {
+        if ("Pagamento fictício confirmado pela sandbox Stripe.".equals(descricao)) {
+            return "Pagamento confirmado via Stripe.";
+        }
+        if (descricao != null && descricao.startsWith("Guia acadêmica ")) {
+            return "Guia " + descricao.substring("Guia acadêmica ".length());
+        }
+        return descricao;
     }
 }

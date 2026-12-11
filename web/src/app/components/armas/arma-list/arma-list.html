@@ -1,0 +1,124 @@
+
+    <app-admin-page-header
+      eyebrow="Catálogo Bélico 3NF · Acervo"
+      title="Modelos do acervo"
+      subtitle="Pesquise, ordene, cadastre, edite ou inative modelos do catálogo."
+    >
+      <a routerLink="/admin/armas/novo" class="ed-btn ed-btn-primary ed-btn-sm">+ Novo modelo</a>
+    </app-admin-page-header>
+
+    <section class="ed-card" aria-label="Modelos cadastrados">
+      <form class="filtros" (submit)="$event.preventDefault(); aplicar()">
+        <label class="ed-field busca">
+          Buscar
+          <input
+            id="acervo-busca"
+            class="ed-input"
+            type="search"
+            placeholder="Nome, modelo, marca ou SKU"
+            [value]="busca()"
+            (input)="busca.set($any($event.target).value)"
+          />
+        </label>
+        <label class="ed-field">
+          Situação
+          <select
+            id="acervo-situacao"
+            class="ed-select"
+            [value]="ativoFiltro()"
+            (change)="ativoFiltro.set($any($event.target).value); aplicar()"
+          >
+            <option value="">Todas</option>
+            <option value="true">Ativo</option>
+            <option value="false">Inativo</option>
+          </select>
+        </label>
+        <label class="ed-field">
+          Ordenar
+          <select
+            class="ed-select"
+            [value]="ordenar()"
+            (change)="ordenar.set($any($event.target).value); aplicar()"
+          >
+            <option value="nome">Nome (A–Z)</option>
+            <option value="nome-desc">Nome (Z–A)</option>
+            <option value="menor-preco">Menor preço</option>
+            <option value="maior-preco">Maior preço</option>
+            <option value="recentes">Mais recentes</option>
+          </select>
+        </label>
+        <button type="submit" class="ed-btn ed-btn-outline" [disabled]="carregando()">Buscar</button>
+      </form>
+
+      @if (carregando()) {
+        <p role="status">Carregando modelos…</p>
+      }
+      @if (erro()) {
+        <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+        <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" (click)="carregar()">
+          Recarregar dados atuais
+        </button>
+      }
+      @if (armas().length) {
+        <div class="ed-table-wrap">
+          <table class="ed-table" aria-label="Modelos do acervo">
+            <thead>
+              <tr>
+                <th scope="col">Prévia</th>
+                <th scope="col">Modelo</th>
+                <th scope="col">Marca</th>
+                <th scope="col">Calibre</th>
+                <th scope="col">Preço / Estoque</th>
+                <th scope="col">Ativo?</th>
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (arma of armas(); track arma.id) {
+                <tr>
+                  <td>
+                    @if (capa(arma); as img) {
+                      <div class="thumb-cell">
+                        <img [src]="img.url" [alt]="img.textoAlternativo || arma.nome" class="thumb" width="56" height="42" loading="lazy" />
+                      </div>
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </td>
+                  <th scope="row">
+                    {{ arma.nome }}
+                    <small class="ed-mono">{{ arma.sku }}</small>
+                  </th>
+                  <td>{{ arma.marca.nome }}</td>
+                  <td>{{ arma.calibre.codigoNominal }}</td>
+                  <td>{{ formatarBrl(arma.preco) }} · {{ arma.quantidadeEstoque }} un.</td>
+                  <td>
+                    <app-admin-active-toggle colecao="armas" [id]="arma.id" [nome]="arma.nome"
+                      [ativo]="arma.ativo" [versao]="arma.versao" [desabilitado]="carregando()"
+                      (atualizado)="carregar()" />
+                  </td>
+                  <td>
+                    <app-admin-edit-link [rota]="['/admin/armas', slugAdmin(arma.nome, arma.id)]"
+                      [rotulo]="'Editar ' + arma.nome" />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (!carregando() && !erro()) {
+        <p>Nenhum modelo encontrado.</p>
+      }
+      @if (!carregando()) {
+        <app-admin-pagination
+          label="Páginas de modelos"
+          [page]="pagina()"
+          [size]="tamanhoPagina()"
+          [totalPages]="totalPaginas()"
+          [totalElements]="totalElementos()"
+          [disabled]="carregando()"
+          (pageChange)="urlLista.paginar($event)"
+          (sizeChange)="urlLista.limitar($event)"
+        />
+      }
+    </section>

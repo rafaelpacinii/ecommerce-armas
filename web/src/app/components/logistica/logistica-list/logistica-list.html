@@ -1,0 +1,142 @@
+
+    <app-admin-page-header
+      eyebrow="Logística PCE · Homologação"
+      title="Registros de logística"
+      subtitle="Gerencie transportadoras PCE homologadas e unidades de retirada (lojas, clubes e TECA)."
+    >
+      <a routerLink="/admin/logistica/transportadoras/novo" class="ed-btn ed-btn-primary ed-btn-sm">+ Nova transportadora</a>
+      <a routerLink="/admin/logistica/unidades/novo" [queryParams]="{ aba: 'unidades' }" class="ed-btn ed-btn-outline ed-btn-sm">+ Nova unidade</a>
+    </app-admin-page-header>
+
+    <nav class="abas" aria-label="Registros de logística">
+      <button type="button" class="ed-btn ed-btn-outline" [attr.aria-current]="aba() === 'transportadoras' ? 'true' : null" (click)="abrir('transportadoras')">
+        Transportadoras PCE
+      </button>
+      <button type="button" class="ed-btn ed-btn-outline" [attr.aria-current]="aba() === 'unidades' ? 'true' : null" (click)="abrir('unidades')">
+        Unidades, clubes e TECA
+      </button>
+    </nav>
+
+    <section class="ed-card" [attr.aria-label]="aba() === 'transportadoras' ? 'Transportadoras PCE' : 'Unidades de retirada'">
+      <form class="filtros" (submit)="$event.preventDefault(); aplicar()">
+        <label class="ed-field busca">
+          Buscar
+          <input class="ed-input" type="search" placeholder="Nome, código, CR ou município" [value]="busca()" (input)="busca.set($any($event.target).value)" />
+        </label>
+        <label class="ed-field">
+          Situação
+          <select class="ed-select" [value]="ativoFiltro()" (change)="ativoFiltro.set($any($event.target).value); aplicar()">
+            <option value="">Todas</option>
+            <option value="true">Ativos</option>
+            <option value="false">Inativos</option>
+          </select>
+        </label>
+        <label class="ed-field">
+          Ordenar
+          <select class="ed-select" [value]="ordenar()" (change)="ordenar.set($any($event.target).value); aplicar()">
+            <option value="nome">Nome (A–Z)</option>
+            <option value="recentes">Mais recentes</option>
+          </select>
+        </label>
+        <button type="submit" class="ed-btn ed-btn-outline" [disabled]="carregando()">Buscar</button>
+      </form>
+
+      @if (carregando()) {
+        <p role="status">Carregando registros…</p>
+      }
+      @if (erro()) {
+        <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+        <button type="button" class="ed-btn ed-btn-sm ed-btn-outline" (click)="carregar()">Recarregar dados atuais</button>
+      }
+
+      @if (aba() === 'transportadoras') {
+        @if (transportadoras().length) {
+          <div class="ed-table-wrap">
+            <table class="ed-table" aria-label="Transportadoras cadastradas">
+              <thead>
+                <tr>
+                  <th scope="col">Nome</th>
+                  <th scope="col">Modal e UFs</th>
+                  <th scope="col">CR / Validade</th>
+                  <th scope="col">Frete base</th>
+                  <th scope="col">Ativo?</th>
+                  <th scope="col">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of transportadoras(); track t.id) {
+                  <tr>
+                    <th scope="row">{{ t.nomeFantasia }}<small>{{ t.razaoSocial }}</small></th>
+                    <td>{{ t.modalTransporte.label }} · {{ t.ufsAtendidas.join(', ') }}</td>
+                    <td>{{ t.numeroCrExercito }} <small>até {{ formatarDataBr(t.validadeCrExercito) }}</small></td>
+                    <td>{{ formatarBrl(t.valorBaseFrete) }}</td>
+                    <td>
+                      <app-admin-active-toggle colecao="transportadoras-pce" [id]="t.id" [nome]="t.nomeFantasia"
+                        [ativo]="t.ativo" [versao]="t.versao" [desabilitado]="carregando()"
+                        (atualizado)="carregar()" />
+                    </td>
+                    <td>
+                      <app-admin-edit-link [rota]="['/admin/logistica/transportadoras', slugAdmin(t.nomeFantasia, t.id)]"
+                        [rotulo]="'Editar ' + t.nomeFantasia" />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else if (!carregando()) {
+          <p>Nenhuma transportadora encontrada.</p>
+        }
+      } @else {
+        @if (unidades().length) {
+          <div class="ed-table-wrap">
+            <table class="ed-table" aria-label="Unidades cadastradas">
+              <thead>
+                <tr>
+                  <th scope="col">Nome</th>
+                  <th scope="col">Tipo e município</th>
+                  <th scope="col">CR / Código</th>
+                  <th scope="col">Taxa</th>
+                  <th scope="col">Ativo?</th>
+                  <th scope="col">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (u of unidades(); track u.id) {
+                  <tr>
+                    <th scope="row">{{ u.nome }}<small>{{ u.codigoUnidade }}</small></th>
+                    <td>{{ u.tipoUnidade.label }} · {{ u.municipio.nome }}/{{ u.municipio.uf }}</td>
+                    <td>{{ u.numeroCrExercito }}</td>
+                    <td>{{ formatarBrl(u.taxaOperacionalRetirada) }}</td>
+                    <td>
+                      <app-admin-active-toggle colecao="unidades-retirada" [id]="u.id" [nome]="u.nome"
+                        [ativo]="u.ativo" [versao]="u.versao" [desabilitado]="carregando()"
+                        (atualizado)="carregar()" />
+                    </td>
+                    <td>
+                      <app-admin-edit-link [rota]="['/admin/logistica/unidades', slugAdmin(u.nome, u.id)]"
+                        [rotulo]="'Editar ' + u.nome" />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else if (!carregando()) {
+          <p>Nenhuma unidade encontrada.</p>
+        }
+      }
+
+      @if (!carregando()) {
+        <app-admin-pagination
+          label="Páginas de logística"
+          [page]="pagina()"
+          [size]="tamanhoPagina()"
+          [totalPages]="totalPaginas()"
+          [totalElements]="totalElementos()"
+          [disabled]="carregando()"
+          (pageChange)="urlLista.paginar($event)"
+          (sizeChange)="urlLista.limitar($event)"
+        />
+      }
+    </section>

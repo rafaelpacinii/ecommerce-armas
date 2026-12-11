@@ -1,0 +1,119 @@
+
+    .pagina {
+      padding-block: 2.5rem 5rem;
+    }
+    h1 {
+      font-size: clamp(2.2rem, 5vw, 4rem);
+      margin-bottom: 0.25em;
+    }
+    .catalogo {
+      display: grid;
+      grid-template-columns: minmax(180px, 235px) minmax(0, 1fr);
+      gap: 2rem;
+      margin-top: 2rem;
+    }
+    aside {
+      align-self: start;
+    }
+    aside h2 {
+      margin-top: 0;
+    }
+    form,
+    .produtos {
+      display: grid;
+      gap: 1rem;
+    }
+    .produtos {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2rem 1.2rem;
+      margin-top: 1rem;
+    }
+    .foto {
+      display: block;
+      aspect-ratio: 4/3;
+      background: var(--bg-stone);
+      overflow: hidden;
+    }
+    .foto img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    article h2 {
+      font-size: 1.25rem;
+      margin: 0.3rem 0 0.6rem;
+    }
+    .meta {
+      color: var(--ink-secondary);
+      margin: 0.65rem 0 0;
+      font-size: 0.82rem;
+    }
+    .catalogo-topo {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+    }
+    .catalogo-subtitulo {
+      color: var(--ink-secondary);
+      margin: 0.25rem 0 0;
+    }
+    .catalogo-atalhos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .preco-card {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin: 0.6rem 0 0.15rem;
+    }
+    .estoque-card {
+      font-size: 0.82rem;
+      color: var(--brand-forest);
+      margin: 0;
+    }
+    .estoque-card.sem-estoque {
+      color: var(--ink-muted);
+    }
+    .adicionado-msg {
+      margin: 0.5rem 0 0;
+      font-size: 0.85rem;
+      color: var(--status-success);
+    }
+    .adicionado-msg a {
+      text-decoration: underline;
+      font-weight: 600;
+    }
+    .resultados,
+    .acoes,
+    .paginacao {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .resultados {
+      justify-content: space-between;
+    }
+    .acoes,
+    .paginacao {
+      margin-top: 1rem;
+    }
+    @media (max-width: 1024px) {
+      .produtos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 680px) {
+      .catalogo {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 430px) {
+      .produtos {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }

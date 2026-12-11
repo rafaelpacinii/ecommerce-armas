@@ -1,0 +1,68 @@
+
+    <section class="ed-card" [class.senha-admin]="auth.isAdmin()" aria-label="Alterar senha">
+      @if (auth.isAdmin()) { <h2>Alterar senha</h2> }
+      @else { <h3>Alterar senha</h3> }
+      @if (auth.trocaSenhaObrigatoria()) {
+        <p class="ed-alert ed-alert-info">
+          Substitua sua senha provisória antes de continuar.
+        </p>
+      }
+      @if (auth.isAuthenticated()) {
+        <form [formGroup]="form" (ngSubmit)="salvar()">
+          <app-campo-senha rotulo="Senha atual" class="primeira-coluna">
+            <input
+              #senha
+              id="alterar-senha-atual"
+              class="ed-input"
+              type="password"
+              formControlName="senhaAtual"
+              autocomplete="current-password"
+              maxlength="128"
+              required
+            />
+          </app-campo-senha>
+          <app-campo-senha rotulo="Nova senha" class="primeira-coluna">
+            <input
+              #senha
+              id="alterar-senha-nova"
+              class="ed-input"
+              type="password"
+              formControlName="novaSenha"
+              autocomplete="new-password"
+              minlength="8"
+              maxlength="128"
+              aria-describedby="senha-regra"
+              required
+            />
+          </app-campo-senha>
+          <app-campo-senha rotulo="Confirmar nova senha">
+            <input
+              #senha
+              id="alterar-senha-confirmar"
+              class="ed-input"
+              type="password"
+              formControlName="confirmacao"
+              autocomplete="new-password"
+              required
+            />
+          </app-campo-senha>
+          <small id="senha-regra">Use pelo menos oito caracteres.</small>
+          @if (sucesso()) {
+            <p class="ed-alert ed-alert-success" role="status">Senha atualizada.</p>
+          }
+          @if (erro()) {
+            <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+          }
+          <button
+            class="ed-btn ed-btn-primary"
+            type="submit"
+            [disabled]="enviando()"
+          >
+            {{ enviando() ? "Salvando…" : "Salvar nova senha" }}
+          </button>
+        </form>
+      } @else {
+        <p>Entre na sua conta para alterar a senha.</p>
+        <a routerLink="/login" class="ed-btn ed-btn-primary">Entrar</a>
+      }
+    </section>

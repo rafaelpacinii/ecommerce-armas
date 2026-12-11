@@ -1,0 +1,633 @@
+<div class="pagina">
+  <div class="store-container">
+    <h1>Minha <em>conta</em></h1>
+    @if (auth.usuario(); as usuario) {
+      <div class="conta">
+        <aside class="menu-conta">
+          <div class="identidade">
+            <span class="avatar" aria-hidden="true">{{
+              iniciais(usuario.nomeCompleto)
+            }}</span>
+            <div>
+              <strong>{{ usuario.nomeCompleto }}</strong>
+              <small>Área do cliente</small>
+            </div>
+          </div>
+          @if (!auth.trocaSenhaObrigatoria()) {
+            <nav aria-label="Seções da conta">
+              @for (item of secoes; track item.id) {
+                <a
+                  [routerLink]="['/minha-conta', item.caminho]"
+                  [attr.aria-current]="secao() === item.id ? 'page' : null"
+                >
+                  <span class="material-icons" aria-hidden="true">{{
+                    item.icone
+                  }}</span>
+                  <span>{{ item.nome }}</span>
+                  <span class="material-icons seta" aria-hidden="true"
+                    >chevron_right</span
+                  >
+                </a>
+              }
+            </nav>
+          }
+        </aside>
+        <section class="conteudo" aria-labelledby="conta-titulo">
+          @if (paginaEndereco()) {
+            <app-breadcrumbs [items]="[
+              { label: 'Endereços', link: '/minha-conta/enderecos' },
+              { label: tituloSecao() }
+            ]" />
+          }
+          <header class="cabecalho-secao">
+            <div>
+              <h2 id="conta-titulo">{{ tituloSecao() }}</h2>
+              @if (!paginaEndereco() && !auth.trocaSenhaObrigatoria()) {
+                <p>{{ descricaoSecao }}</p>
+              }
+            </div>
+            @if (secao() === "credenciais") {
+              <a
+                routerLink="/minha-conta/credenciais/novo"
+                class="ed-btn ed-btn-primary"
+                >Nova credencial</a
+              >
+            } @else if (secao() === "enderecos" && !paginaEndereco()) {
+              <a
+                routerLink="/minha-conta/enderecos/novo"
+                class="ed-btn ed-btn-primary"
+                >Novo endereço</a
+              >
+            }
+          </header>
+          @if (carregando().has(secao())) {
+            <p role="status">Carregando…</p>
+          }
+          @if (erros()[secao()]; as mensagem) {
+            <p class="ed-alert ed-alert-danger" role="alert">{{ mensagem }}</p>
+            @if (!salvando()) {
+              <button
+                type="button"
+                class="ed-btn ed-btn-outline ed-btn-sm"
+                (click)="carregar(secao())"
+              >
+                Recarregar seção
+              </button>
+            }
+          }
+          @if (sucesso()?.secao === secao()) {
+            <p class="ed-alert ed-alert-success" role="status">
+              {{ sucesso()?.mensagem }}
+            </p>
+          }
+          @switch (secao()) {
+            @case ("pedidos") {
+              <app-lista-pedidos #pedidosCatalogo />
+              @if (totalElementosPedidos() > 0) {
+                <section class="ed-card" aria-labelledby="dossies-titulo">
+                  <div class="cabecalho-painel">
+                    <h3 id="dossies-titulo">Dossiês</h3>
+                    <label class="ed-field"
+                      >Ordenar histórico
+                      <select
+                        #ordem
+                        class="ed-input"
+                        [value]="ordemPedidos()"
+                        [disabled]="carregando().has('pedidos')"
+                        (change)="
+                          ordemPedidos.set(ordem.value); mudarPaginaPedidos(0)
+                        "
+                      >
+                        <option value="recentes">Mais recentes</option>
+                        <option value="antigos">Mais antigos</option>
+                      </select>
+                    </label>
+                  </div>
+                  @for (pedido of pedidos(); track pedido.id) {
+                    <details class="registro">
+                      <summary class="linha-pedido">
+                        <span class="data-pedido ed-mono">{{
+                          formatarDataBr(pedido.criadoEm)
+                        }}</span>
+                        <strong class="ed-mono">{{
+                          pedido.codigoPedido
+                        }}</strong>
+                        <span
+                          [class]="badgeClasseStatusPedido(pedido.status.id)"
+                          >{{ pedido.status.label }}</span
+                        >
+                        <span class="material-icons seta" aria-hidden="true"
+                          >expand_more</span
+                        >
+                      </summary>
+                      <div class="detalhes-pedido">
+                        <ul>
+                          @for (item of pedido.itens; track item.id) {
+                            <li>
+                              {{ item.nomeArma }} · {{ item.quantidade }} un.
+                            </li>
+                          }
+                        </ul>
+                        <div class="acoes">
+                          @if (pedido.status.id === 1) {
+                            <a
+                              [routerLink]="rotaPagamento(pedido.codigoPedido)"
+                              class="ed-btn ed-btn-primary ed-btn-sm"
+                            >
+                              Finalizar pagamento
+                            </a>
+                          }
+                          <a
+                            [routerLink]="urlPedidoCliente(pedido.codigoPedido)"
+                            class="ed-btn ed-btn-outline ed-btn-sm"
+                          >
+                            {{
+                              pedido.status.id === 1
+                                ? "Ver dossiê"
+                                : "Abrir dossiê e documentos"
+                            }}
+                          </a>
+                        </div>
+                      </div>
+                    </details>
+                  }
+                  @if (!carregando().has("pedidos")) {
+                    <app-admin-pagination
+                      label="Páginas do histórico"
+                      [opcoes]="[5, 10, 20, 50]"
+                      [page]="paginaPedidos()"
+                      [size]="tamanhoPedidos()"
+                      [totalPages]="totalPaginasPedidos()"
+                      [totalElements]="totalElementosPedidos()"
+                      [disabled]="carregando().has('pedidos')"
+                      (pageChange)="mudarPaginaPedidos($event)"
+                      (sizeChange)="
+                        tamanhoPedidos.set($event); mudarPaginaPedidos(0)
+                      "
+                    />
+                  }
+                </section>
+              } @else if (
+                semResultado("pedidos") &&
+                !pedidosCatalogo.carregando() &&
+                !pedidosCatalogo.erro() &&
+                pedidosCatalogo.total() === 0
+              ) {
+                <p class="vazio">Nenhum pedido registrado.</p>
+              }
+            }
+            @case ("perfil") {
+              @if (!auth.trocaSenhaObrigatoria()) {
+                @if (!usuario.emailVerificado) {
+                  <app-confirmar-endereco [endereco]="usuario.email" />
+                }
+                @if (perfil(); as dados) {
+                  <section
+                    class="ed-card"
+                    aria-labelledby="identificacao-titulo"
+                  >
+                    <h3 id="identificacao-titulo">Identificação</h3>
+                    <dl class="ficha grade">
+                      <div>
+                        <dt>Nome completo</dt>
+                        <dd>{{ dados.nomeCompleto }}</dd>
+                      </div>
+                      <div>
+                        <dt>E-mail</dt>
+                        <dd>{{ dados.email }}</dd>
+                      </div>
+                      <div>
+                        <dt>CPF</dt>
+                        <dd class="ed-mono">{{ formatarCpf(dados.cpf) }}</dd>
+                      </div>
+                      <div>
+                        <dt>Data de nascimento</dt>
+                        <dd>
+                          {{
+                            formatarDataBr(
+                              dados.dataNascimento
+                                ? dados.dataNascimento + "T00:00:00"
+                                : null
+                            )
+                          }}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Categoria</dt>
+                        <dd>{{ dados.categoriaAdquirente.label }}</dd>
+                      </div>
+                      @if (dados.rgNumero) {
+                        <div>
+                          <dt>RG</dt>
+                          <dd>
+                            {{ dados.rgNumero }} {{ dados.rgOrgaoExpedidor }}
+                            {{ dados.rgUfSigla }}
+                          </dd>
+                        </div>
+                      }
+                      @if (dados.nomeMae) {
+                        <div>
+                          <dt>Nome da mãe</dt>
+                          <dd>{{ dados.nomeMae }}</dd>
+                        </div>
+                      }
+                    </dl>
+                  </section>
+                  <app-contatos
+                    [perfil]="dados"
+                    [ocupado]="salvando() || carregando().has('perfil')"
+                    (salvar)="salvarPerfil($event)"
+                  />
+                }
+              }
+              <app-alterar-senha-page
+                (trocaObrigatoriaConcluida)="carregar('perfil')"
+              />
+              @if (!auth.trocaSenhaObrigatoria()) {
+                <a class="link-conta" routerLink="/como-funciona"
+                  >Acompanhar cadastro</a
+                >
+              }
+            }
+            @case ("credenciais") {
+              @for (
+                credencial of paginasCredenciais.itens();
+                track credencial.id
+              ) {
+                <article class="ed-card">
+                  <header class="cabecalho-painel">
+                    <h3>{{ credencial.tipoCredencial.label }}</h3>
+                    <span class="ed-badge ed-badge-info">{{
+                      credencial.statusValidacao.label
+                    }}</span>
+                  </header>
+                  <p class="ed-mono">{{ credencial.numeroCredencial }}</p>
+                  <p>
+                    {{ credencial.orgaoEmissor.label }} ·
+                    {{ credencial.ufOuRegiaoMilitar }}
+                  </p>
+                  <p>Validade {{ formatarDataBr(credencial.dataValidade) }}</p>
+                  @if (credencial.statusValidacao.id === 1) {
+                    <div class="acoes">
+                      @if (remocao() === credencial.id) {
+                        <button
+                          type="button"
+                          class="ed-btn ed-btn-danger ed-btn-sm"
+                          [disabled]="salvando()"
+                          (click)="removerCredencial(credencial.id)"
+                        >
+                          Confirmar remoção
+                        </button>
+                        <button
+                          type="button"
+                          class="ed-btn ed-btn-outline ed-btn-sm"
+                          (click)="remocao.set(null)"
+                        >
+                          Cancelar
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="ed-btn ed-btn-outline ed-btn-sm"
+                          (click)="remocao.set(credencial.id)"
+                        >
+                          Remover registro
+                        </button>
+                      }
+                    </div>
+                  }
+                </article>
+              } @empty {
+                @if (semResultado("credenciais")) {
+                  <p class="vazio">Nenhuma credencial cadastrada.</p>
+                }
+              }
+              @if (!carregando().has("credenciais")) {
+                <app-admin-pagination
+                  label="Páginas de credenciais"
+                  [page]="paginasCredenciais.pagina()"
+                  [size]="paginasCredenciais.tamanho()"
+                  [totalPages]="paginasCredenciais.total()"
+                  [totalElements]="credenciais().length"
+                  [disabled]="salvando()"
+                  (pageChange)="paginasCredenciais.mudarPagina($event)"
+                  (sizeChange)="paginasCredenciais.mudarTamanho($event)"
+                />
+              }
+            }
+            @case ("enderecos") {
+              @if (!paginaEndereco()) {
+                @for (endereco of paginasEnderecos.itens(); track endereco.id) {
+                  <article class="ed-card">
+                    <h3>
+                      {{ endereco.apelido }} · {{ endereco.municipio.nome }} /
+                      {{ endereco.municipio.uf }}
+                    </h3>
+                    <p>
+                      {{ endereco.logradouro }}, {{ endereco.numero }} ·
+                      {{ endereco.bairro }} · {{ formatarCep(endereco.cep) }}
+                    </p>
+                    @if (endereco.principal) {
+                      <span class="ed-badge">Principal</span>
+                    }
+                    @if (endereco.possuiCofreHomologado) {
+                      <span class="ed-badge ed-badge-forest"
+                        >Cofre declarado</span
+                      >
+                    }
+                    <div class="acoes">
+                      <a
+                        [routerLink]="['/minha-conta/enderecos', referenciaRota('endereco', endereco.id)]"
+                        class="ed-btn ed-btn-outline ed-btn-sm"
+                        >Editar</a
+                      >
+                      @if (!endereco.principal) {
+                        <button
+                          type="button"
+                          class="ed-btn ed-btn-outline ed-btn-sm"
+                          [disabled]="salvando()"
+                          (click)="tornarEnderecoPrincipal(endereco)"
+                        >
+                          Tornar principal
+                        </button>
+                      }
+                      @if (enderecos().length > 1) {
+                        @if (excluirEnderecoId() === endereco.id) {
+                          <button
+                            type="button"
+                            class="ed-btn ed-btn-danger ed-btn-sm"
+                            [disabled]="salvando()"
+                            (click)="excluirEndereco(endereco.id)"
+                          >
+                            Confirmar remoção
+                          </button>
+                          <button
+                            type="button"
+                            class="ed-btn ed-btn-outline ed-btn-sm"
+                            [disabled]="salvando()"
+                            (click)="excluirEnderecoId.set(null)"
+                          >
+                            Cancelar
+                          </button>
+                        } @else {
+                          <button
+                            type="button"
+                            class="ed-btn ed-btn-outline ed-btn-sm"
+                            [disabled]="salvando()"
+                            (click)="excluirEnderecoId.set(endereco.id)"
+                          >
+                            Remover endereço
+                          </button>
+                        }
+                      }
+                    </div>
+                  </article>
+                } @empty {
+                  @if (semResultado("enderecos")) {
+                    <p class="vazio">Nenhum endereço de guarda registrado.</p>
+                  }
+                }
+                @if (!carregando().has("enderecos")) {
+                  <app-admin-pagination
+                    label="Páginas de endereços"
+                    [page]="paginasEnderecos.pagina()"
+                    [size]="paginasEnderecos.tamanho()"
+                    [totalPages]="paginasEnderecos.total()"
+                    [totalElements]="enderecos().length"
+                    [disabled]="salvando()"
+                    (pageChange)="paginasEnderecos.mudarPagina($event)"
+                    (sizeChange)="paginasEnderecos.mudarTamanho($event)"
+                  />
+                }
+              } @else {
+                <div class="acoes">
+                  <a [routerLink]="listaEnderecos" class="ed-btn ed-btn-outline"
+                    >Voltar</a
+                  >
+                </div>
+                @if (codigoEndereco() === "novo" || editandoEnderecoId()) {
+                  <form
+                    class="ed-card-stone grade"
+                    [formGroup]="formEndereco"
+                    (ngSubmit)="salvarEndereco()"
+                  >
+                    <label class="ed-field"
+                      >Identificação
+                      <input
+                        class="ed-input"
+                        formControlName="apelido"
+                        placeholder="Ex.: residência principal"
+                        required
+                      />
+                    </label>
+                    <label class="ed-field"
+                      >Destinatário
+                      <input
+                        class="ed-input"
+                        formControlName="destinatario"
+                        autocomplete="section-guarda name"
+                        required
+                      />
+                    </label>
+                    <label class="ed-field"
+                      >CEP
+                      <input
+                        class="ed-input"
+                        formControlName="cep"
+                        inputmode="numeric"
+                        autocomplete="section-guarda postal-code"
+                        maxlength="9"
+                        appMask="cep"
+                        aria-describedby="cep-retorno"
+                        required
+                      />
+                    </label>
+                    <label class="ed-field"
+                      >Tipo de endereço
+                      <select
+                        class="ed-select"
+                        formControlName="tipoEnderecoId"
+                        required
+                      >
+                        <option [ngValue]="0">Selecione</option>
+                        @for (tipo of tiposEndereco(); track tipo.id) {
+                          <option [ngValue]="tipo.id">{{ tipo.label }}</option>
+                        }
+                      </select>
+                    </label>
+                    <p id="cep-retorno" class="wide cep-retorno" role="status">
+                      {{ mensagemCep() }}
+                    </p>
+                    <label class="ed-field"
+                      >UF
+                      <select
+                        class="ed-select"
+                        formControlName="uf"
+                        autocomplete="section-guarda address-level1"
+                        (change)="limparIbge()"
+                        required
+                      >
+                        <option value="">Selecione</option>
+                        @for (estado of estados(); track estado.sigla) {
+                          <option [value]="estado.sigla">
+                            {{ estado.nome }}
+                          </option>
+                        }
+                      </select>
+                    </label>
+                    <label class="ed-field"
+                      >Município
+                      <input
+                        class="ed-input"
+                        formControlName="municipioNome"
+                        (input)="limparIbge()"
+                        autocomplete="section-guarda address-level2"
+                        required
+                      />
+                    </label>
+                    <label class="ed-field wide"
+                      >Logradouro
+                      <input
+                        class="ed-input"
+                        formControlName="logradouro"
+                        autocomplete="section-guarda address-line1"
+                        required
+                      />
+                    </label>
+                    <label class="ed-field"
+                      >Número
+                      <input
+                        class="ed-input"
+                        formControlName="numero"
+                        required
+                      />
+                    </label>
+                    <label class="ed-field"
+                      >Complemento (opcional)
+                      <input
+                        class="ed-input"
+                        formControlName="complemento"
+                        autocomplete="section-guarda address-line2"
+                      />
+                    </label>
+                    <label class="ed-field"
+                      >Bairro
+                      <input
+                        class="ed-input"
+                        formControlName="bairro"
+                        autocomplete="section-guarda address-level3"
+                        required
+                      />
+                    </label>
+                    <label class="ed-field"
+                      >Código IBGE (opcional)
+                      <input
+                        class="ed-input"
+                        formControlName="codigoIbge"
+                        appMask="ibge"
+                        inputmode="numeric"
+                        maxlength="7"
+                      />
+                    </label>
+                    <label class="wide"
+                      ><input
+                        type="checkbox"
+                        formControlName="possuiCofreHomologado"
+                      />
+                      Declaro que o endereço possui cofre homologado</label
+                    >
+                    <label class="wide"
+                      ><input type="checkbox" formControlName="principal" />
+                      Definir como endereço principal</label
+                    >
+                    <div class="acoes wide">
+                      <button
+                        type="submit"
+                        class="ed-btn ed-btn-primary"
+                        [disabled]="
+                          salvando() ||
+                          consultandoCep() ||
+                          !estados().length ||
+                          !tiposEndereco().length
+                        "
+                      >
+                        {{
+                          editandoEnderecoId()
+                            ? "Salvar alterações"
+                            : "Salvar endereço"
+                        }}
+                      </button>
+                    </div>
+                  </form>
+                }
+              }
+            }
+            @case ("favoritos") {
+              <label class="ed-field ordenacao"
+                >Ordenar favoritos
+                <select
+                  #ordemFav
+                  class="ed-input"
+                  [value]="ordemFavoritos()"
+                  [disabled]="carregando().has('favoritos')"
+                  (change)="
+                    ordemFavoritos.set(ordemFav.value); mudarPaginaFavoritos(0)
+                  "
+                >
+                  <option value="recentes">Mais recentes</option>
+                  <option value="nome">Nome (A–Z)</option>
+                  <option value="menor-preco">Menor preço</option>
+                  <option value="maior-preco">Maior preço</option>
+                </select>
+              </label>
+              <ul class="favoritos">
+                @for (arma of favoritos(); track arma.id) {
+                  <li class="ed-card">
+                    <div>
+                      <h3>
+                        <a [routerLink]="['/armas', referenciaRota(arma.nome, arma.id)]">{{
+                          arma.nome
+                        }}</a>
+                      </h3>
+                      <p>{{ arma.calibre.codigoNominal }}</p>
+                    </div>
+                    <button
+                      class="ed-btn ed-btn-outline ed-btn-sm"
+                      type="button"
+                      [disabled]="salvando() || carregando().has('favoritos')"
+                      [attr.aria-label]="'Remover dos favoritos: ' + arma.nome"
+                      (click)="removerFavorito(arma.id)"
+                    >
+                      Remover dos favoritos
+                    </button>
+                  </li>
+                }
+              </ul>
+              @if (!favoritos().length && semResultado("favoritos")) {
+                <p class="vazio">Nenhum modelo salvo.</p>
+              }
+              @if (!carregando().has("favoritos")) {
+                <app-admin-pagination
+                  label="Páginas dos favoritos"
+                  [opcoes]="[6, 12, 24, 48]"
+                  [page]="paginaFavoritos()"
+                  [size]="tamanhoFavoritos()"
+                  [totalPages]="totalPaginasFavoritos()"
+                  [totalElements]="totalElementosFavoritos()"
+                  [disabled]="carregando().has('favoritos')"
+                  (pageChange)="mudarPaginaFavoritos($event)"
+                  (sizeChange)="
+                    tamanhoFavoritos.set($event); mudarPaginaFavoritos(0)
+                  "
+                />
+              }
+            }
+          }
+        </section>
+      </div>
+    } @else {
+      <p>Entre na sua conta para consultar seus dados.</p>
+      <a routerLink="/login" class="ed-btn ed-btn-primary">Entrar</a>
+    }
+  </div>
+</div>

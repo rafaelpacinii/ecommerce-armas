@@ -1,0 +1,119 @@
+<header class="site-header">
+  <div class="store-container header-main">
+    <a routerLink="/" class="brand-link" aria-label="Arsenal Legal — Página inicial">
+      <img src="/images/brand/logo-primary.svg" alt="" width="170" height="34" />
+    </a>
+
+    <form class="header-search" role="search" (ngSubmit)="pesquisar()">
+      <input
+        type="search"
+        name="busca"
+        [(ngModel)]="termoBusca"
+        maxlength="120"
+        placeholder="Buscar no catálogo"
+        aria-label="Buscar no catálogo"
+      />
+      <button type="submit" aria-label="Buscar">
+        <span class="material-icons" aria-hidden="true">search</span>
+      </button>
+    </form>
+
+    <nav class="header-actions" aria-label="Carrinho e conta">
+      @let quantidade = quantidadeCarrinho();
+      <a
+        routerLink="/carrinho"
+        class="header-action cart-link"
+        [attr.aria-label]="quantidade ? 'Carrinho de compras (' + quantidade + ')' : 'Carrinho de compras'"
+      >
+        <span class="material-icons" aria-hidden="true">shopping_bag</span>
+        <span class="cart-label">Carrinho</span>
+        @if (quantidade > 0) {
+          <span class="cart-count" aria-hidden="true">{{ quantidade }}</span>
+        }
+      </a>
+
+      @if (auth.isAuthenticated()) {
+        <button
+          type="button"
+          class="header-action account-trigger"
+          [attr.aria-label]="auth.usuario()?.nomeCompleto"
+          [matMenuTriggerFor]="accountMenu"
+        >
+          <span class="material-icons" aria-hidden="true">person_outline</span>
+          <span class="account-name">{{ nomeConta() }}</span>
+          <span class="material-icons arrow" aria-hidden="true">expand_more</span>
+        </button>
+      } @else {
+        <a routerLink="/login" class="header-action account-trigger">
+          <span class="material-icons" aria-hidden="true">person_outline</span>
+          Entrar
+        </a>
+      }
+    </nav>
+  </div>
+
+  <div class="navigation-band">
+    <nav class="store-container navigation-inner" aria-label="Navegação do catálogo">
+      <button
+        type="button"
+        class="category-trigger"
+        [matMenuTriggerFor]="categoryMenu"
+        (menuOpened)="carregarCategorias()"
+      >
+        <span class="material-icons" aria-hidden="true">menu</span>
+        Todas as categorias
+        <span class="material-icons arrow" aria-hidden="true">expand_more</span>
+      </button>
+
+      <div class="catalog-links">
+        @for (atalho of atalhos; track atalho.slug) {
+          <a
+            routerLink="/catalogo"
+            [queryParams]="{ especie: atalho.slug }"
+            routerLinkActive="is-active"
+            [ariaCurrentWhenActive]="true"
+          >{{ atalho.nome }}</a>
+        }
+      </div>
+
+      <a routerLink="/como-funciona" class="guide-link" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+        <span class="material-icons" aria-hidden="true">help_outline</span>
+        Como funciona
+      </a>
+    </nav>
+  </div>
+</header>
+
+<mat-menu #categoryMenu="matMenu" class="storefront-menu" aria-label="Todas as categorias">
+  <ng-template matMenuContent>
+    <a mat-menu-item routerLink="/catalogo">Ver todo o catálogo</a>
+    @if (categorias(); as lista) {
+      @if (lista === 'carregando') {
+        <button mat-menu-item disabled>Carregando categorias…</button>
+      } @else if (lista === 'erro') {
+        <button mat-menu-item (click)="$event.stopPropagation(); carregarCategorias()">
+          Tentar carregar categorias
+        </button>
+      } @else {
+        @for (categoria of lista; track categoria.id) {
+          <a mat-menu-item routerLink="/catalogo" [queryParams]="{ categoria: categoria.slug }">
+            {{ categoria.nome }}
+          </a>
+        } @empty {
+          <button mat-menu-item disabled>Nenhuma categoria disponível</button>
+        }
+      }
+    }
+  </ng-template>
+</mat-menu>
+
+<mat-menu #accountMenu="matMenu" class="storefront-menu" aria-label="Minha conta">
+  <ng-template matMenuContent>
+    @if (auth.isAdmin()) {
+      <a mat-menu-item routerLink="/admin">Painel administrativo</a>
+    } @else {
+      <a mat-menu-item routerLink="/minha-conta">Minha conta</a>
+    }
+    <button mat-menu-item (click)="sair()">Sair</button>
+  </ng-template>
+</mat-menu>

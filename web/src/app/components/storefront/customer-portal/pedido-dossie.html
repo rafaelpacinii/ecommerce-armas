@@ -1,0 +1,409 @@
+
+    <div class="store-container dossier-page">
+      <app-breadcrumbs [items]="[
+        { label: 'Meus pedidos', link: '/minha-conta/meus-pedidos' },
+        { label: pedido()?.codigoPedido ?? 'Detalhes do pedido' }
+      ]" />
+
+      @if (erro()) {
+        <div class="ed-alert ed-alert-danger mb-16">{{ erro() }}</div>
+      }
+      @if (sucesso()) {
+        <div class="ed-alert ed-alert-success mb-16">{{ sucesso() }}</div>
+      }
+
+      @if (carregando()) {
+        <div class="ed-card">Carregando dossiê regulamentado...</div>
+      } @else if (pedido(); as p) {
+        <div class="ed-card header-card">
+          <div class="header-row">
+            <div>
+              <span class="ed-eyebrow">Dossiê de Aquisição Controlada · Protocolo {{ p.conformidade?.protocoloInterno }}</span>
+              <h1>Pedido {{ p.codigoPedido }}</h1>
+              <p class="muted">
+                Criado em {{ formatarDataHoraBr(p.criadoEm) }} · Modalidade:
+                {{ p.modalidadeEntrega.label }}
+              </p>
+            </div>
+            <div class="header-right">
+              <span [class]="badgeClasseStatusPedido(p.status.id)">{{ p.status.label }}</span>
+              <strong class="total-big">{{ formatarBrl(p.total) }}</strong>
+              @if (p.status.id === 1) {
+                <a [routerLink]="rotaPagamento(p.codigoPedido)" class="ed-btn ed-btn-primary ed-btn-sm">
+                  Pagar Agora
+                </a>
+              }
+            </div>
+          </div>
+
+          <!-- 7-Step Visual Legal Timeline -->
+          <div class="steps-strip">
+            @for (st of etapas; track st.id) {
+              <div
+                class="step-pill"
+                [class.step-done]="p.status.id > st.id && p.status.id <= 7"
+                [class.step-now]="p.status.id === st.id"
+              >
+                <span class="step-idx">{{ st.id }}</span>
+                <span>{{ st.label }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="dossier-grid mt-20">
+          <div class="dossier-main">
+            @if (p.status.id === 5) {
+              <section class="ed-alert ed-alert-success">
+                <strong>Arma pronta para retirada presencial!</strong>
+                <p class="mt-6">
+                  Unidade: <strong>{{ p.unidadeRetirada || 'Unidade credenciada selecionada' }}</strong>.
+                  Apresente documento oficial com foto, CRAF e Guia de Tráfego originais. A retirada é exclusiva ao titular do CPF.
+                </p>
+              </section>
+            } @else if (p.status.id === 6) {
+              <section class="ed-alert ed-alert-info">
+                <strong>Remessa PCE em trânsito!</strong>
+                <p class="mt-6">
+                  Transportadora: <strong>{{ p.transportadora || 'Transportadora PCE habilitada' }}</strong>
+                  @if (p.codigoRastreio) { · Rastreio: <span class="ed-mono">{{ p.codigoRastreio }}</span> }.
+                  A entrega ocorre desmuniciada exclusivamente ao titular do CPF com conferência documental.
+                </p>
+              </section>
+            } @else if (p.status.id === 7) {
+              <section class="ed-alert ed-alert-success">
+                <strong>Aquisição concluída — arma entregue ao titular.</strong>
+                <p class="mt-6">
+                  Recebedor: <strong>{{ p.recebedorNomeTitular || p.clienteNome }}</strong>
+                  @if (p.entregueEm) { · Em {{ formatarDataHoraBr(p.entregueEm) }} }
+                  @if (p.notaFiscal) { · NF-e nº {{ p.notaFiscal.numeroNota }} }.
+                </p>
+              </section>
+            }
+
+            <!-- ETAPA 1: Documentos Pré-NF -->
+            <section class="ed-card">
+              <span class="ed-eyebrow">Etapa 1 · Documentação Pré-Faturamento</span>
+              <h2>Documentos do pedido</h2>
+
+              <div class="checklist-dossie mt-12">
+                <div class="check-item">
+                  <span>Autorização de Aquisição PCE (obrigatória para NF-e e série)</span>
+                  <span [class]="badgeClasseValidacao(statusAutorizacao() ?? 1)">{{ rotuloStatusDocumento(TIPO_DOC.AUTORIZACAO_AQUISICAO_PCE) }}</span>
+                </div>
+                <div class="check-item">
+                  <span>CRAF — Certificado de Registro da Arma (Etapa 2, após NF-e)</span>
+                  <span [class]="badgeClasseValidacao(statusCraf() ?? 1)">{{ rotuloStatusDocumento(TIPO_DOC.CERTIFICADO_REGISTRO_CRAF) }}</span>
+                </div>
+                <div class="check-item">
+                  <span>Guia de Tráfego — GT (Etapa 2, após NF-e)</span>
+                  <span [class]="badgeClasseValidacao(statusGuiaDoc() ?? 1)">{{ rotuloStatusDocumento(TIPO_DOC.GUIA_TRAFEGO_TRANSITO) }}</span>
+                </div>
+              </div>
+
+              @if (p.conformidade?.documentos?.length) {
+                <div class="doc-list mt-12">
+                  @for (doc of p.conformidade!.documentos; track doc.id) {
+                    <div class="doc-item">
+                      <div>
+                        <strong>{{ doc.tipoDocumento.label }}</strong>
+                        <small>
+                          Nº {{ doc.numeroDocumento }} · {{ doc.orgaoEmissor.label }} · Emissão:
+                          {{ formatarDataBr(doc.dataEmissao) }}
+                        </small>
+                        @if (doc.motivoRejeicao) {
+                          <p class="reject-reason">Motivo da rejeição: {{ doc.motivoRejeicao }}</p>
+                        }
+                      </div>
+                      <div class="doc-actions">
+                        <span [class]="badgeClasseValidacao(doc.statusValidacao.id)">
+                          {{ doc.statusValidacao.label }}
+                        </span>
+                        @if (doc.arquivoUrl) {
+                          <button
+                            type="button"
+                            class="ed-btn ed-btn-outline ed-btn-sm"
+                            (click)="abrirDocumento(p.id, doc.id)"
+                          >
+                            Visualizar
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="muted mt-12">Nenhum documento enviado ainda.</p>
+              }
+
+              @if (p.status.id >= 2 && p.status.id <= 4) {
+                <form class="upload-form mt-20" (ngSubmit)="submeterDocumento(p.id)">
+                  <h3>Enviar documento do dossiê</h3>
+                  <p>Anexe a digitalização legível do documento oficial em PDF, PNG ou JPEG (máx. 8 MiB).</p>
+                  <div class="form-grid-2">
+                    <div class="ed-field">
+                      <label>Tipo de Documento</label>
+                      <select class="ed-select" name="tipoDoc" [(ngModel)]="docForm.tipoDocumentoId">
+                        <option [ngValue]="TIPO_DOC.AUTORIZACAO_AQUISICAO_PCE">
+                          Autorização de Aquisição PCE (Etapa 1)
+                        </option>
+                        <option [ngValue]="TIPO_DOC.DOCUMENTO_IDENTIDADE_OFICIAL">
+                          Documento de Identidade Oficial (RG/CNH)
+                        </option>
+                        <option [ngValue]="TIPO_DOC.COMPROVANTE_RESIDENCIA_FIXA">
+                          Comprovante de Residência Fixa
+                        </option>
+                        <option [ngValue]="TIPO_DOC.CREDENCIAL_CR_OU_FUNCIONAL">
+                          Certificado de Registro (CR) / Funcional
+                        </option>
+                        <option [ngValue]="TIPO_DOC.CERTIFICADO_REGISTRO_CRAF">
+                          CRAF — Certificado de Registro de Arma (Etapa 2)
+                        </option>
+                        <option [ngValue]="TIPO_DOC.GUIA_TRAFEGO_TRANSITO">Guia de tráfego (Etapa 2)</option>
+                      </select>
+                    </div>
+                    <div class="ed-field">
+                      <label>Órgão Emissor</label>
+                      <select class="ed-select" name="orgao" [(ngModel)]="docForm.orgaoEmissorId">
+                        <option [ngValue]="ORGAO.SINARM_PF">Polícia Federal — SINARM</option>
+                        <option [ngValue]="ORGAO.SINARM_CAC_PF">Polícia Federal — SINARM-CAC</option>
+                        <option [ngValue]="ORGAO.SIGMA_EXERCITO">Exército Brasileiro — SIGMA</option>
+                        <option [ngValue]="ORGAO.ORGAO_SEGURANCA_PUBLICA">Órgão de Segurança Pública</option>
+                      </select>
+                    </div>
+                    <div class="ed-field">
+                      <label>Número do Documento *</label>
+                      <input
+                        class="ed-input"
+                        name="numDoc"
+                        [(ngModel)]="docForm.numeroDocumento"
+                        [placeholder]="exemploDocumento()" maxlength="60"
+                        required
+                      />
+                    </div>
+                    <div class="ed-field">
+                      <label>Data de Emissão *</label>
+                      <input
+                        type="date"
+                        class="ed-input"
+                        name="dtEmissao"
+                        [(ngModel)]="docForm.dataEmissao"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div class="ed-field mt-12">
+                    <label>Validade <input type="date" class="ed-input" name="validade" [(ngModel)]="docForm.dataValidade" required></label>
+                  </div>
+                  <div class="ed-field mt-12">
+                    <label>Documento digitalizado (PDF, PNG ou JPEG — máx. 8 MiB) *</label>
+                    <input
+                      type="file"
+                      class="ed-input"
+                      accept=".pdf,.png,.jpg,.jpeg"
+                      required (change)="selecionarArquivoDoc($event)"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    class="ed-btn ed-btn-primary ed-btn-sm mt-12"
+                    [disabled]="enviandoDoc() || !arquivoSelecionado"
+                  >
+                    {{ enviandoDoc() ? 'Enviando…' : 'Enviar documento para conferência' }}
+                  </button>
+                </form>
+              }
+            </section>
+
+            <!-- ETAPA 2: NF-e, Número de Série e Guia de Tráfego (GT) -->
+            @if (p.notaFiscal; as nf) {
+              <section class="ed-card">
+                <span class="ed-eyebrow">Etapa 2 · NF-e Emitida &amp; Guia de Tráfego (GT)</span>
+                <h2>Nota Fiscal e Exemplar Alocado</h2>
+                <div class="nf-box">
+                  <div>
+                    <strong>NF-e nº {{ nf.numeroNota }} (Série {{ nf.serieNota }})</strong>
+                    <p class="ed-mono small-key">Chave: {{ nf.chaveAcessoNfe }}</p>
+                    <small>
+                      CFOP: {{ nf.cfop }} · Emitida em {{ formatarDataHoraBr(nf.emitidaEm) }}
+                      @if (p.conformidade?.protocoloVenda48h) {
+                        · Protocolo 48h: {{ p.conformidade?.protocoloVenda48h }}
+                      }
+                    </small>
+                  </div>
+                  <div class="serials-list">
+                    @for (item of p.itens; track item.id) {
+                      @for (sn of item.numerosSerieAlocados; track sn) {
+                        <span class="ed-badge ed-badge-forest ed-mono">Série: {{ sn }}</span>
+                      }
+                    }
+                  </div>
+                </div>
+
+                @if (p.guiasTrafego.length > 0) {
+                  <div class="doc-list mt-16">
+                    @for (gt of p.guiasTrafego; track gt.id) {
+                      <div class="doc-item">
+                        <div>
+                          <strong>Guia de Tráfego nº {{ gt.numeroGuia }}</strong>
+                          <small>
+                            Trajeto: {{ gt.origemTrajeto }} → {{ gt.destinoAcervo }} · Validade:
+                            {{ formatarDataBr(gt.validaDe) }} a {{ formatarDataBr(gt.validaAte) }}
+                          </small>
+                        </div>
+                        <span class="ed-badge ed-badge-success">Registrada</span>
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (p.status.id === 4) {
+                  <form class="upload-form mt-20" (ngSubmit)="enviarGuia(p.id)">
+                    <h3>Registrar Guia de Tráfego (GT)</h3>
+                    <p>Informe os dados da Guia de Tráfego emitida e anexe o arquivo oficial para conferência do Armeiro.</p>
+                    <div class="form-grid-2">
+                      <div class="ed-field">
+                        <label>Número da Guia *</label>
+                        <input
+                          class="ed-input"
+                          name="numGt"
+                          [(ngModel)]="guiaForm.numeroGuia"
+                          placeholder="GT-PF-AAAA-NNNNNN" maxlength="22"
+                          required
+                        />
+                      </div>
+                      <div class="ed-field">
+                        <label>Órgão Emissor *</label>
+                        <select class="ed-select" name="orgaoGt" [(ngModel)]="guiaForm.orgaoEmissorId">
+                          <option [ngValue]="ORGAO.SINARM_PF">Polícia Federal — SINARM</option>
+                          <option [ngValue]="ORGAO.SINARM_CAC_PF">Polícia Federal — SINARM-CAC</option>
+                          <option [ngValue]="ORGAO.SIGMA_EXERCITO">Exército Brasileiro — SIGMA</option>
+                          <option [ngValue]="ORGAO.ORGAO_SEGURANCA_PUBLICA">Órgão de Segurança Pública</option>
+                        </select>
+                      </div>
+                      <div class="ed-field">
+                        <label>Código de Verificação *</label>
+                        <input
+                          class="ed-input"
+                          name="codGt"
+                          [(ngModel)]="guiaForm.codigoVerificacao"
+                          placeholder="HASH-PF-9912"
+                          required
+                        />
+                      </div>
+                      <div class="ed-field">
+                        <label>Origem do Trajeto *</label>
+                        <input
+                          class="ed-input"
+                          name="origGt"
+                          [(ngModel)]="guiaForm.origemTrajeto"
+                          required
+                        />
+                      </div>
+                      <div class="ed-field">
+                        <label>Destino (Acervo) *</label>
+                        <input
+                          class="ed-input"
+                          name="destGt"
+                          [(ngModel)]="guiaForm.destinoAcervo"
+                          required
+                        />
+                      </div>
+                      <div class="ed-field">
+                        <label>Válida de *</label>
+                        <input type="date" class="ed-input" name="deGt" [(ngModel)]="guiaForm.validaDe" required />
+                      </div>
+                      <div class="ed-field">
+                        <label>Válida até *</label>
+                        <input type="date" class="ed-input" name="ateGt" [(ngModel)]="guiaForm.validaAte" required />
+                      </div>
+                    </div>
+                    <div class="ed-field mt-12">
+                      <label>Documento da Guia de Tráfego (PDF, PNG ou JPEG — máx. 8 MiB) *</label>
+                      <input
+                        type="file"
+                        class="ed-input"
+                        accept=".pdf,.png,.jpg,.jpeg"
+                        required
+                        (change)="selecionarArquivoGuia($event)"
+                      />
+                    </div>
+                    <label class="check-row mt-12">
+                      <input
+                        type="checkbox"
+                        name="desmuniciada"
+                        [(ngModel)]="guiaForm.armaDesmuniciadaConfirmada"
+                      />
+                      <span>Confirmo transporte exclusivo com arma desmuniciada e separada de munição.</span>
+                    </label>
+                    <button
+                      type="submit"
+                      class="ed-btn ed-btn-primary ed-btn-sm mt-12"
+                      [disabled]="enviandoGuia() || !arquivoGuiaSelecionado"
+                    >
+                      {{ enviandoGuia() ? 'Registrando GT...' : 'Enviar Guia de Tráfego' }}
+                    </button>
+                  </form>
+                }
+              </section>
+            }
+
+            <!-- Histórico de Auditoria -->
+            <section class="ed-card">
+              <h2>Linha do Tempo de Auditoria</h2>
+              <div class="timeline mt-12">
+                @for (ev of p.eventos; track ev.id) {
+                  <div class="tl-item">
+                    <span class="tl-dot"></span>
+                    <div>
+                      <strong>{{ ev.etapa }}</strong>
+                      <p>{{ ev.descricao }}</p>
+                      <small>{{ formatarDataHoraBr(ev.ocorridoEm) }}</small>
+                    </div>
+                  </div>
+                }
+              </div>
+            </section>
+          </div>
+
+          <aside class="dossier-aside">
+            <div class="ed-card-stone">
+              <h3>Itens do Pedido</h3>
+              @for (item of p.itens; track item.id) {
+                <div class="aside-item">
+                  <strong>{{ item.nomeArma }}</strong>
+                  <small>{{ item.quantidade }}× · {{ item.calibre }} · {{ item.sku }}</small>
+                  <span>{{ formatarBrl(item.subtotal) }}</span>
+                </div>
+              }
+
+              <h3 class="mt-20">Guarda Segura (Titular)</h3>
+              <p class="small-p">
+                {{ p.enderecoGuarda.destinatarioTitular }}<br />
+                {{ p.enderecoGuarda.logradouro }}, {{ p.enderecoGuarda.numero }} —
+                {{ p.enderecoGuarda.bairro }}<br />
+                {{ p.enderecoGuarda.municipio }}/{{ p.enderecoGuarda.uf }} · CEP
+                {{ p.enderecoGuarda.cep }}
+              </p>
+
+              @if (p.codigoRastreio) {
+                <div class="ed-alert ed-alert-info mt-16">
+                  <strong>Código de Rastreio PCE:</strong><br />
+                  <span class="ed-mono">{{ p.codigoRastreio }}</span>
+                </div>
+              }
+
+              @if (p.status.id <= 2) {
+                <button
+                  type="button"
+                  class="ed-btn ed-btn-danger ed-btn-sm full-btn mt-20"
+                  (click)="cancelarPedido(p.id)"
+                >
+                  Cancelar Pedido
+                </button>
+              }
+            </div>
+          </aside>
+        </div>
+      }
+    </div>

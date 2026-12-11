@@ -1,0 +1,30 @@
+
+    .admin-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+      padding-bottom: 0.9rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .admin-head-text {
+      min-width: 0;
+    }
+    .admin-head h1 {
+      margin: 0.25rem 0 0;
+      font-size: clamp(1.5rem, 2.5vw, 2rem);
+      line-height: 1.15;
+    }
+    .admin-subtitle {
+      margin: 0.35rem 0 0;
+      color: var(--ink-secondary);
+      font-size: 0.92rem;
+    }
+    .admin-head-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }

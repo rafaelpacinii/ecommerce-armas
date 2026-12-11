@@ -1,0 +1,10 @@
+
+    .pagina { padding-block: 2rem 4rem; }
+    .formulario {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+      max-width: 46rem;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .formulario > div { grid-column: 1 / -1; }

@@ -1,0 +1,9 @@
+
+    .perfil { display: grid; gap: 1rem; }
+    .ed-card { display: grid; gap: 0.85rem; }
+    h2, p, dl, dd, .ed-field { margin: 0; }
+    h2 { font-size: 1.15rem; }
+    dl, form { display: flex; gap: 0.75rem 1.5rem; flex-wrap: wrap; }
+    dt { font-size: 0.85rem; color: var(--ink-secondary); }
+    form { align-items: flex-end; }
+    .ed-field { flex: 1 1 16rem; }

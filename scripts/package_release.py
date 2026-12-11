@@ -46,6 +46,7 @@ RUNTIME_FILES = {
     'docs/BUSINESS_RULES.md', 'docs/CONVENTIONS.md', 'docs/SYSTEM_STATE.md',
     'docs/ROADMAP.md', 'docs/DEPLOY_VPS_LOCAL.md', 'docs/FRONTEND_HANDOFF.md',
     'docs/ai-governance.md', 'docs/ui-wireframes/README.md',
+    'docs/verification-history.md', 'docs/PROJECT_AUDIT_2026-12-06.md',
     'docs/others/versioning.md', 'docs/others/cloudflare-r2.md',
 }
 RUNTIME_TREES = (
@@ -68,7 +69,7 @@ REQUIRED = RUNTIME_FILES | {
     'api/src/main/resources/db/migration/V4__seed_admin_e_dados_iniciais.sql',
     'web/src/main.ts', 'web/src/index.html', 'web/src/styles.css', 'web/src/material-theme.scss',
     'web/src/assets/fonts/MaterialIcons-Regular.woff2',
-    'web/src/app/models/api.models.ts',
+    'web/src/app/models/api.model.ts',
     'docs/modelagem/README.md',
     'docs/modelagem/diagrama-de-classes.puml',
     'docs/modelagem/banco-de-dados.puml',

@@ -109,3 +109,15 @@ html {
     )
   );
 }
+
+.storefront-menu {
+  @include mat.menu-overrides(
+    (
+      container-color: var(--bg-canvas),
+      item-label-text-color: var(--ink-primary),
+      item-icon-color: var(--brand-forest),
+      item-hover-state-layer-color: var(--brand-forest-soft),
+      item-focus-state-layer-color: var(--brand-forest-soft),
+    )
+  );
+}

@@ -1,0 +1,97 @@
+
+    .back-link {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--brand-forest);
+    }
+    .head-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .head-row h1 {
+      margin: 6px 0 4px;
+      font-size: 26px;
+    }
+    .head-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .total-val {
+      font-family: var(--font-display);
+      font-size: 22px;
+      color: var(--brand-forest);
+    }
+    .desk-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 20px;
+      align-items: start;
+    }
+    .desk-main {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .doc-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .doc-card {
+      padding: 14px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      background: #faf9f6;
+    }
+    .doc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .doc-top strong { display: block; }
+    .doc-top small { color: var(--ink-muted); font-size: 12.5px; }
+    .doc-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .span-2 { grid-column: span 2; }
+    .aside-row {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 13.5px;
+    }
+    .small-p { font-size: 13px; color: var(--ink-secondary); margin: 6px 0 0; }
+    .border-top { border-top: 1px solid var(--border-subtle); }
+    .pt-16 { padding-top: 16px; }
+    .full-btn { width: 100%; }
+    .mt-6 { margin-top: 6px; }
+    .mt-10 { margin-top: 10px; }
+    .mt-12 { margin-top: 12px; }
+    .mt-20 { margin-top: 20px; }
+    .mb-14 { margin-bottom: 14px; }
+    .mb-16 { margin-bottom: 16px; }
+    .mb-20 { margin-bottom: 20px; }
+    .muted { color: var(--ink-muted); }
+    @media (max-width: 960px) {
+      .desk-grid,
+      .form-grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .span-2 { grid-column: auto; }
+    }

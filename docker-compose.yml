@@ -108,6 +108,7 @@ services:
       QUARKUS_DATASOURCE_USERNAME: ${POSTGRES_USER:-armas_app}
       QUARKUS_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Run sh deploy/scripts/setup-vps.sh first}
       CORS_ORIGINS: ${PUBLIC_ORIGIN:-http://localhost}
+      COMPRAS_PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost}
       OIDC_AUTH_SERVER_URL: http://keycloak:8080/realms/${KEYCLOAK_REALM:-ecommerce-armas}
       QUARKUS_OIDC_DISCOVERY_ENABLED: "false"
       QUARKUS_OIDC_JWKS_PATH: /protocol/openid-connect/certs

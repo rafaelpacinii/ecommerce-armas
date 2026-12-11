@@ -1,0 +1,96 @@
+@let passos = etapasVisiveis();
+<section class="orientacao" [class.com-etapas]="passos.length > 0" aria-labelledby="orientacao-conta-titulo">
+  <div class="resumo">
+    <h2 id="orientacao-conta-titulo">Situação do cadastro</h2>
+    @if (!auth.isAuthenticated()) {
+      <p>Entre na sua conta para acompanhar o cadastro.</p>
+      <div class="links">
+        <a routerLink="/login" [queryParams]="{ returnUrl: '/como-funciona' }" class="ed-btn ed-btn-primary">Entrar</a>
+        <a routerLink="/cadastro">Criar conta</a>
+      </div>
+    } @else if (auth.isAdmin()) {
+      <p>Use uma conta de cliente para consultar o cadastro.</p>
+    } @else if (elegibilidade.erro()) {
+      <p role="alert">Não foi possível consultar a situação da sua conta.</p>
+      <button type="button" class="ed-btn ed-btn-outline" (click)="recarregarTudo()">Tentar novamente</button>
+    } @else if (elegibilidade.resultado(); as conta) {
+      @if (tudoPronto()) {
+        <p role="status">Cadastro pronto para aquisição.</p>
+        <p>Sua conta atende aos requisitos iniciais. Escolha o modelo no catálogo para iniciar o pedido e enviar os documentos no dossiê.</p>
+      } @else if (aguardandoAnalise()) {
+        <p role="status">Sua documentação prévia aguarda conferência pela equipe.</p>
+      } @else if (!conta.pendencias.length && !etapaAtual()) {
+        <p role="status">Peça à equipe de atendimento que verifique a situação do cadastro.</p>
+      } @else {
+        <p role="status">Seu cadastro tem pendências para iniciar a compra.</p>
+      }
+      <div class="progresso">
+        <div class="progresso-cabecalho">
+          <span>Etapas obrigatórias concluídas</span>
+          <strong>{{ obrigatoriasConcluidas() }}/{{ etapasObrigatorias().length }}</strong>
+        </div>
+        <div class="progresso-segmentos" aria-hidden="true">
+          @for (etapa of etapasObrigatorias(); track etapa.id) {
+            <span [class.preenchido]="etapa.situacao === 'concluida'"></span>
+          }
+        </div>
+      </div>
+      <div class="links">
+        <button type="button" class="ed-btn ed-btn-outline" (click)="recarregarTudo()">
+          <span class="material-icons" aria-hidden="true">refresh</span>
+          Atualizar situação
+        </button>
+        @if (tudoPronto()) {
+          <a routerLink="/catalogo" class="ed-btn ed-btn-primary">Explorar catálogo</a>
+        } @else {
+          <a routerLink="/catalogo">{{ conta.apto ? 'Ir para o catálogo' : 'Concluir depois' }}</a>
+        }
+      </div>
+    } @else {
+      <p role="status">Verificando a situação da sua conta…</p>
+    }
+  </div>
+  @if (passos.length) {
+    <ol class="etapas" role="list" aria-label="Etapas do cadastro">
+      @for (etapa of passos; track etapa.id) {
+        @let atual = etapaAtual()?.id === etapa.id;
+        <li [attr.aria-current]="atual ? 'step' : null" [class.concluida]="etapa.situacao === 'concluida'">
+          <span class="marcador material-icons" aria-hidden="true">
+            {{ etapa.situacao === 'concluida' ? 'check' : etapa.icone }}
+          </span>
+          <div class="cartao-etapa">
+            <div class="cabecalho-etapa">
+              <h3>{{ etapa.titulo }}</h3>
+              @if (etapa.situacao; as situacao) {
+                <span class="ed-badge" [class.ed-badge-forest]="situacao === 'concluida'">
+                  {{ atual ? 'Etapa atual' : rotulos[situacao] }}
+                </span>
+              }
+            </div>
+            @if (etapa.situacao === 'pendente' || etapa.situacao === 'aguardando') {
+              <p>{{ etapa.orientacao }}</p>
+              @switch (etapa.id) {
+                @case ('SENHA') {
+                  <a routerLink="/minha-conta/dados-pessoais" [queryParams]="{ origem: 'cadastro' }" class="ed-btn ed-btn-outline ed-btn-sm">Alterar senha</a>
+                }
+                @case ('DSA') {
+                  <a routerLink="/minha-conta/enderecos/novo" class="ed-btn ed-btn-outline ed-btn-sm">Cadastrar endereço com cofre</a>
+                }
+                @case ('CREDENCIAL') {
+                  @if (etapa.situacao === 'aguardando') {
+                    <a routerLink="/minha-conta/credenciais" class="ed-btn ed-btn-outline ed-btn-sm">Ver credenciais</a>
+                  } @else {
+                    <a routerLink="/minha-conta/credenciais/novo" class="ed-btn ed-btn-outline ed-btn-sm">Cadastrar credencial</a>
+                  }
+                }
+                @case ('EMAIL') {
+                  <a routerLink="/minha-conta/dados-pessoais" class="ed-btn ed-btn-outline ed-btn-sm">Abrir Dados pessoais</a>
+                }
+              }
+            }
+          </div>
+        </li>
+      }
+    </ol>
+  }
+</section>

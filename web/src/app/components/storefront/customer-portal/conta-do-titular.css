@@ -1,0 +1,289 @@
+.pagina {
+  background: var(--bg-canvas);
+  padding-block: clamp(1.5rem, 4vw, 3rem) clamp(3rem, 7vw, 6rem);
+}
+
+.link-conta {
+  color: var(--brand-forest);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+h1 {
+  margin-block: 0.85rem clamp(1.5rem, 4vw, 2.5rem);
+  font-size: clamp(2.3rem, 6vw, 4.25rem);
+  line-height: 1.05;
+}
+
+h1 em {
+  color: var(--brand-forest);
+}
+
+.conta {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) minmax(0, 3fr);
+  gap: clamp(1.25rem, 3vw, 2rem);
+}
+
+.menu-conta {
+  align-self: start;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.5rem;
+}
+
+.identidade {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-wrap: anywhere;
+}
+
+.identidade small {
+  display: block;
+  color: var(--ink-muted);
+  margin-top: 0.2rem;
+}
+
+.avatar {
+  flex: 0 0 2.5rem;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--brand-forest-soft);
+  color: var(--brand-forest);
+  font: 600 0.85rem var(--font-mono);
+}
+
+.menu-conta nav {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.menu-conta a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.55rem;
+  align-items: center;
+  min-height: 2.8rem;
+  padding: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+}
+
+.menu-conta .material-icons,
+.linha-pedido .material-icons {
+  font-size: 1.15rem;
+}
+
+.menu-conta a:hover {
+  background: var(--bg-stone);
+}
+
+.menu-conta a[aria-current] {
+  background: var(--brand-forest-soft);
+  border-color: var(--brand-forest);
+  color: var(--brand-forest);
+  font-weight: 700;
+}
+
+.conteudo {
+  display: grid;
+  align-content: start;
+  gap: 0.9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cabecalho-secao,
+.cabecalho-painel,
+.acoes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem 1rem;
+}
+
+.cabecalho-secao,
+.cabecalho-painel {
+  justify-content: space-between;
+}
+
+.cabecalho-secao {
+  margin-bottom: 0.4rem;
+}
+
+.cabecalho-secao h2 {
+  margin: 0;
+  font-size: clamp(1.75rem, 3.5vw, 2.6rem);
+}
+
+.cabecalho-secao p {
+  margin: 0.45rem 0 0;
+}
+
+.conteudo h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.cabecalho-secao p,
+.conteudo .ed-card p,
+.ficha dt,
+.data-pedido {
+  color: var(--ink-secondary);
+}
+
+.conteudo .ed-alert {
+  margin: 0;
+}
+
+.grade,
+.favoritos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.ficha div {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.55rem;
+}
+
+.ficha dt,
+.data-pedido {
+  font-size: 0.85rem;
+}
+
+.ficha dd {
+  margin: 0.25rem 0 0;
+}
+
+.cep-retorno,
+.ordenacao,
+.cabecalho-painel .ed-field {
+  margin: 0;
+}
+
+.ordenacao {
+  max-width: 16rem;
+}
+
+.acoes {
+  margin-top: 0.8rem;
+}
+
+.registro {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.cabecalho-painel:has(+ .registro) {
+  padding-bottom: 0.85rem;
+}
+
+.linha-pedido {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 3.5rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.linha-pedido::-webkit-details-marker {
+  display: none;
+}
+
+.linha-pedido:hover {
+  background: var(--bg-stone);
+}
+
+.registro[open] .seta {
+  transform: rotate(180deg);
+}
+
+.detalhes-pedido {
+  padding-bottom: 0.9rem;
+}
+
+.favoritos {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.favoritos li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.favoritos a:hover {
+  text-decoration: underline;
+}
+
+.vazio {
+  padding: 1.75rem 1rem;
+  margin: 0;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  text-align: center;
+}
+
+@media (max-width: 850px) {
+  .conta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu-conta nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .menu-conta nav,
+  .grade,
+  .favoritos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .conteudo .ed-card,
+  .conteudo .ed-card-stone {
+    padding: 1rem;
+  }
+
+  .linha-pedido {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem;
+    padding-block: 0.55rem;
+  }
+
+  .data-pedido {
+    grid-row: 2;
+  }
+
+  .linha-pedido .ed-badge {
+    grid-row: 3;
+    justify-self: start;
+  }
+
+  .linha-pedido .seta {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}

@@ -1,0 +1,19 @@
+
+    :host { display: block; }
+    .pagina { display: grid; gap: 1rem; padding-block: 1rem 2rem; }
+    h1, h2, h3, p, dl, dd, ul, ol, .ed-field { margin: 0; }
+    .ed-card, .nota { display: grid; gap: .85rem; align-content: start; }
+    .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
+    .linha, dl, .fases { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; }
+    dl { align-items: start; }
+    dl div { flex: 1 1 12rem; }
+    dt { color: var(--ink-secondary); }
+    .fases { padding: 0; list-style: none; gap: .4rem; }
+    .fases li { padding: .3rem .5rem; border-radius: .3rem; border: 1px solid var(--border-subtle); }
+    .fases li[aria-current] { font-weight: 700; border-color: currentColor; }
+    .ed-field { width: min(100%, 32rem); }
+    .historico { display: grid; gap: .7rem; padding-inline-start: 1.5rem; }
+    .historico li { padding-bottom: .4rem; }
+    .historico li > * { display: block; }
+    .codigo, pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+    details p, pre { margin-block: .5rem 0; }

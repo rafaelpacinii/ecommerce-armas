@@ -1,0 +1,40 @@
+
+    :host {
+      display: block;
+      min-width: 0;
+    }
+    .ed-card {
+      display: grid;
+      gap: 1rem;
+    }
+    .filtros {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: flex-end;
+    }
+    .filtros .ed-field {
+      margin: 0;
+    }
+    .busca {
+      flex: 1 1 16rem;
+      max-width: 24rem;
+    }
+    h2 {
+      font-size: 1.15rem;
+      margin: 0;
+    }
+    .credenciais {
+      display: grid;
+      gap: 0.55rem;
+    }
+    .credenciais p {
+      margin: 0.25rem 0;
+    }
+    .acoes {
+      display: flex;
+      gap: 0.55rem;
+      margin-top: 0.65rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }

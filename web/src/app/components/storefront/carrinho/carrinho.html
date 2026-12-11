@@ -1,0 +1,96 @@
+
+    <div class="store-container pagina">
+      <h1>Carrinho de Compras</h1>
+      @if (cart.possuiUsoRestrito()) {
+        <p class="ed-alert ed-alert-warning" role="status">
+          Este carrinho inclui item(ns) classificado(s) como Uso Restrito. A aquisição exige perfil habilitado e credencial aprovada.
+        </p>
+      }
+      @if (cart.items().length) {
+        <div class="grade">
+          <ul>
+            @for (item of cart.items(); track item.armaId) {
+              <li>
+                @if (item.imagemUrl) {
+                  <img [src]="item.imagemUrl" alt="" width="120" height="90" />
+                }
+                <div class="item-info">
+                  <p class="meta">{{ item.marca }} · {{ item.calibre }} · SKU <span class="ed-mono">{{ item.sku }}</span></p>
+                  <h2>
+                    <a [routerLink]="['/armas', referenciaRota(item.nome, item.armaId)]">{{
+                      item.nome
+                    }}</a>
+                  </h2>
+                  <p>
+                    {{ item.classificacaoLegalLabel }} · Unitário: {{ formatarBrl(item.preco) }}
+                  </p>
+                  <div class="item-controles">
+                    <div class="qtd-grupo" role="group" [attr.aria-label]="'Quantidade de ' + item.nome">
+                      <button
+                        type="button"
+                        class="ed-btn ed-btn-outline ed-btn-sm"
+                        [attr.aria-label]="'Diminuir quantidade de ' + item.nome"
+                        [disabled]="item.quantidade <= 1"
+                        (click)="cart.atualizarQuantidade(item.armaId, item.quantidade - 1)"
+                      >
+                        −
+                      </button>
+                      <span class="qtd-num">{{ item.quantidade }}</span>
+                      <button
+                        type="button"
+                        class="ed-btn ed-btn-outline ed-btn-sm"
+                        [attr.aria-label]="'Aumentar quantidade de ' + item.nome"
+                        [disabled]="aptidaoCarrinho.situacao(item.armaId) !== 'apto' || item.quantidade >= (item.quantidadeEstoque || 1)"
+                        (click)="aumentarQuantidade(item.armaId, item.quantidade)"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <strong class="item-subtotal">{{ formatarBrl(item.preco * item.quantidade) }}</strong>
+                    <button
+                      type="button"
+                      class="ed-btn ed-btn-outline ed-btn-sm"
+                      [attr.aria-label]="'Remover ' + item.nome"
+                      (click)="cart.remover(item.armaId)"
+                    >
+                      Remover
+                    </button>
+                  </div>
+                </div>
+              </li>
+            }
+          </ul>
+          <aside class="ed-card-stone" aria-labelledby="resumo">
+            <h2 id="resumo">Resumo do Pedido</h2>
+            <p>
+              Itens <strong>{{ cart.totalItens() }}</strong>
+            </p>
+            <p>
+              Subtotal
+              <strong>{{ formatarBrl(cart.subtotal()) }}</strong>
+            </p>
+            <small class="nota-logistica">
+              Frete e seguro PCE são calculados na etapa de checkout conforme a modalidade logística escolhida.
+            </small>
+            <div class="resumo-acoes">
+              @if (auth.isAdmin()) {
+                <p class="ed-alert ed-alert-warning">Use uma conta de cliente para finalizar uma aquisição.</p>
+              } @else if (auth.isAuthenticated()) {
+                <a routerLink="/checkout" class="ed-btn ed-btn-primary full-btn">Prosseguir para o Checkout</a>
+              } @else {
+                <a routerLink="/login" [queryParams]="{ returnUrl: '/checkout' }" class="ed-btn ed-btn-primary full-btn">Entrar para Finalizar Compra</a>
+              }
+              <a routerLink="/como-funciona" class="guia-link">Como funciona o processo de compra</a>
+            </div>
+          </aside>
+        </div>
+      } @else {
+        <div class="ed-card">
+          <p>Seu carrinho está vazio.</p>
+          <a routerLink="/catalogo" class="ed-btn ed-btn-primary">Explorar catálogo</a>
+        </div>
+      }
+      <a routerLink="/catalogo" class="ed-btn ed-btn-outline mt-16"
+        >Continuar navegando no catálogo</a
+      >
+    </div>

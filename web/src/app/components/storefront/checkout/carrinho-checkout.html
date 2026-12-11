@@ -1,0 +1,73 @@
+
+    <div class="store-container pagina">
+      @if (checkout) {
+        <app-breadcrumbs [items]="[{ label: 'Carrinho', link: '/carrinho' }, { label: 'Finalizar compra' }]" />
+      }
+      <h1>{{ checkout ? 'Finalizar compra' : 'Carrinho' }}</h1>
+      @if (erroCatalogo()) {
+        <p class="ed-alert ed-alert-danger" role="alert">{{ erroCatalogo() }}</p>
+        <button type="button" class="ed-btn ed-btn-outline" (click)="carregarCatalogo()">Tentar novamente</button>
+      } @else if (carregando()) {
+        <p role="status">Carregando produtos…</p>
+      } @else {
+        <section class="ed-card" aria-labelledby="resumo-pedido">
+          <div class="linha">
+            <h2 id="resumo-pedido">Resumo do pedido</h2>
+            @if (!checkout) {
+              <a routerLink="/catalogo" class="ed-btn ed-btn-outline">Continuar comprando</a>
+            }
+          </div>
+          <ul>
+            @for (item of itens(); track item.codigo) {
+              <li>
+                <div>
+                  <strong>{{ item.nome }}</strong>
+                  <p>{{ item.precoCentavos / 100 | currency:'BRL' }} por unidade</p>
+                  @if (item.exigeAnalise) { <small>Exige análise documental</small> }
+                  @if (acimaDoEstoque(item)) { <p role="alert">O estoque mudou. Revise a quantidade no carrinho.</p> }
+                </div>
+                @if (!checkout) {
+                  <div class="ajuste">
+                    <label class="ed-field">Quantidade
+                      <input type="number" min="1" [max]="limite(item)" step="1" class="ed-input"
+                        [ngModel]="quantidades()[item.codigo]" (ngModelChange)="quantidade(item, $event)" />
+                    </label>
+                    <button class="ed-btn ed-btn-outline" type="button" [attr.aria-label]="'Remover ' + item.nome"
+                      (click)="carrinho.definir(item.codigo, 0)">Remover</button>
+                  </div>
+                } @else {
+                  <span>Quantidade {{ quantidades()[item.codigo] }}</span>
+                }
+              </li>
+            } @empty {
+              <li>Seu carrinho está vazio.</li>
+            }
+          </ul>
+          @if (itens().length) {
+            @if (checkout) {
+              @if (auth.usuario(); as usuario) { <p>Comprador <strong>{{ usuario.nomeCompleto }}</strong></p> }
+              <form (ngSubmit)="criar()">
+                <label class="ed-field">Modalidade
+                  <select class="ed-input" name="modalidade" [(ngModel)]="modalidade">
+                    <option value="RETIRADA">Retirada agendada</option>
+                    <option value="ENTREGA_APOS_ANALISE">Entrega após aprovação</option>
+                  </select>
+                </label>
+                <p>Total <strong>{{ total() / 100 | currency:'BRL' }}</strong></p>
+                <button class="ed-btn ed-btn-primary" [disabled]="criando() || indisponivel()">Continuar para pagamento</button>
+              </form>
+              <p>A modalidade escolhida é liberada após a análise dos documentos do pedido.</p>
+              <small>Confirmação de pagamento processada com segurança via Stripe.</small>
+            } @else {
+              <div class="linha">
+                <p>Total <strong>{{ total() / 100 | currency:'BRL' }}</strong></p>
+                @if (!indisponivel()) {
+                  <a routerLink="/checkout" class="ed-btn ed-btn-primary">Ir para o checkout</a>
+                }
+              </div>
+            }
+          }
+          @if (erroCriacao()) { <p class="ed-alert ed-alert-danger" role="alert">{{ erroCriacao() }}</p> }
+        </section>
+      }
+    </div>

@@ -217,7 +217,7 @@ public class ValidadorFormatoSinarmSigma implements ValidadorDocumentoLegal {
                         default -> c.getTipoCredencial() == TipoCredencialHabilitacao.CR_SINARM_CAC
                                 || c.getTipoCredencial() == TipoCredencialHabilitacao.CR_EXERCITO_SIGMA;
                     });
-            if (!revisada) throw new ConflitoNegocioException("Credencial acadêmica pendente de conferência de formato e validade.");
+            if (!revisada) throw new ConflitoNegocioException("A credencial aguarda conferência de formato e validade.");
         }
         if (arma.getClassificacaoLegal() == ClassificacaoLegalPce.USO_RESTRITO) {
             boolean permitidoRestrito = arma.getPerfisHabilitados().isEmpty()

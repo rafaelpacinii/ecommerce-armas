@@ -58,7 +58,45 @@ public class PedidoComplianceService {
     @ConfigProperty(name = "pedidos.prazo-pagamento-minutos", defaultValue = "30")
     long prazoPagamentoMinutos;
 
+    @ConfigProperty(name = "pagamentos.simulacao.habilitada", defaultValue = "false")
+    boolean simulacaoHabilitada;
 
+
+
+    @Transactional
+    public List<Long> consultarAptidaoCarrinho(List<Long> armas) {
+        if (armas.isEmpty() || armas.size() > 50 || armas.stream().anyMatch(id -> id == null || id <= 0)) {
+            throw new ValidationException("arma", "Informe de um a 50 modelos válidos.");
+        }
+        if (Boolean.TRUE.equals(authService.obterUsuarioAutenticado().getTrocaSenhaObrigatoria())) {
+            return List.of();
+        }
+
+        Cliente cliente = authService.obterClienteAutenticado();
+        if (!PedidoCatalogoService.verificarPerfil(cliente).apto()
+                || cliente.getEnderecos().stream().noneMatch(e -> Boolean.TRUE.equals(e.getPossuiCofreHomologado()))) {
+            return List.of();
+        }
+
+        LocalDate hoje = LocalDate.now();
+        return armaRepository.list("id in ?1 and ativo = true and marca.ativo = true", armas).stream()
+                .filter(arma -> aptoParaCarrinho(cliente, arma, hoje))
+                .map(Arma::getId)
+                .toList();
+    }
+
+    private boolean aptoParaCarrinho(Cliente cliente, Arma arma, LocalDate hoje) {
+        if (arma.getClassificacaoLegal() == ClassificacaoLegalPce.USO_RESTRITO
+                && cliente.getCategoriaAdquirente() == CategoriaAdquirente.CIDADAO_POSSE_SINARM) {
+            return false;
+        }
+        try {
+            validador.validarElegibilidadeCompraArma(cliente, arma, hoje);
+            return true;
+        } catch (ConflitoNegocioException | ValidationException e) {
+            return false;
+        }
+    }
 
     public RevisaoCheckoutResponseDTO revisarCheckout(RevisaoCheckoutDTO dto) {
         Cliente cliente = authService.obterClienteAutenticado();
@@ -271,19 +309,30 @@ public class PedidoComplianceService {
         }
 
         FormaPagamento forma = FormaPagamento.valueOf(dto.formaPagamentoId());
-        if (forma != FormaPagamento.CARTAO_CREDITO || Boolean.TRUE.equals(dto.simularAprovacaoImediata())) {
-            throw new ConflitoNegocioException("A apresentação utiliza cartão de teste da Stripe.");
+        boolean usaStripe = stripeGateway.estaConfigurado();
+        if (!usaStripe && !simulacaoHabilitada) {
+            throw new ConflitoNegocioException("Pagamento indisponível no momento.");
+        }
+        if (usaStripe && forma != FormaPagamento.CARTAO_CREDITO) {
+            throw new ConflitoNegocioException("Forma de pagamento não suportada nesta operação.");
         }
         Pagamento existente = pedido.getPagamentos().stream()
                 .filter(p -> p.getProvedor() == ProvedorPagamento.STRIPE && p.getStatus() == StatusPagamento.PENDENTE)
                 .findFirst().orElse(null);
-        if (existente != null) {
+        if (existente != null && usaStripe) {
             return ResponseMappers.toPedido(pedido).pagamentos().stream()
                     .filter(item -> item.id().equals(existente.getId())).findFirst().orElseThrow();
         }
-        Pagamento pg = stripeGateway.criarIntencaoPagamento(pedido, forma, dto.chaveIdempotencia(), false);
+        Pagamento pg = usaStripe
+                ? stripeGateway.criarIntencaoPagamento(pedido, forma, dto.chaveIdempotencia(), false)
+                : simuladorGateway.criarIntencaoPagamento(pedido, forma, dto.chaveIdempotencia(), true);
         pagamentoRepository.persist(pg);
         pedido.getPagamentos().add(pg);
+        if (pg.getStatus() == StatusPagamento.APROVADO) {
+            confirmarPedidoPago(pedido, pg.getProvedor() == ProvedorPagamento.STRIPE
+                    ? "Pagamento confirmado via Stripe."
+                    : "Pagamento confirmado.");
+        }
 
         pagamentoRepository.flush();
         return ResponseMappers.toPedido(pedido).pagamentos().stream()
@@ -310,7 +359,7 @@ public class PedidoComplianceService {
         log.setStatusProcessamento(StatusProcessamentoWebhook.PROCESSADO);
 
         if (!Boolean.FALSE.equals(event.getLivemode())) {
-            throw new ConflitoNegocioException("A aplicação aceita somente eventos de teste.");
+            throw new ConflitoNegocioException("Evento de pagamento incompatível com esta operação.");
         }
         boolean sucesso = "payment_intent.succeeded".equals(event.getType());
         if (sucesso || "payment_intent.payment_failed".equals(event.getType())) {
@@ -333,7 +382,7 @@ public class PedidoComplianceService {
                     pg.setStatus(StatusPagamento.APROVADO);
                     pg.setProcessadoEm(Instant.now());
                     pg.setStripeChargeId(pi.getLatestCharge());
-                    confirmarPedidoPago(pedido, "Pagamento fictício confirmado pela sandbox Stripe.");
+                    confirmarPedidoPago(pedido, "Pagamento confirmado via Stripe.");
                 }
             } else if (!sucesso && pg.getStatus() == StatusPagamento.PENDENTE) {
                 pg.setStatus(StatusPagamento.RECUSADO);
@@ -558,7 +607,7 @@ public class PedidoComplianceService {
         pedido.getGuiasTrafego().add(gt);
 
         registrarEvento(pedido, admin, pedido.getStatus(), "Guia de Tráfego vinculada",
-                "Guia acadêmica " + numGuia + " aguardando conferência.");
+                "Guia " + numGuia + " aguardando conferência.");
         return ResponseMappers.toPedido(pedido);
     }
 
@@ -581,7 +630,7 @@ public class PedidoComplianceService {
                         && d.getStatusValidacao() == StatusValidacaoDocumento.APROVADO
                         && d.getDataValidade() != null && !d.getDataValidade().isBefore(hoje)
                         && armazenamentoArquivoService.pertenceAoPedido(pedidoId, d.getArquivoUrl()));
-        if (!crafAprovado) throw new ConflitoNegocioException("CRAF acadêmico vigente e revisado obrigatório.");
+        if (!crafAprovado) throw new ConflitoNegocioException("É necessário possuir o CRAF vigente e aprovado no dossiê antes da liberação.");
         var guia = pedido.getGuiasTrafego().stream().filter(g -> g.getId().equals(dto.guiaId())
                 && !g.getValidaDe().isAfter(hoje) && !g.getValidaAte().isBefore(hoje)
                 && Boolean.TRUE.equals(g.getArmaDesmuniciadaConfirmada())).findFirst()
@@ -594,12 +643,12 @@ public class PedidoComplianceService {
                         && guia.getValidaAte().equals(d.getDataValidade())
                         && armazenamentoArquivoService.pertenceAoPedido(pedidoId, d.getArquivoUrl()))
                 .findFirst().orElseThrow(() -> new ConflitoNegocioException(
-                        "Anexe e confira a guia fictícia correspondente no dossiê."));
+                        "Anexe e aprove o documento da Guia de Tráfego correspondente no dossiê."));
         var series = pedido.getItens().stream().flatMap(item -> item.getExemplaresAlocados().stream())
                 .map(AlocacaoExemplarPedido::getNumeroSerieSnapshot).collect(Collectors.toSet());
         var informadas = dto.seriesConferidas().stream().map(String::strip).collect(Collectors.toSet());
         if (series.isEmpty() || !series.equals(informadas))
-            throw new ConflitoNegocioException("As séries da guia acadêmica divergem da alocação.");
+            throw new ConflitoNegocioException("As séries informadas na guia divergem da alocação.");
         if (pedido.getTransportadoraPce() != null && pedido.getTransportadoraPce().getValidadeCrExercito().isBefore(hoje)) {
             throw new ConflitoNegocioException("O CR do Exército da transportadora selecionada está vencido.");
         }
@@ -734,6 +783,13 @@ public class PedidoComplianceService {
         return ResponseMappers.toPedido(p);
     }
 
+    public PedidoResponseDTO buscarMeuPedidoPorCodigo(String codigo) {
+        Long clienteId = authService.obterClienteAutenticado().getId();
+        return pedidoRepository.buscarPorCodigoDoCliente(codigo.toUpperCase(Locale.ROOT), clienteId)
+                .map(ResponseMappers::toPedido)
+                .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
+    }
+
     public List<PedidoResponseDTO> listarPedidosAdmin(Integer statusId) {
         List<Pedido> list = statusId == null
                 ? pedidoRepository.find("ORDER BY criadoEm DESC").list()
@@ -783,6 +839,12 @@ public class PedidoComplianceService {
         Pedido p = pedidoRepository.findByIdOptional(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
         return ResponseMappers.toPedido(p);
+    }
+
+    public PedidoResponseDTO buscarPedidoAdminPorCodigo(String codigo) {
+        return pedidoRepository.buscarPorCodigo(codigo.toUpperCase(Locale.ROOT))
+                .map(ResponseMappers::toPedido)
+                .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
     }
 
     @Scheduled(every = "{pedidos.expiracao.intervalo:60s}")

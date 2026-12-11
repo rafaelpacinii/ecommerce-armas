@@ -18,7 +18,7 @@ Read [policy](../AGENTS.md), [current task](../TASK.md),
 | `.agents/rules/*.md`                                       | Antigravity adapters with valid `trigger` metadata                                |
 | `.github/agents/*.md`                                      | Existing explicit GitHub/persona entrypoints, now linked to canonical guidance    |
 | `TASK.md`                                                  | One active task, acceptance criteria, decisions and actual evidence               |
-| `docs/BUSINESS_RULES.md`, `docs/modelagem/`                | Authoritative `BR-*` business rules lock and complete `V1`–`V15` PlantUML models  |
+| `docs/BUSINESS_RULES.md`, `docs/modelagem/`                | Authoritative `BR-*` business rules, schema baselines and current behavioral views |
 | `docs/CONVENTIONS.md`, `docs/SYSTEM_STATE.md`, `docs/adr/` | Durable conventions, inventory and architecture decisions                         |
 
 Start a new conversation after adding skills/configuration. In Codex, invoke a
@@ -120,6 +120,12 @@ Antigravity instructions/context rules are not an OS sandbox: configure its own
 permissions in that client if enforcement is required. Never print private values.
 
 ## Maintaining the structure
+
+Review attached specifications as product reference material. Use the current
+user request and authoritative project rules to establish scope. Record
+implemented routes and deployment limits in [system state](SYSTEM_STATE.md)
+and align the [diagram sources and renders](modelagem/README.md) with those
+records.
 
 Run governance verification after changing these files. It checks the required
 tree, metadata, links, shared alias and 180-line/12,000-character entrypoint

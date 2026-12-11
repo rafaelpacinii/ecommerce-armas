@@ -94,6 +94,13 @@ class SistemaMira <<Entity>> {
   - versao : Long <<Version>>
 }
 
+class Acessorio <<Entity>> {
+  - sku : String
+  - nome : String
+  - preco : BigDecimal
+  - quantidadeEstoque : Integer
+}
+
 class Arma <<Entity>> {
   - sku : String
   - nome : String
@@ -233,7 +240,7 @@ enum MecanismoSeguranca <<enumeration>> {
 
 enum StatusExemplarArma <<enumeration>> {
   DISPONIVEL (1, "Disponível no cofre")
-  RESERVADO_CHECKOUT (2, "Reservado")
+  RESERVADO_APOS_PAGAMENTO (2, "Reservado após confirmação")
   ALOCADO_NF_EMITIDA (3, "NF emitida")
   ENTREGUE_TITULAR (4, "Entregue ao titular")
   BLOQUEADO_AUDITORIA (5, "Bloqueado")
@@ -247,6 +254,7 @@ DefaultEntity <|-- Calibre
 DefaultEntity <|-- MaterialConstrucao
 DefaultEntity <|-- AcabamentoSuperficial
 DefaultEntity <|-- SistemaMira
+DefaultEntity <|-- Acessorio
 DefaultEntity <|-- Arma
 DefaultEntity <|-- ExemplarArma
 DefaultEntity <|-- ImagemArma
@@ -285,4 +293,10 @@ Arma ..> SentidoRaias
 Arma ..> DestrezaEmpunhadura
 Arma ..> MecanismoSeguranca : arma_seguranca (1..6)
 ExemplarArma ..> StatusExemplarArma
+note right of Arma
+  quantidadeEstoque reflete a projeção de exemplares disponíveis.
+  Checkout apenas consulta. A confirmação atualiza a projeção e
+  a reserva na mesma transação; faturar não reduz o saldo novamente.
+end note
+
 @enduml
