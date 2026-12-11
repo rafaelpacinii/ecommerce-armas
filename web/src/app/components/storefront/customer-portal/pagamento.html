@@ -1,91 +1,90 @@
+<div class="store-container pay-page">
+  <div class="page-head">
+    <span class="ed-eyebrow">Liquidação Financeira · Reserva no Cofre</span>
+    <h1>Pagamento do Pedido</h1>
+  </div>
 
-    <div class="store-container pay-page">
-      <div class="page-head">
-        <span class="ed-eyebrow">Liquidação Financeira · Reserva no Cofre</span>
-        <h1>Pagamento do Pedido</h1>
+  @if (erro()) {
+  <div class="ed-alert ed-alert-danger mb-20">{{ erro() }}</div>
+  }
+
+  @if (carregando()) {
+  <div class="ed-card">Carregando detalhes do pedido...</div>
+  } @else if (pedido(); as p) {
+  <div class="pay-grid">
+    <div class="ed-card">
+      <div class="order-top">
+        <div>
+          <span class="ed-mono order-code">{{ p.codigoPedido }}</span>
+          <span [class]="badgeClasseStatusPedido(p.status.id)">{{ p.status.label }}</span>
+        </div>
+        @if (p.status.id === 1) {
+        <div class="countdown-pill">
+          <span class="material-icons">schedule</span>
+          <span>Reserva expira em: <strong>{{ tempoRestante() }}</strong></span>
+        </div>
+        }
       </div>
 
-      @if (erro()) {
-        <div class="ed-alert ed-alert-danger mb-20">{{ erro() }}</div>
-      }
-
-      @if (carregando()) {
-        <div class="ed-card">Carregando detalhes do pedido...</div>
-      } @else if (pedido(); as p) {
-        <div class="pay-grid">
-          <div class="ed-card">
-            <div class="order-top">
-              <div>
-                <span class="ed-mono order-code">{{ p.codigoPedido }}</span>
-                <span [class]="badgeClasseStatusPedido(p.status.id)">{{ p.status.label }}</span>
-              </div>
-              @if (p.status.id === 1) {
-                <div class="countdown-pill">
-                  <span class="material-icons">schedule</span>
-                  <span>Reserva expira em: <strong>{{ tempoRestante() }}</strong></span>
-                </div>
-              }
-            </div>
-
-            @if (p.status.id !== 1) {
-              <div class="ed-alert ed-alert-success mt-16">
-                Este pedido já avançou da etapa de pagamento. Acompanhe o envio do dossiê
-                documental na tela do pedido.
-              </div>
-              <div class="mt-16">
-                <a [routerLink]="urlPedidoCliente(p.codigoPedido)" class="ed-btn ed-btn-primary">
-                  Ir para Dossiê do Pedido
-                </a>
-              </div>
-            } @else {
-              <h2>Confirmação de pagamento</h2>
-              <p>Confirme o pagamento seguro via Stripe para liberar a etapa de envio documental do seu pedido.</p>
-              @if (!configPag()?.stripeConfigurado && !configPag()?.simuladorHabilitado) { <p>Pagamento indisponível no momento.</p> }
-              <div class="pay-actions mt-20">
-                <button
-                  type="button"
-                  class="ed-btn ed-btn-primary"
-                  [disabled]="processando() || (!configPag()?.stripeConfigurado && !configPag()?.simuladorHabilitado)"
-                  (click)="processarPagamento()"
-                >
-                  {{
-                    processando()
-                      ? 'Confirmando pagamento...'
-                      : 'Confirmar pagamento (' + formatarBrl(p.total) + ')'
-                  }}
-                </button>
-                <a [routerLink]="urlPedidoCliente(p.codigoPedido)" class="ed-btn ed-btn-outline">
-                  Ver Dossiê do Pedido
-                </a>
-              </div>
-            }
-          </div>
-
-          <aside class="ed-card-stone">
-            <h3>Resumo Financeiro</h3>
-            <div class="sum-list">
-              @for (item of p.itens; track item.id) {
-                <div class="sum-row">
-                  <span>{{ item.quantidade }}× {{ item.nomeArma }}</span>
-                  <strong>{{ formatarBrl(item.subtotal) }}</strong>
-                </div>
-              }
-              <div class="sum-row divider">
-                <span>Frete + Seguro PCE</span>
-                <span>{{ formatarBrl(p.frete + p.valorSeguroPce) }}</span>
-              </div>
-              @if (p.valorDesconto > 0) {
-                <div class="sum-row">
-                  <span>Desconto</span>
-                  <span>− {{ formatarBrl(p.valorDesconto) }}</span>
-                </div>
-              }
-              <div class="sum-row total-row">
-                <span>Total</span>
-                <strong>{{ formatarBrl(p.total) }}</strong>
-              </div>
-            </div>
-          </aside>
-        </div>
+      @if (p.status.id !== 1) {
+      <div class="ed-alert ed-alert-success mt-16">
+        Este pedido já avançou da etapa de pagamento. Acompanhe o envio do dossiê
+        documental na tela do pedido.
+      </div>
+      <div class="mt-16">
+        <a [routerLink]="urlPedidoCliente(p.codigoPedido)" class="ed-btn ed-btn-primary">
+          Ir para Dossiê do Pedido
+        </a>
+      </div>
+      } @else {
+      <h2>Confirmação de pagamento</h2>
+      <p>Confirme o pagamento seguro via Stripe para liberar a etapa de envio documental do seu pedido.</p>
+      @if (!configPag()?.stripeConfigurado && !configPag()?.simuladorHabilitado) { <p>Pagamento indisponível no momento.
+      </p> }
+      <div class="pay-actions mt-20">
+        <button type="button" class="ed-btn ed-btn-primary"
+          [disabled]="processando() || (!configPag()?.stripeConfigurado && !configPag()?.simuladorHabilitado)"
+          (click)="processarPagamento()">
+          {{
+          processando()
+          ? 'Redirecionando para a Stripe...'
+          : (configPag()?.stripeConfigurado
+          ? 'Pagar na Stripe (' + formatarBrl(p.total) + ')'
+          : 'Confirmar pagamento (' + formatarBrl(p.total) + ')')
+          }}
+        </button>
+        <a [routerLink]="urlPedidoCliente(p.codigoPedido)" class="ed-btn ed-btn-outline">
+          Ver Dossiê do Pedido
+        </a>
+      </div>
       }
     </div>
+
+    <aside class="ed-card-stone">
+      <h3>Resumo Financeiro</h3>
+      <div class="sum-list">
+        @for (item of p.itens; track item.id) {
+        <div class="sum-row">
+          <span>{{ item.quantidade }}× {{ item.nomeArma }}</span>
+          <strong>{{ formatarBrl(item.subtotal) }}</strong>
+        </div>
+        }
+        <div class="sum-row divider">
+          <span>Frete + Seguro PCE</span>
+          <span>{{ formatarBrl(p.frete + p.valorSeguroPce) }}</span>
+        </div>
+        @if (p.valorDesconto > 0) {
+        <div class="sum-row">
+          <span>Desconto</span>
+          <span>− {{ formatarBrl(p.valorDesconto) }}</span>
+        </div>
+        }
+        <div class="sum-row total-row">
+          <span>Total</span>
+          <strong>{{ formatarBrl(p.total) }}</strong>
+        </div>
+      </div>
+    </aside>
+  </div>
+  }
+</div>

@@ -75,16 +75,18 @@ export class PagamentoPageComponent implements OnInit, OnDestroy {
     this.erro.set(null);
     this.processando.set(true);
     try {
-      const chave = p.chaveCheckout;
-      await this.pedidoApi.iniciarPagamento(p.id, {
-        chaveIdempotencia: chave,
+      const pagamento = await this.pedidoApi.iniciarPagamento(p.id, {
+        chaveIdempotencia: p.chaveCheckout,
         formaPagamentoId: FORMA_PAGAMENTO.CARTAO_CREDITO,
         simularAprovacaoImediata: false,
       });
+      if (pagamento.stripeCheckoutUrl) {
+        window.location.assign(pagamento.stripeCheckoutUrl);
+        return;
+      }
       await this.router.navigateByUrl(urlPedidoCliente(p.codigoPedido));
     } catch (e) {
       this.erro.set(extrairMensagemErro(e, 'Falha ao processar o pagamento.'));
-    } finally {
       this.processando.set(false);
     }
   }

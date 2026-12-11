@@ -38,6 +38,7 @@ export class PedidoDossiePageComponent implements OnInit {
   protected readonly formatarDataHoraBr = formatarDataHoraBr;
   protected readonly badgeClasseStatusPedido = badgeClasseStatusPedido;
   protected readonly badgeClasseValidacao = badgeClasseValidacao;
+  protected readonly retornoStripe = this.route.snapshot.queryParamMap.get('pagamento') === 'retorno';
 
   protected readonly etapas = [
     { id: 1, label: 'Pagamento' },

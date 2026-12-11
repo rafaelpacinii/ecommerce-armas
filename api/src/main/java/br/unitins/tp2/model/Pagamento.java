@@ -44,6 +44,9 @@ public class Pagamento extends DefaultEntity {
     @Column(name = "stripe_checkout_session_id", unique = true, length = 120)
     private String stripeCheckoutSessionId;
 
+    @Column(name = "stripe_checkout_url", length = 2048)
+    private String stripeCheckoutUrl;
+
     @Column(name = "stripe_charge_id", length = 120)
     private String stripeChargeId;
 
@@ -75,44 +78,171 @@ public class Pagamento extends DefaultEntity {
     @Column(nullable = false)
     private Long versao = 0L;
 
-    public Pedido getPedido() { return pedido; }
-    public void setPedido(Pedido pedido) { this.pedido = pedido; }
-    public UUID getChaveIdempotencia() { return chaveIdempotencia; }
-    public void setChaveIdempotencia(UUID chaveIdempotencia) { this.chaveIdempotencia = chaveIdempotencia; }
-    public ProvedorPagamento getProvedor() { return provedor; }
-    public void setProvedor(ProvedorPagamento provedor) { this.provedor = provedor; }
-    public FormaPagamento getForma() { return forma; }
-    public void setForma(FormaPagamento forma) { this.forma = forma; }
-    public StatusPagamento getStatus() { return status; }
-    public void setStatus(StatusPagamento status) { this.status = status; }
-    public BigDecimal getValor() { return valor; }
-    public void setValor(BigDecimal valor) { this.valor = valor; }
-    public Long getValorCentavos() { return valorCentavos; }
-    public void setValorCentavos(Long valorCentavos) { this.valorCentavos = valorCentavos; }
-    public String getMoeda() { return moeda; }
-    public void setMoeda(String moeda) { this.moeda = moeda; }
-    public String getStripePaymentIntentId() { return stripePaymentIntentId; }
-    public void setStripePaymentIntentId(String stripePaymentIntentId) { this.stripePaymentIntentId = stripePaymentIntentId; }
-    public String getStripeCheckoutSessionId() { return stripeCheckoutSessionId; }
-    public void setStripeCheckoutSessionId(String stripeCheckoutSessionId) { this.stripeCheckoutSessionId = stripeCheckoutSessionId; }
-    public String getStripeChargeId() { return stripeChargeId; }
-    public void setStripeChargeId(String stripeChargeId) { this.stripeChargeId = stripeChargeId; }
-    public String getStripeRefundId() { return stripeRefundId; }
-    public void setStripeRefundId(String stripeRefundId) { this.stripeRefundId = stripeRefundId; }
-    public String getStripeClientSecret() { return stripeClientSecret; }
-    public void setStripeClientSecret(String stripeClientSecret) { this.stripeClientSecret = stripeClientSecret; }
-    public String getBandeiraCartao() { return bandeiraCartao; }
-    public void setBandeiraCartao(String bandeiraCartao) { this.bandeiraCartao = bandeiraCartao; }
-    public String getUltimosQuatroDigitos() { return ultimosQuatroDigitos; }
-    public void setUltimosQuatroDigitos(String ultimosQuatroDigitos) { this.ultimosQuatroDigitos = ultimosQuatroDigitos; }
-    public String getComprovanteUrl() { return comprovanteUrl; }
-    public void setComprovanteUrl(String comprovanteUrl) { this.comprovanteUrl = comprovanteUrl; }
-    public String getCodigoErroGateway() { return codigoErroGateway; }
-    public void setCodigoErroGateway(String codigoErroGateway) { this.codigoErroGateway = codigoErroGateway; }
-    public Instant getProcessadoEm() { return processadoEm; }
-    public void setProcessadoEm(Instant processadoEm) { this.processadoEm = processadoEm; }
-    public Instant getEstornadoEm() { return estornadoEm; }
-    public void setEstornadoEm(Instant estornadoEm) { this.estornadoEm = estornadoEm; }
-    public Long getVersao() { return versao; }
-    public void setVersao(Long versao) { this.versao = versao; }
+    public Pedido getPedido() {
+        return pedido;
+    }
+
+    public void setPedido(Pedido pedido) {
+        this.pedido = pedido;
+    }
+
+    public UUID getChaveIdempotencia() {
+        return chaveIdempotencia;
+    }
+
+    public void setChaveIdempotencia(UUID chaveIdempotencia) {
+        this.chaveIdempotencia = chaveIdempotencia;
+    }
+
+    public String getStripeCheckoutUrl() {
+        return stripeCheckoutUrl;
+    }
+
+    public void setStripeCheckoutUrl(String stripeCheckoutUrl) {
+        this.stripeCheckoutUrl = stripeCheckoutUrl;
+    }
+
+    public ProvedorPagamento getProvedor() {
+        return provedor;
+    }
+
+    public void setProvedor(ProvedorPagamento provedor) {
+        this.provedor = provedor;
+    }
+
+    public FormaPagamento getForma() {
+        return forma;
+    }
+
+    public void setForma(FormaPagamento forma) {
+        this.forma = forma;
+    }
+
+    public StatusPagamento getStatus() {
+        return status;
+    }
+
+    public void setStatus(StatusPagamento status) {
+        this.status = status;
+    }
+
+    public BigDecimal getValor() {
+        return valor;
+    }
+
+    public void setValor(BigDecimal valor) {
+        this.valor = valor;
+    }
+
+    public Long getValorCentavos() {
+        return valorCentavos;
+    }
+
+    public void setValorCentavos(Long valorCentavos) {
+        this.valorCentavos = valorCentavos;
+    }
+
+    public String getMoeda() {
+        return moeda;
+    }
+
+    public void setMoeda(String moeda) {
+        this.moeda = moeda;
+    }
+
+    public String getStripePaymentIntentId() {
+        return stripePaymentIntentId;
+    }
+
+    public void setStripePaymentIntentId(String stripePaymentIntentId) {
+        this.stripePaymentIntentId = stripePaymentIntentId;
+    }
+
+    public String getStripeCheckoutSessionId() {
+        return stripeCheckoutSessionId;
+    }
+
+    public void setStripeCheckoutSessionId(String stripeCheckoutSessionId) {
+        this.stripeCheckoutSessionId = stripeCheckoutSessionId;
+    }
+
+    public String getStripeChargeId() {
+        return stripeChargeId;
+    }
+
+    public void setStripeChargeId(String stripeChargeId) {
+        this.stripeChargeId = stripeChargeId;
+    }
+
+    public String getStripeRefundId() {
+        return stripeRefundId;
+    }
+
+    public void setStripeRefundId(String stripeRefundId) {
+        this.stripeRefundId = stripeRefundId;
+    }
+
+    public String getStripeClientSecret() {
+        return stripeClientSecret;
+    }
+
+    public void setStripeClientSecret(String stripeClientSecret) {
+        this.stripeClientSecret = stripeClientSecret;
+    }
+
+    public String getBandeiraCartao() {
+        return bandeiraCartao;
+    }
+
+    public void setBandeiraCartao(String bandeiraCartao) {
+        this.bandeiraCartao = bandeiraCartao;
+    }
+
+    public String getUltimosQuatroDigitos() {
+        return ultimosQuatroDigitos;
+    }
+
+    public void setUltimosQuatroDigitos(String ultimosQuatroDigitos) {
+        this.ultimosQuatroDigitos = ultimosQuatroDigitos;
+    }
+
+    public String getComprovanteUrl() {
+        return comprovanteUrl;
+    }
+
+    public void setComprovanteUrl(String comprovanteUrl) {
+        this.comprovanteUrl = comprovanteUrl;
+    }
+
+    public String getCodigoErroGateway() {
+        return codigoErroGateway;
+    }
+
+    public void setCodigoErroGateway(String codigoErroGateway) {
+        this.codigoErroGateway = codigoErroGateway;
+    }
+
+    public Instant getProcessadoEm() {
+        return processadoEm;
+    }
+
+    public void setProcessadoEm(Instant processadoEm) {
+        this.processadoEm = processadoEm;
+    }
+
+    public Instant getEstornadoEm() {
+        return estornadoEm;
+    }
+
+    public void setEstornadoEm(Instant estornadoEm) {
+        this.estornadoEm = estornadoEm;
+    }
+
+    public Long getVersao() {
+        return versao;
+    }
+
+    public void setVersao(Long versao) {
+        this.versao = versao;
+    }
 }

@@ -14,324 +14,381 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 public final class OperacoesDTOs {
-    private OperacoesDTOs() {}
+        private OperacoesDTOs() {
+        }
 
-    public record EstadoResponseDTO(Long id, String nome, String sigla, EnumItemDTO regiao) {}
-    public record MunicipioResponseDTO(Long id, String nome, String codigoIbge, String uf) {}
+        public record EstadoResponseDTO(Long id, String nome, String sigla, EnumItemDTO regiao) {
+        }
 
-    public record CepConsultaResponseDTO(
-            String cep,
-            boolean encontrado,
-            boolean servicoDisponivel,
-            boolean preenchimentoManualPermitido,
-            String logradouro,
-            String complemento,
-            String bairro,
-            String municipioNome,
-            String uf,
-            String codigoIbge,
-            Long municipioId,
-            String mensagem) {}
+        public record MunicipioResponseDTO(Long id, String nome, String codigoIbge, String uf) {
+        }
 
-    public record PagamentoConfigResponseDTO(
-            boolean stripeConfigurado,
-            boolean simuladorHabilitado,
-            String stripePublishableKey) {}
+        public record CepConsultaResponseDTO(
+                        String cep,
+                        boolean encontrado,
+                        boolean servicoDisponivel,
+                        boolean preenchimentoManualPermitido,
+                        String logradouro,
+                        String complemento,
+                        String bairro,
+                        String municipioNome,
+                        String uf,
+                        String codigoIbge,
+                        Long municipioId,
+                        String mensagem) {
+        }
 
-    public record CupomDTO(
-            @NotBlank String codigo,
-            String descricao,
-            @NotNull Integer tipoDescontoId,
-            @NotNull @Positive BigDecimal valorDesconto,
-            @NotNull BigDecimal valorMinimoPedido,
-            Integer limiteUsos,
-            @NotNull Instant validoDe,
-            @NotNull Instant validoAte,
-            @NotNull Boolean ativo,
-            Long versao) {}
+        public record PagamentoConfigResponseDTO(
+                        boolean stripeConfigurado,
+                        boolean simuladorHabilitado,
+                        String stripePublishableKey) {
+        }
 
-    public record CupomResponseDTO(
-            Long id,
-            String codigo,
-            String descricao,
-            EnumItemDTO tipoDesconto,
-            BigDecimal valorDesconto,
-            BigDecimal valorMinimoPedido,
-            Integer limiteUsos,
-            Integer quantidadeUsada,
-            Instant validoDe,
-            Instant validoAte,
-            boolean vigenteAgora,
-            Boolean ativo,
-            Long versao) {}
+        public record CupomDTO(
+                        @NotBlank String codigo,
+                        String descricao,
+                        @NotNull Integer tipoDescontoId,
+                        @NotNull @Positive BigDecimal valorDesconto,
+                        @NotNull BigDecimal valorMinimoPedido,
+                        Integer limiteUsos,
+                        @NotNull Instant validoDe,
+                        @NotNull Instant validoAte,
+                        @NotNull Boolean ativo,
+                        Long versao) {
+        }
 
-    public record ValidarCredencialAdminDTO(@NotNull Integer statusValidacaoId) {}
+        public record CupomResponseDTO(
+                        Long id,
+                        String codigo,
+                        String descricao,
+                        EnumItemDTO tipoDesconto,
+                        BigDecimal valorDesconto,
+                        BigDecimal valorMinimoPedido,
+                        Integer limiteUsos,
+                        Integer quantidadeUsada,
+                        Instant validoDe,
+                        Instant validoAte,
+                        boolean vigenteAgora,
+                        Boolean ativo,
+                        Long versao) {
+        }
 
-    public record PedidoUrgenteResumoDTO(
-            Long id,
-            String codigoPedido,
-            String clienteNome,
-            EnumItemDTO status,
-            BigDecimal total,
-            Instant prazoLimite48h,
-            boolean sla48hCritico,
-            Instant criadoEm) {}
+        public record ValidarCredencialAdminDTO(@NotNull Integer statusValidacaoId) {
+        }
 
-    public record AdminDashboardResumoResponseDTO(
-            long totalPedidos,
-            long pedidosAguardandoPagamento,
-            long pedidosEmCompliance,
-            long pedidosAguardandoCrafGt,
-            long pedidosSla48hCritico,
-            long pedidosEntregues,
-            BigDecimal receitaConfirmada,
-            long armasAtivas,
-            long exemplaresDisponiveisCofre,
-            long clientesCadastrados,
-            List<PedidoUrgenteResumoDTO> filaPrioritaria) {}
+        public record PedidoUrgenteResumoDTO(
+                        Long id,
+                        String codigoPedido,
+                        String clienteNome,
+                        EnumItemDTO status,
+                        BigDecimal total,
+                        Instant prazoLimite48h,
+                        boolean sla48hCritico,
+                        Instant criadoEm) {
+        }
 
-    public record TelefoneDTO(@NotBlank @Pattern(regexp = "[0-9]{2}|\\([0-9]{2}\\)") String ddd,
-            @NotBlank @Pattern(regexp = "[0-9]{4,5}-?[0-9]{4}") String numero,
-            @NotNull Integer tipoTelefoneId, @NotNull Boolean principal) {}
-    public record TelefoneResponseDTO(Long id, String ddd, String numero,
-            EnumItemDTO tipoTelefone, Boolean principal) {}
+        public record AdminDashboardResumoResponseDTO(
+                        long totalPedidos,
+                        long pedidosAguardandoPagamento,
+                        long pedidosEmCompliance,
+                        long pedidosAguardandoCrafGt,
+                        long pedidosSla48hCritico,
+                        long pedidosEntregues,
+                        BigDecimal receitaConfirmada,
+                        long armasAtivas,
+                        long exemplaresDisponiveisCofre,
+                        long clientesCadastrados,
+                        List<PedidoUrgenteResumoDTO> filaPrioritaria) {
+        }
 
-    public record ContatosClienteDTO(@jakarta.validation.constraints.Size(max = 120) String ocupacaoLicita,
-            @NotNull List<@NotNull @Valid TelefoneDTO> telefones, @NotNull Long versao) {}
-    public record ClienteResumoDTO(Long id, String nomeCompleto, Boolean ativo, Long versao) {}
+        public record TelefoneDTO(@NotBlank @Pattern(regexp = "[0-9]{2}|\\([0-9]{2}\\)") String ddd,
+                        @NotBlank @Pattern(regexp = "[0-9]{4,5}-?[0-9]{4}") String numero,
+                        @NotNull Integer tipoTelefoneId, @NotNull Boolean principal) {
+        }
 
-    public record AtualizarAtivoDTO(@NotNull Boolean ativo,
-            @NotNull @jakarta.validation.constraints.PositiveOrZero Long versao) {}
+        public record TelefoneResponseDTO(Long id, String ddd, String numero,
+                        EnumItemDTO tipoTelefone, Boolean principal) {
+        }
 
-    public record ClientePerfilDTO(
-            @NotBlank String nomeCompleto, String rgNumero, String rgOrgaoExpedidor,
-            String rgUfSigla, @NotNull LocalDate dataNascimento, String nomeMae,
-            String ocupacaoLicita, @NotNull Integer categoriaAdquirenteId,
-            List<@NotNull @Valid TelefoneDTO> telefones, Long versao) {}
+        public record ContatosClienteDTO(@jakarta.validation.constraints.Size(max = 120) String ocupacaoLicita,
+                        @NotNull List<@NotNull @Valid TelefoneDTO> telefones, @NotNull Long versao) {
+        }
 
-    public record CredencialDTO(
-            @NotNull Integer tipoCredencialId, @NotBlank String numeroCredencial,
-            @NotNull Integer orgaoEmissorId, @NotBlank String ufOuRegiaoMilitar,
-            @NotNull LocalDate dataEmissao, LocalDate dataValidade,
-            @NotNull Boolean possuiDeclaracaoSegurancaAcervo, @NotNull Boolean principal) {}
+        public record ClienteResumoDTO(Long id, String nomeCompleto, Boolean ativo, Long versao) {
+        }
 
-    public record CredencialResponseDTO(
-            Long id, EnumItemDTO tipoCredencial, String numeroCredencial,
-            EnumItemDTO orgaoEmissor, String ufOuRegiaoMilitar, LocalDate dataEmissao,
-            LocalDate dataValidade, Boolean possuiDeclaracaoSegurancaAcervo,
-            Boolean principal, EnumItemDTO statusValidacao) {}
+        public record AtualizarAtivoDTO(@NotNull Boolean ativo,
+                        @NotNull @jakarta.validation.constraints.PositiveOrZero Long versao) {
+        }
 
-    public record EnderecoDTO(
-            @NotBlank String apelido, @NotBlank String destinatario, @NotBlank String cep,
-            @NotBlank String logradouro, @NotBlank String numero, String complemento,
-            @NotBlank String bairro, @Pattern(regexp = "[0-9]{7}") String codigoIbge, String uf, String municipioNome,
-            @NotNull Integer tipoEnderecoId, @NotNull Boolean possuiCofreHomologado,
-            @NotNull Boolean principal) {}
+        public record ClientePerfilDTO(
+                        @NotBlank String nomeCompleto, String rgNumero, String rgOrgaoExpedidor,
+                        String rgUfSigla, @NotNull LocalDate dataNascimento, String nomeMae,
+                        String ocupacaoLicita, @NotNull Integer categoriaAdquirenteId,
+                        List<@NotNull @Valid TelefoneDTO> telefones, Long versao) {
+        }
 
-    public record EnderecoResponseDTO(
-            Long id, String apelido, String destinatario, String cep, String logradouro,
-            String numero, String complemento, String bairro, MunicipioResponseDTO municipio,
-            EnumItemDTO tipoEndereco, Boolean possuiCofreHomologado, Boolean principal) {}
+        public record CredencialDTO(
+                        @NotNull Integer tipoCredencialId, @NotBlank String numeroCredencial,
+                        @NotNull Integer orgaoEmissorId, @NotBlank String ufOuRegiaoMilitar,
+                        @NotNull LocalDate dataEmissao, LocalDate dataValidade,
+                        @NotNull Boolean possuiDeclaracaoSegurancaAcervo, @NotNull Boolean principal) {
+        }
 
-    public record ClienteResponseDTO(
-            Long id, String nomeCompleto, String email, String cpf,
-            String rgNumero, String rgOrgaoExpedidor, String rgUfSigla,
-            LocalDate dataNascimento, String nomeMae, String ocupacaoLicita,
-            EnumItemDTO categoriaAdquirente, boolean idadeMinimaAtendida,
-            List<TelefoneResponseDTO> telefones, List<CredencialResponseDTO> credenciais,
-            List<EnderecoResponseDTO> enderecos, Boolean ativo, Long versao) {}
+        public record CredencialResponseDTO(
+                        Long id, EnumItemDTO tipoCredencial, String numeroCredencial,
+                        EnumItemDTO orgaoEmissor, String ufOuRegiaoMilitar, LocalDate dataEmissao,
+                        LocalDate dataValidade, Boolean possuiDeclaracaoSegurancaAcervo,
+                        Boolean principal, EnumItemDTO statusValidacao) {
+        }
 
-    public record TransportadoraPceDTO(
-            @NotBlank String razaoSocial, @NotBlank String nomeFantasia, @NotBlank String cnpj,
-            @NotBlank String numeroCrExercito, @NotNull LocalDate validadeCrExercito,
-            @NotBlank String regiaoMilitarVinculacao, @NotNull Integer modalTransporteId,
-            String codigoHomologacaoAnac, @NotNull Boolean planoSegurancaAprovado,
-            @NotNull Boolean rastreamentoSatelitalAtivo, String urlRastreioPadrao,
-            @NotNull BigDecimal valorBaseFrete, @NotNull BigDecimal aliquotaSeguroPercentual,
-            @NotNull @Positive Integer prazoMedioDiasUteis, List<String> ufsAtendidas,
-            @NotNull Boolean ativo, Long versao) {}
+        public record EnderecoDTO(
+                        @NotBlank String apelido, @NotBlank String destinatario, @NotBlank String cep,
+                        @NotBlank String logradouro, @NotBlank String numero, String complemento,
+                        @NotBlank String bairro, @Pattern(regexp = "[0-9]{7}") String codigoIbge, String uf,
+                        String municipioNome,
+                        @NotNull Integer tipoEnderecoId, @NotNull Boolean possuiCofreHomologado,
+                        @NotNull Boolean principal) {
+        }
 
-    public record TransportadoraPceResponseDTO(
-            Long id, String razaoSocial, String nomeFantasia, String cnpj,
-            String numeroCrExercito, LocalDate validadeCrExercito, boolean crVigente,
-            String regiaoMilitarVinculacao, EnumItemDTO modalTransporte,
-            String codigoHomologacaoAnac, Boolean planoSegurancaAprovado,
-            Boolean rastreamentoSatelitalAtivo, String urlRastreioPadrao,
-            BigDecimal valorBaseFrete, BigDecimal aliquotaSeguroPercentual,
-            Integer prazoMedioDiasUteis, List<String> ufsAtendidas, Boolean ativo, Long versao) {}
+        public record EnderecoResponseDTO(
+                        Long id, String apelido, String destinatario, String cep, String logradouro,
+                        String numero, String complemento, String bairro, MunicipioResponseDTO municipio,
+                        EnumItemDTO tipoEndereco, Boolean possuiCofreHomologado, Boolean principal) {
+        }
 
-    public record UnidadeRetiradaDTO(
-            @NotBlank @Pattern(regexp = "[0-9]{7}") String codigoIbgeMunicipio, @NotBlank String codigoUnidade,
-            @NotBlank String nome, @NotNull Integer tipoUnidadeId, @NotBlank String cnpj,
-            @NotBlank String numeroCrExercito, @Pattern(regexp = "[A-Za-z]{3}") String siglaIataAeroporto,
-            @NotBlank @Pattern(regexp = "[0-9]{10,11}|\\([0-9]{2}\\) [0-9]{4,5}-[0-9]{4}") String telefoneContato,
-            @NotBlank @Email String emailContato,
-            @NotBlank String horarioAtendimento, @NotBlank String cep,
-            @NotBlank String logradouro, @NotBlank String numero, String complemento,
-            @NotBlank String bairro, @NotNull BigDecimal taxaOperacionalRetirada,
-            @NotNull @Positive Integer prazoDisponibilizacaoDias, @NotNull Boolean ativo, Long versao) {}
+        public record ClienteResponseDTO(
+                        Long id, String nomeCompleto, String email, String cpf,
+                        String rgNumero, String rgOrgaoExpedidor, String rgUfSigla,
+                        LocalDate dataNascimento, String nomeMae, String ocupacaoLicita,
+                        EnumItemDTO categoriaAdquirente, boolean idadeMinimaAtendida,
+                        List<TelefoneResponseDTO> telefones, List<CredencialResponseDTO> credenciais,
+                        List<EnderecoResponseDTO> enderecos, Boolean ativo, Long versao) {
+        }
 
-    public record UnidadeRetiradaResponseDTO(
-            Long id, String codigoUnidade, String nome, EnumItemDTO tipoUnidade,
-            String cnpj, String numeroCrExercito, String siglaIataAeroporto,
-            String telefoneContato, String emailContato, String horarioAtendimento,
-            String cep, String logradouro, String numero, String complemento,
-            String bairro, MunicipioResponseDTO municipio,
-            BigDecimal taxaOperacionalRetirada, Integer prazoDisponibilizacaoDias,
-            Boolean ativo, Long versao) {}
+        public record TransportadoraPceDTO(
+                        @NotBlank String razaoSocial, @NotBlank String nomeFantasia, @NotBlank String cnpj,
+                        @NotBlank String numeroCrExercito, @NotNull LocalDate validadeCrExercito,
+                        @NotBlank String regiaoMilitarVinculacao, @NotNull Integer modalTransporteId,
+                        String codigoHomologacaoAnac, @NotNull Boolean planoSegurancaAprovado,
+                        @NotNull Boolean rastreamentoSatelitalAtivo, String urlRastreioPadrao,
+                        @NotNull BigDecimal valorBaseFrete, @NotNull BigDecimal aliquotaSeguroPercentual,
+                        @NotNull @Positive Integer prazoMedioDiasUteis, List<String> ufsAtendidas,
+                        @NotNull Boolean ativo, Long versao) {
+        }
 
-    public record OpcoesLogisticaPceResponseDTO(
-            String ufConsultada,
-            List<UnidadeRetiradaResponseDTO> unidadesLojaEClube,
-            List<UnidadeRetiradaResponseDTO> terminaisAereosTeca,
-            List<TransportadoraPceResponseDTO> transportadorasPceHabilitadas) {}
+        public record TransportadoraPceResponseDTO(
+                        Long id, String razaoSocial, String nomeFantasia, String cnpj,
+                        String numeroCrExercito, LocalDate validadeCrExercito, boolean crVigente,
+                        String regiaoMilitarVinculacao, EnumItemDTO modalTransporte,
+                        String codigoHomologacaoAnac, Boolean planoSegurancaAprovado,
+                        Boolean rastreamentoSatelitalAtivo, String urlRastreioPadrao,
+                        BigDecimal valorBaseFrete, BigDecimal aliquotaSeguroPercentual,
+                        Integer prazoMedioDiasUteis, List<String> ufsAtendidas, Boolean ativo, Long versao) {
+        }
 
-    public record ItemCheckoutDTO(
-            @NotNull Long armaId, @NotNull @Positive Integer quantidade,
-            BigDecimal precoEsperado) {}
+        public record UnidadeRetiradaDTO(
+                        @NotBlank @Pattern(regexp = "[0-9]{7}") String codigoIbgeMunicipio,
+                        @NotBlank String codigoUnidade,
+                        @NotBlank String nome, @NotNull Integer tipoUnidadeId, @NotBlank String cnpj,
+                        @NotBlank String numeroCrExercito, @Pattern(regexp = "[A-Za-z]{3}") String siglaIataAeroporto,
+                        @NotBlank @Pattern(regexp = "[0-9]{10,11}|\\([0-9]{2}\\) [0-9]{4,5}-[0-9]{4}") String telefoneContato,
+                        @NotBlank @Email String emailContato,
+                        @NotBlank String horarioAtendimento, @NotBlank String cep,
+                        @NotBlank String logradouro, @NotBlank String numero, String complemento,
+                        @NotBlank String bairro, @NotNull BigDecimal taxaOperacionalRetirada,
+                        @NotNull @Positive Integer prazoDisponibilizacaoDias, @NotNull Boolean ativo, Long versao) {
+        }
 
-    public record RevisaoCheckoutDTO(
-            @NotNull Long enderecoId,
-            @NotNull Integer modalidadeEntregaId,
-            Long unidadeRetiradaId,
-            Long transportadoraPceId,
-            String codigoCupom,
-            @NotEmpty List<@Valid ItemCheckoutDTO> itens) {}
+        public record UnidadeRetiradaResponseDTO(
+                        Long id, String codigoUnidade, String nome, EnumItemDTO tipoUnidade,
+                        String cnpj, String numeroCrExercito, String siglaIataAeroporto,
+                        String telefoneContato, String emailContato, String horarioAtendimento,
+                        String cep, String logradouro, String numero, String complemento,
+                        String bairro, MunicipioResponseDTO municipio,
+                        BigDecimal taxaOperacionalRetirada, Integer prazoDisponibilizacaoDias,
+                        Boolean ativo, Long versao) {
+        }
 
-    public record RevisaoCheckoutResponseDTO(
-            BigDecimal subtotal, BigDecimal valorDesconto, String codigoCupomAplicado,
-            BigDecimal frete, BigDecimal valorSeguroPce, BigDecimal total,
-            Integer prazoEstimadoDiasUteis, EnumItemDTO modalidadeEntrega,
-            String destinoLogisticoResumo, boolean clienteElegivel, List<String> avisosLegais) {}
+        public record OpcoesLogisticaPceResponseDTO(
+                        String ufConsultada,
+                        List<UnidadeRetiradaResponseDTO> unidadesLojaEClube,
+                        List<UnidadeRetiradaResponseDTO> terminaisAereosTeca,
+                        List<TransportadoraPceResponseDTO> transportadorasPceHabilitadas) {
+        }
 
-    public record CriarPedidoDTO(
-            @NotNull UUID chaveCheckout,
-            @NotNull Long enderecoId,
-            @NotNull Integer modalidadeEntregaId,
-            Long unidadeRetiradaId,
-            Long transportadoraPceId,
-            String codigoCupom,
-            @NotNull Boolean declaracaoTermosLegaisAceita,
-            BigDecimal freteEsperado,
-            @NotEmpty List<@Valid ItemCheckoutDTO> itens) {}
+        public record ItemCheckoutDTO(
+                        @NotNull Long armaId, @NotNull @Positive Integer quantidade,
+                        BigDecimal precoEsperado) {
+        }
 
-    public record IniciarPagamentoStripeDTO(
-            @NotNull UUID chaveIdempotencia,
-            @NotNull Integer formaPagamentoId,
-            Boolean simularAprovacaoImediata) {}
+        public record RevisaoCheckoutDTO(
+                        @NotNull Long enderecoId,
+                        @NotNull Integer modalidadeEntregaId,
+                        Long unidadeRetiradaId,
+                        Long transportadoraPceId,
+                        String codigoCupom,
+                        @NotEmpty List<@Valid ItemCheckoutDTO> itens) {
+        }
 
-    public record SubmeterDocumentoConformidadeDTO(
-            @NotNull Integer tipoDocumentoId,
-            @NotBlank String numeroDocumento,
-            @NotNull Integer orgaoEmissorId,
-            String ufEmissora,
-            @NotNull LocalDate dataEmissao,
-            LocalDate dataValidade,
-            String arquivoUrl,
-            String nomeArquivo,
-            String mimeType) {}
+        public record RevisaoCheckoutResponseDTO(
+                        BigDecimal subtotal, BigDecimal valorDesconto, String codigoCupomAplicado,
+                        BigDecimal frete, BigDecimal valorSeguroPce, BigDecimal total,
+                        Integer prazoEstimadoDiasUteis, EnumItemDTO modalidadeEntrega,
+                        String destinoLogisticoResumo, boolean clienteElegivel, List<String> avisosLegais) {
+        }
 
-    public record AnalisarDocumentoAdminDTO(
-            @NotNull Boolean aprovado,
-            String motivoRejeicao,
-            String parecerGeral) {}
+        public record CriarPedidoDTO(
+                        @NotNull UUID chaveCheckout,
+                        @NotNull Long enderecoId,
+                        @NotNull Integer modalidadeEntregaId,
+                        Long unidadeRetiradaId,
+                        Long transportadoraPceId,
+                        String codigoCupom,
+                        @NotNull Boolean declaracaoTermosLegaisAceita,
+                        BigDecimal freteEsperado,
+                        @NotEmpty List<@Valid ItemCheckoutDTO> itens) {
+        }
 
-    public record FaturarAlocarSerieAdminDTO(
-            @NotBlank String numeroNota,
-            @NotBlank String serieNota,
-            @NotBlank String chaveAcessoNfe,
-            String codigoAutenticidade,
-            @NotBlank @Pattern(regexp = "[0-9]{4}") String cfop,
-            String danfeUrl,
-            @NotBlank String protocoloComunicacaoVenda48h,
-            List<Long> exemplaresIdsOpcional) {}
+        public record IniciarPagamentoStripeDTO(
+                        @NotNull UUID chaveIdempotencia,
+                        @NotNull Integer formaPagamentoId,
+                        Boolean simularAprovacaoImediata) {
+        }
 
-    public record RegistrarGuiaTrafegoDTO(
-            @NotBlank String numeroGuia,
-            @NotNull Integer tipoGuiaId,
-            @NotNull Integer orgaoEmissorId,
-            @NotBlank String codigoVerificacao,
-            @NotBlank String origemTrajeto,
-            @NotBlank String destinoAcervo,
-            @NotNull LocalDate validaDe,
-            @NotNull LocalDate validaAte,
-            @NotNull Boolean armaDesmuniciadaConfirmada,
-            String arquivoGuiaUrl) {}
+        public record SubmeterDocumentoConformidadeDTO(
+                        @NotNull Integer tipoDocumentoId,
+                        @NotBlank String numeroDocumento,
+                        @NotNull Integer orgaoEmissorId,
+                        String ufEmissora,
+                        @NotNull LocalDate dataEmissao,
+                        LocalDate dataValidade,
+                        String arquivoUrl,
+                        String nomeArquivo,
+                        String mimeType) {
+        }
 
-    public record LiberarLogisticaAdminDTO(
-            @NotNull Long guiaId, @jakarta.validation.constraints.NotEmpty List<@NotBlank String> seriesConferidas,
-            String codigoRastreio,
-            String observacao) {}
+        public record AnalisarDocumentoAdminDTO(
+                        @NotNull Boolean aprovado,
+                        String motivoRejeicao,
+                        String parecerGeral) {
+        }
 
-    public record ConfirmarEntregaTitularAdminDTO(
-            @NotBlank String recebedorNomeTitular,
-            @NotBlank String recebedorCpfVerificado,
-            String observacao) {}
+        public record FaturarAlocarSerieAdminDTO(
+                        @NotBlank String numeroNota,
+                        @NotBlank String serieNota,
+                        @NotBlank String chaveAcessoNfe,
+                        String codigoAutenticidade,
+                        @NotBlank @Pattern(regexp = "[0-9]{4}") String cfop,
+                        String danfeUrl,
+                        @NotBlank String protocoloComunicacaoVenda48h,
+                        List<Long> exemplaresIdsOpcional) {
+        }
 
-    public record EstornarPedidoDTO(@NotBlank String motivo) {}
+        public record RegistrarGuiaTrafegoDTO(
+                        @NotBlank String numeroGuia,
+                        @NotNull Integer tipoGuiaId,
+                        @NotNull Integer orgaoEmissorId,
+                        @NotBlank String codigoVerificacao,
+                        @NotBlank String origemTrajeto,
+                        @NotBlank String destinoAcervo,
+                        @NotNull LocalDate validaDe,
+                        @NotNull LocalDate validaAte,
+                        @NotNull Boolean armaDesmuniciadaConfirmada,
+                        String arquivoGuiaUrl) {
+        }
 
-    public record DocumentoConformidadeResponseDTO(
-            Long id, EnumItemDTO tipoDocumento, String numeroDocumento,
-            EnumItemDTO orgaoEmissor, String ufEmissora, LocalDate dataEmissao,
-            LocalDate dataValidade, String arquivoUrl, String nomeArquivo,
-            EnumItemDTO statusValidacao, String motivoRejeicao,
-            Instant submetidoEm, Instant avaliadoEm) {}
+        public record LiberarLogisticaAdminDTO(
+                        @NotNull Long guiaId,
+                        @jakarta.validation.constraints.NotEmpty List<@NotBlank String> seriesConferidas,
+                        String codigoRastreio,
+                        String observacao) {
+        }
 
-    public record NotaFiscalResponseDTO(
-            Long id, String numeroNota, String serieNota, String chaveAcessoNfe,
-            String cfop, BigDecimal valorProdutos, BigDecimal valorTotalNota,
-            Instant emitidaEm, String danfeUrl) {}
+        public record ConfirmarEntregaTitularAdminDTO(
+                        @NotBlank String recebedorNomeTitular,
+                        @NotBlank String recebedorCpfVerificado,
+                        String observacao) {
+        }
 
-    public record GuiaTrafegoResponseDTO(
-            Long id, String numeroGuia, EnumItemDTO tipoGuia, EnumItemDTO orgaoEmissor,
-            String codigoVerificacao, String origemTrajeto, String destinoAcervo,
-            String numerosSerieAcobertados, LocalDate validaDe, LocalDate validaAte,
-            Boolean armaDesmuniciadaConfirmada, String arquivoGuiaUrl, Instant conferidaEm) {}
+        public record EstornarPedidoDTO(@NotBlank String motivo) {
+        }
 
-    public record ProcessoConformidadeResponseDTO(
-            Long id, String protocoloInterno, EnumItemDTO orgaoRegulador,
-            EnumItemDTO faseAtual, String protocoloVenda48h, Instant vendaComunicadaEm,
-            Instant prazoLimite48h, Instant aprovadoEntregaEm, String parecerGeral,
-            List<DocumentoConformidadeResponseDTO> documentos) {}
+        public record DocumentoConformidadeResponseDTO(
+                        Long id, EnumItemDTO tipoDocumento, String numeroDocumento,
+                        EnumItemDTO orgaoEmissor, String ufEmissora, LocalDate dataEmissao,
+                        LocalDate dataValidade, String arquivoUrl, String nomeArquivo,
+                        EnumItemDTO statusValidacao, String motivoRejeicao,
+                        Instant submetidoEm, Instant avaliadoEm) {
+        }
 
-    public record ItemHistoricoDTO(Long id, String nomeArma, Integer quantidade) {}
-    public record PedidoHistoricoDTO(Long id, String codigoPedido, Instant criadoEm, EnumItemDTO status,
-            List<ItemHistoricoDTO> itens) {}
+        public record NotaFiscalResponseDTO(
+                        Long id, String numeroNota, String serieNota, String chaveAcessoNfe,
+                        String cfop, BigDecimal valorProdutos, BigDecimal valorTotalNota,
+                        Instant emitidaEm, String danfeUrl) {
+        }
 
-    public record ItemPedidoResponseDTO(
-            Long id, Long armaId, String sku, String nomeArma, String modelo,
-            String marca, String calibre, EnumItemDTO classificacaoLegal,
-            String acabamento, Integer quantidade, BigDecimal precoUnitario,
-            BigDecimal subtotal, List<String> numerosSerieAlocados) {}
+        public record GuiaTrafegoResponseDTO(
+                        Long id, String numeroGuia, EnumItemDTO tipoGuia, EnumItemDTO orgaoEmissor,
+                        String codigoVerificacao, String origemTrajeto, String destinoAcervo,
+                        String numerosSerieAcobertados, LocalDate validaDe, LocalDate validaAte,
+                        Boolean armaDesmuniciadaConfirmada, String arquivoGuiaUrl, Instant conferidaEm) {
+        }
 
-    public record PagamentoResponseDTO(
-            Long id, UUID chaveIdempotencia, EnumItemDTO provedor, EnumItemDTO forma,
-            EnumItemDTO status, BigDecimal valor, Long valorCentavos, String moeda,
-            String stripePaymentIntentId, String stripeClientSecret,
-            String bandeiraCartao, String ultimosQuatroDigitos,
-            String comprovanteUrl, Instant processadoEm, Instant estornadoEm) {}
+        public record ProcessoConformidadeResponseDTO(
+                        Long id, String protocoloInterno, EnumItemDTO orgaoRegulador,
+                        EnumItemDTO faseAtual, String protocoloVenda48h, Instant vendaComunicadaEm,
+                        Instant prazoLimite48h, Instant aprovadoEntregaEm, String parecerGeral,
+                        List<DocumentoConformidadeResponseDTO> documentos) {
+        }
 
-    public record EventoPedidoResponseDTO(
-            Long id, EnumItemDTO status, Instant ocorridoEm, String etapa, String descricao) {}
+        public record ItemHistoricoDTO(Long id, String nomeArma, Integer quantidade) {
+        }
 
-    public record EnderecoGuardaResponseDTO(
-            String destinatarioTitular, String cpfTitular, String cep, String logradouro,
-            String numero, String complemento, String bairro, String municipio, String uf) {}
+        public record PedidoHistoricoDTO(Long id, String codigoPedido, Instant criadoEm, EnumItemDTO status,
+                        List<ItemHistoricoDTO> itens) {
+        }
 
-    public record PedidoResponseDTO(
-            Long id, String codigoPedido, UUID chaveCheckout, Long clienteId,
-            String clienteNome, String clienteCpf, EnumItemDTO status,
-            EnumItemDTO modalidadeEntrega, BigDecimal subtotal, BigDecimal valorDesconto,
-            String codigoCupom, BigDecimal frete, BigDecimal valorSeguroPce, BigDecimal total,
-            Integer prazoEstimadoDiasUteis, String transportadora, String unidadeRetirada,
-            String codigoRastreio, Instant criadoEm, Instant expiraPagamentoEm,
-            Instant pagoEm, Instant liberadoLogisticaEm, Instant entregueEm,
-            String recebedorNomeTitular, Instant estornadoEm, String motivoCancelamentoEstorno,
-            EnderecoGuardaResponseDTO enderecoGuarda, List<ItemPedidoResponseDTO> itens,
-            ProcessoConformidadeResponseDTO conformidade, NotaFiscalResponseDTO notaFiscal,
-            List<GuiaTrafegoResponseDTO> guiasTrafego, List<PagamentoResponseDTO> pagamentos,
-            List<EventoPedidoResponseDTO> eventos, Long versao) {}
+        public record ItemPedidoResponseDTO(
+                        Long id, Long armaId, String sku, String nomeArma, String modelo,
+                        String marca, String calibre, EnumItemDTO classificacaoLegal,
+                        String acabamento, Integer quantidade, BigDecimal precoUnitario,
+                        BigDecimal subtotal, List<String> numerosSerieAlocados) {
+        }
 
-    public record UploadArquivoResponseDTO(
-            String chave, String url, String nomeOriginal, String mimeType, long tamanhoBytes) {}
+        public record PagamentoResponseDTO(
+                        Long id, UUID chaveIdempotencia, EnumItemDTO provedor, EnumItemDTO forma,
+                        EnumItemDTO status, BigDecimal valor, Long valorCentavos, String moeda,
+                        String stripePaymentIntentId, String stripeClientSecret, String stripeCheckoutUrl,
+                        String bandeiraCartao, String ultimosQuatroDigitos,
+                        String comprovanteUrl, Instant processadoEm, Instant estornadoEm) {
+        }
+
+        public record EventoPedidoResponseDTO(
+                        Long id, EnumItemDTO status, Instant ocorridoEm, String etapa, String descricao) {
+        }
+
+        public record EnderecoGuardaResponseDTO(
+                        String destinatarioTitular, String cpfTitular, String cep, String logradouro,
+                        String numero, String complemento, String bairro, String municipio, String uf) {
+        }
+
+        public record PedidoResponseDTO(
+                        Long id, String codigoPedido, UUID chaveCheckout, Long clienteId,
+                        String clienteNome, String clienteCpf, EnumItemDTO status,
+                        EnumItemDTO modalidadeEntrega, BigDecimal subtotal, BigDecimal valorDesconto,
+                        String codigoCupom, BigDecimal frete, BigDecimal valorSeguroPce, BigDecimal total,
+                        Integer prazoEstimadoDiasUteis, String transportadora, String unidadeRetirada,
+                        String codigoRastreio, Instant criadoEm, Instant expiraPagamentoEm,
+                        Instant pagoEm, Instant liberadoLogisticaEm, Instant entregueEm,
+                        String recebedorNomeTitular, Instant estornadoEm, String motivoCancelamentoEstorno,
+                        EnderecoGuardaResponseDTO enderecoGuarda, List<ItemPedidoResponseDTO> itens,
+                        ProcessoConformidadeResponseDTO conformidade, NotaFiscalResponseDTO notaFiscal,
+                        List<GuiaTrafegoResponseDTO> guiasTrafego, List<PagamentoResponseDTO> pagamentos,
+                        List<EventoPedidoResponseDTO> eventos, Long versao) {
+        }
+
+        public record UploadArquivoResponseDTO(
+                        String chave, String url, String nomeOriginal, String mimeType, long tamanhoBytes) {
+        }
 }
