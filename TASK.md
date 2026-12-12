@@ -1,3 +1,8 @@
+# Homepage brands (2026-12-12)
+
+- [x] Active brands, fallback names, retry and warranty validation. Angular typecheck, 113 unit tests and production build passed.
+- [x] Chromium fixture verified creation and uploaded logo display at five widths with reduced motion. Web VPS sync passed. Live Chromium matched all five active brand images against the public API.
+
 # Catalog images (2026-12-12)
 
 - [x] 41 API unit tests passed with Java 17, including upload permissions and local round trips. HTTP routing checked during VPS sync below.

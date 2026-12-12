@@ -172,3 +172,39 @@ test('galeria permite arrastar, reordenar e remover em telas pequenas', async ({
   await expect(photos).toHaveCount(1);
   await expect(page.locator('.img-card .ed-badge')).toHaveText('Capa');
 });
+
+test('nova marca ativa aparece na página inicial com a imagem enviada', async ({ page }) => {
+  const pais = { id: 1, nome: 'Brasil' };
+  const url = '/arquivos/marcas/nova.png';
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64');
+  const marcas: Record<string, unknown>[] = [];
+  await page.route('**/api/admin/paises', route => route.fulfill({ json: [pais] }));
+  await page.route('**/api/arquivos/upload/marcas', route => route.fulfill({ status: 201, json: { url } }));
+  await page.route(origem + url, route => route.fulfill({ contentType: 'image/png', body: png }));
+  await page.route('**/api/admin/marcas', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: marcas });
+    const marca = { ...route.request().postDataJSON(), id: 10, paisOrigem: pais, versao: 0 };
+    marcas.push(marca);
+    return route.fulfill({ status: 201, json: marca });
+  });
+  await page.route('**/api/catalogo/filtros', route => route.fulfill({ json: { marcas, categorias: [] } }));
+  await page.goto(origem + '/admin/marcas');
+  await page.getByText('Nova marca', { exact: true }).click();
+  await page.locator('[formControlName="nome"]').fill('Marca Nova');
+  await page.locator('[formControlName="razaoSocial"]').fill('Marca Nova Ltda');
+  await page.locator('#marca-pais').selectOption({ label: pais.nome });
+  await page.locator('input[type=file]').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png });
+  await page.getByRole('button', { name: 'Salvar marca' }).click();
+  await expect(page).toHaveURL(origem + '/admin/marcas');
+  expect(marcas[0]).toMatchObject({ ativo: true, garantiaPadraoMeses: 12, logomarcaUrl: url });
+  await page.goto(origem);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const logo = page.getByRole('img', { name: 'Marca Nova' });
+  await expect(logo).toHaveAttribute('src', url);
+  await logo.scrollIntoViewIfNeeded();
+  await logo.evaluate(el => (el as HTMLImageElement).decode());
+  for (const width of [320, 375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await logo.evaluate(el => el.getBoundingClientRect().right <= innerWidth)).toBe(true);
+  }
+});
