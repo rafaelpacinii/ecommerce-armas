@@ -47,12 +47,7 @@
             />
           </app-campo-senha>
           <small id="senha-regra">Use pelo menos oito caracteres.</small>
-          @if (sucesso()) {
-            <p class="ed-alert ed-alert-success" role="status">Senha atualizada.</p>
-          }
-          @if (erro()) {
-            <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
-          }
+
           <button
             class="ed-btn ed-btn-primary"
             type="submit"

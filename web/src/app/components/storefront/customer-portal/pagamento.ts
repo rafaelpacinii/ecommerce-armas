@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { FormsModule } from '@angular/forms';
 import { StripeCheckoutService } from '../../../services/stripe-checkout.service';
 import { codigoOuIdPedido, urlPedidoCliente } from '../../../utils/rotas-cliente';
@@ -27,6 +28,7 @@ import { PedidoResponseDTO } from '../../../models/pedido.model';
   styleUrl: './pagamento.css',
 })
 export class PagamentoPageComponent implements OnInit, OnDestroy {
+  private readonly feedback = inject(FeedbackModalService);
   protected readonly urlPedidoCliente = urlPedidoCliente;
   private readonly route = inject(ActivatedRoute);
   private readonly stripe = inject(StripeCheckoutService);
@@ -64,7 +66,7 @@ export class PagamentoPageComponent implements OnInit, OnDestroy {
       const pendente = p.pagamentos?.find(pagamento => pagamento.status.id === 1);
       this.sessaoAberta.set(!!pendente);
       if (pendente) this.forma = pendente.forma.id;
-      if (history.state?.falhaStripe) this.erro.set('Pedido salvo. Não foi possível abrir a Stripe. Confira a forma de pagamento e tente novamente.');
+      if (history.state?.falhaStripe) this.feedback.erro('Pedido salvo. Não foi possível abrir a Stripe. Confira a forma de pagamento e tente novamente.');
       this.configPag.set(cfg);
       this.iniciarContador(p.expiraPagamentoEm);
 
@@ -86,9 +88,10 @@ export class PagamentoPageComponent implements OnInit, OnDestroy {
     this.processando.set(true);
     try {
       if (await this.stripe.iniciar(p, this.forma)) return;
+      this.feedback.sucesso('Pagamento processado.');
       await this.router.navigateByUrl(urlPedidoCliente(p.codigoPedido));
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Falha ao processar o pagamento.'));
+      this.feedback.erro(extrairMensagemErro(e, 'Falha ao processar o pagamento.'));
       this.processando.set(false);
     }
   }

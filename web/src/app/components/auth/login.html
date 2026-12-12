@@ -50,9 +50,7 @@
           }
           <button type="button" [disabled]="enviando()" (click)="reiniciar()">Alterar e-mail</button>
         }
-        @if (erro()) {
-          <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
-        }
+
         <button
           class="ed-btn ed-btn-primary"
           type="submit"

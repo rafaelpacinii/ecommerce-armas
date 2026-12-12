@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { AdminApiService } from '../../../services/admin-api.service';
@@ -23,6 +24,6 @@ describe('Administrative active switch', () => {
 
     expect(api.atualizarAtivo).toHaveBeenCalledWith('cupons', 17, false, 2);
     expect(toggle.getAttribute('aria-checked')).toBe('true');
-    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('Atualize a lista.');
+    expect(TestBed.inject(FeedbackModalService).atual()?.mensagem).toContain('Atualize a lista.');
   });
 });

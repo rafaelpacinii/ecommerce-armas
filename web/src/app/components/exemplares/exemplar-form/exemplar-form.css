@@ -2,3 +2,25 @@
     .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.9rem; }
     .wide { grid-column: 1 / -1; }
     .acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+
+.historico {
+  padding-inline-start: 1rem;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.historico li {
+  position: relative;
+  padding: 0 0 1.25rem 1.25rem;
+  border-inline-start: 2px solid var(--border-strong);
+}
+.historico li::before {
+  content: '';
+  position: absolute;
+  inset: .35rem auto auto -.375rem;
+  width: .625rem;
+  height: .625rem;
+  background: var(--prussian-blue);
+  border-radius: 50%;
+}
+.historico li:last-child { border-color: transparent; padding-bottom: 0; }
+.historico p { margin: .35rem 0; }

@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../services/feedback-modal.service';
 import { CampoSenhaComponent } from '../shared/campo-senha/campo-senha';
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -12,14 +13,13 @@ import { extrairMensagemErro } from '../../utils/formatters';
   styleUrl: './confirmar-endereco.css',
 })
 export class ConfirmarEnderecoComponent {
+  private readonly feedback = inject(FeedbackModalService);
   readonly endereco = input.required<string>();
   readonly verificado = input(false);
   readonly permiteAlteracao = input(false);
   private readonly auth = inject(AuthService);
   readonly disponivel = signal<boolean | null>(null);
   readonly enviando = signal(false);
-  readonly mensagem = signal('');
-  readonly erro = signal('');
   readonly form = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
     senhaAtual: ['', [Validators.required, Validators.maxLength(128)]],
@@ -34,20 +34,18 @@ export class ConfirmarEnderecoComponent {
   async enviar(): Promise<void> {
     if (this.enviando()) return;
     if (this.form.invalid) {
-      this.erro.set('Informe um e-mail válido e a senha atual.');
+      this.feedback.erro('Informe um e-mail válido e a senha atual.');
       return;
     }
     const { email, senhaAtual } = this.form.getRawValue();
     const destino = email.trim();
-    this.erro.set('');
-    this.mensagem.set('');
     this.enviando.set(true);
     try {
       await this.auth.solicitarConfirmacaoEmail(destino, senhaAtual);
       this.form.controls.senhaAtual.reset();
-      this.mensagem.set(`Enviamos um link para ${destino}. O link vale por 15 minutos.`);
+      this.feedback.sucesso(`Enviamos um link para ${destino}. O link vale por 15 minutos.`);
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Não foi possível enviar a confirmação.'));
+      this.feedback.erro(extrairMensagemErro(e, 'Não foi possível enviar a confirmação.'));
     } finally {
       this.enviando.set(false);
     }

@@ -93,6 +93,7 @@ export interface DocumentoConformidadeResponseDTO {
 }
 
 export interface NotaFiscalResponseDTO {
+  alocacaoEncerrada: boolean;
   id: number;
   numeroNota: string;
   serieNota: string;
@@ -147,6 +148,7 @@ export interface ItemPedidoResponseDTO {
   precoUnitario: number;
   subtotal: number;
   numerosSerieAlocados: string[];
+  numerosSerieReservados?: string[];
 }
 
 export interface EventoPedidoResponseDTO {

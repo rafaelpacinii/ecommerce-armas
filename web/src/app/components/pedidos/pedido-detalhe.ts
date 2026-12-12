@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../services/feedback-modal.service';
 import { BreadcrumbsComponent } from '../shared/breadcrumbs/breadcrumbs';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -56,6 +57,7 @@ const UNIDADES: Record<string, string> = { RESERVADA: 'Reservada', FATURADA: 'Fa
   styleUrl: './pedido-detalhe.css',
 })
 export class PedidoDetalhePageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   private readonly api = inject(ComprasApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -118,7 +120,7 @@ export class PedidoDetalhePageComponent {
     if (!arquivo) return;
     this.erro.set('');
     if (arquivo.size > 1024) {
-      this.erro.set('Selecione um arquivo de documento válido para este pedido.');
+      this.feedback.erro('Selecione um arquivo de documento válido para este pedido.');
       input.value = '';
       return;
     }
@@ -132,11 +134,11 @@ export class PedidoDetalhePageComponent {
       if (conteudo === legivel) this.amostra = 'LEGIVEL';
       else if (conteudo === ilegivel) this.amostra = 'ILEGIVEL';
       else {
-        this.erro.set('Selecione um arquivo de documento válido para este pedido.');
+        this.feedback.erro('Selecione um arquivo de documento válido para este pedido.');
         input.value = '';
       }
     } catch {
-      this.erro.set('Não foi possível conferir o arquivo enviado.');
+      this.feedback.erro('Não foi possível conferir o arquivo enviado.');
       input.value = '';
     } finally {
       this.validandoArquivo.set(false);
@@ -161,7 +163,7 @@ export class PedidoDetalhePageComponent {
     if (this.enviando() || this.validandoArquivo()) return;
     const motivo = this.motivo.trim();
     if (acao === 'SOLICITAR_CORRECAO' && !motivo) {
-      this.erro.set('Preencha o motivo da correção.');
+      this.feedback.erro('Preencha o motivo da correção.');
       return;
     }
     const id = this.id();
@@ -182,10 +184,11 @@ export class PedidoDetalhePageComponent {
       });
       if (id === this.id()) {
         this.detalhe.set(resultado);
+        this.feedback.sucesso('Pedido atualizado.');
         this.motivo = '';
       }
     } catch (e) {
-      if (id === this.id()) this.erro.set(extrairMensagemErro(e, 'Não foi possível concluir a ação.'));
+      if (id === this.id()) this.feedback.erro(extrairMensagemErro(e, 'Não foi possível concluir a ação.'));
     } finally {
       this.enviando.set(false);
     }

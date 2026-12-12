@@ -80,3 +80,9 @@ classDiagram
 
 The association tables use the owner key and module ID as a composite primary
 key. The administrator mapping uses a JPA element collection.
+
+## V17 inventory lifecycle
+
+An order item temporarily reserves multiple units. Each unit can have many
+historical invoice allocations and one open allocation. The ledger is a SQL
+table read through a projection. [Migration and recovery](../adr/0014-serialized-inventory.md)

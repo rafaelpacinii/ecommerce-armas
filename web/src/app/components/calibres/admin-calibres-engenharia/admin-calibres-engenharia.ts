@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { idDeSlugAdmin, slugAdmin, usarUrlListaAdmin } from "../../../utils/admin-list-url";
 import { AdminActiveToggleComponent } from "../../shared/admin-active-toggle/admin-active-toggle";
 import { AdminEditLinkComponent } from "../../shared/admin-edit-link/admin-edit-link";
@@ -44,6 +45,7 @@ type Aba = (typeof ABAS)[number]["id"];
   styleUrl: './admin-calibres-engenharia.css',
 })
 export class AdminCalibresEngenhariaPageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly rotaEdicao = signal(false);
@@ -73,7 +75,6 @@ export class AdminCalibresEngenhariaPageComponent {
   readonly salvando = signal(false);
   readonly falhaCarga = signal(false);
   readonly erro = signal("");
-  readonly erroEditor = signal("");
   readonly editor = signal<{ id: number | null; versao?: number } | null>(null);
   readonly linhas = computed(() => {
     switch (this.aba()) {
@@ -195,7 +196,6 @@ export class AdminCalibresEngenhariaPageComponent {
 
   private editar(id: number | null): void {
     if (this.salvando() || this.carregando()) return;
-    this.erroEditor.set("");
     const calibre = this.calibres().find((item) => item.id === id);
     this.calibre.reset(this.aba() === "calibres" && calibre ? {
       codigoNominal: calibre.codigoNominal, nomeComercial: calibre.nomeComercial,
@@ -289,13 +289,12 @@ export class AdminCalibresEngenhariaPageComponent {
     const editor = this.editor();
     if (!editor || this.salvando()) return;
     this.salvando.set(true);
-    this.erroEditor.set("");
     try {
       switch (this.aba()) {
         case "calibres": {
           const dados = this.calibre.getRawValue();
           if (this.calibre.invalid || !dados.codigoNominal.trim() || !dados.nomeComercial.trim()) {
-            this.erroEditor.set("Revise os campos obrigatórios do calibre.");
+            this.feedback.erro("Revise os campos obrigatórios do calibre.");
             return;
           }
           await this.api.salvarCalibre(editor.id, {
@@ -314,7 +313,7 @@ export class AdminCalibresEngenhariaPageComponent {
               ({ id }) => id === dados.categoriaMaterialId,
             )
           ) {
-            this.erroEditor.set("Informe o nome e a categoria do material.");
+            this.feedback.erro("Informe o nome e a categoria do material.");
             return;
           }
           const registro = await this.api.salvarMaterial(editor.id, {
@@ -337,7 +336,7 @@ export class AdminCalibresEngenhariaPageComponent {
             !corPredominante ||
             !tipoTratamento
           ) {
-            this.erroEditor.set(
+            this.feedback.erro(
               "Informe o nome, a cor predominante e o tratamento.",
             );
             return;
@@ -360,7 +359,7 @@ export class AdminCalibresEngenhariaPageComponent {
             !dados.fabricante.trim() ||
             !this.tiposMira().some(({ id }) => id === dados.tipoMiraId)
           ) {
-            this.erroEditor.set(
+            this.feedback.erro(
               "Informe o modelo, o fabricante e o tipo de mira.",
             );
             return;
@@ -376,9 +375,10 @@ export class AdminCalibresEngenhariaPageComponent {
           break;
         }
       }
+      this.feedback.sucesso('Registro salvo.');
       await this.router.navigate(["/admin", this.aba()], { queryParamsHandling: "preserve" });
     } catch (erro) {
-      this.erroEditor.set(
+      this.feedback.erro(
         extrairMensagemErro(erro, "Não foi possível salvar o registro."),
       );
     } finally {

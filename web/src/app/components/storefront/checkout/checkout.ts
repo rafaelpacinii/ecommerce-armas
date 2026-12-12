@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { StripeCheckoutService } from '../../../services/stripe-checkout.service';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs';
 import { FORMA_PAGAMENTO } from '../../../models/pagamento.model';
@@ -32,6 +33,7 @@ export type AbaModalidadeCheckout = 'loja' | 'clube' | 'teca' | 'transportadora'
   styleUrl: './checkout.css',
 })
 export class CheckoutPageComponent implements OnInit {
+  private readonly feedback = inject(FeedbackModalService);
   protected readonly referenciaRota = referenciaRota;
   protected readonly cart = inject(CartService);
   private readonly catalogoApi = inject(CatalogoApiService);
@@ -79,7 +81,12 @@ export class CheckoutPageComponent implements OnInit {
     return end !== null && !end.possuiCofreHomologado;
   });
 
-  protected readonly erroCredencial = computed(() => /credencial/i.test(this.erro() ?? ''));
+  protected readonly erroCredencial = signal(false);
+
+  private falhaCheckout(mensagem: string): void {
+    this.erroCredencial.set(/credencial/i.test(mensagem));
+    this.feedback.erro(mensagem);
+  }
 
   protected readonly ufSelecionada = computed(
     () => this.enderecoSelecionado()?.municipio.uf ?? null,
@@ -233,10 +240,11 @@ export class CheckoutPageComponent implements OnInit {
           precoEsperado: i.preco,
         })),
       });
+      this.erroCredencial.set(false);
       this.revisao.set(rev);
     } catch (e) {
       this.revisao.set(null);
-      this.erro.set(extrairMensagemErro(e, 'Não foi possível validar elegibilidade do checkout.'));
+      this.falhaCheckout(extrairMensagemErro(e, 'Não foi possível validar elegibilidade do checkout.'));
     } finally {
       this.revisando.set(false);
     }
@@ -274,9 +282,10 @@ export class CheckoutPageComponent implements OnInit {
           return;
         }
       }
+      this.feedback.sucesso('Pedido criado. Continue para o pagamento.');
       await this.router.navigate(rotaPagamento(pedido.codigoPedido));
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Não foi possível finalizar o pedido.'));
+      this.falhaCheckout(extrairMensagemErro(e, 'Não foi possível finalizar o pedido.'));
     } finally {
       this.criandoPedido.set(false);
     }

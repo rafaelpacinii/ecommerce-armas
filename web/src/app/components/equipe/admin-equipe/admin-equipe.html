@@ -27,15 +27,11 @@
   </form>
   @if (erro()) {
   <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
-  } @if (convite()) {
-  <div class="ed-alert ed-alert-success" role="status"><strong>Convite emitido:</strong> {{ convite() }}</div>
   }
 </section>
 } @else { @if (carregando()) {
 <p role="status">Carregando equipe…</p>
-} @if (sucesso()) {
-<p class="ed-alert ed-alert-success" role="status">{{ sucesso() }}</p>
-} @if (erro() && !editando()) {
+}  @if (erro() && !editando()) {
 <p role="alert">{{ erro() }}</p>
 <button class="ed-btn ed-btn-outline" (click)="carregar()">Tentar novamente</button>
 } @for (a of equipe(); track a.id) {

@@ -136,9 +136,10 @@ class PedidoEventoConsumersTest {
     }
 
     private Arma adicionarItem(long id, int saldo) {
-        Arma arma = new Arma();
+        Arma arma = new Arma() {
+            @Override public Integer getQuantidadeEstoque() { return saldo; }
+        };
         arma.setId(id);
-        arma.setQuantidadeEstoque(saldo);
         ItemPedido item = new ItemPedido();
         item.setArma(arma);
         pedido.getItens().add(item);

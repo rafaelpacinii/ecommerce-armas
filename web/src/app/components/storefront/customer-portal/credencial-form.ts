@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { InputMaskDirective } from '../../../directives/input-mask.directive';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,6 +16,7 @@ import { EnumItemDTO } from '../../../models/api.model';
   styleUrl: './credencial-form.css',
 })
 export class CredencialFormPageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   private readonly catalogo = inject(CatalogoApiService);
   private readonly cliente = inject(ClienteApiService);
   private readonly router = inject(Router);
@@ -56,16 +58,17 @@ export class CredencialFormPageComponent {
     const numero = dados.numeroCredencial.trim();
     if (this.form.invalid || !FORMATO_CREDENCIAL.test(numero) || !dados.ufOuRegiaoMilitar.trim()
       || (dados.dataValidade && dados.dataValidade < dados.dataEmissao)) {
-      this.erro.set('Confira o número, o órgão emissor e as datas da credencial.');
+      this.feedback.erro('Confira o número, o órgão emissor e as datas da credencial.');
       return;
     }
     this.salvando.set(true);
     this.erro.set('');
     try {
       await this.cliente.adicionarCredencial({ ...dados, numeroCredencial: numero, dataValidade: dados.dataValidade || null });
+      this.feedback.sucesso('Credencial cadastrada.');
       await this.router.navigateByUrl('/minha-conta/credenciais');
     } catch (erro) {
-      this.erro.set(extrairMensagemErro(erro, 'Não foi possível cadastrar a credencial.'));
+      this.feedback.erro(extrairMensagemErro(erro, 'Não foi possível cadastrar a credencial.'));
     } finally {
       this.salvando.set(false);
     }

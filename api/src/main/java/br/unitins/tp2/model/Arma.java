@@ -134,7 +134,7 @@ public class Arma extends DefaultEntity {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal preco;
 
-    @Column(name = "quantidade_estoque", nullable = false)
+    @org.hibernate.annotations.Formula("estoque_disponivel(id)")
     private Integer quantidadeEstoque = 0;
 
     @Column(name = "garantia_meses", nullable = false)
@@ -238,7 +238,6 @@ public class Arma extends DefaultEntity {
     public BigDecimal getPreco() { return preco; }
     public void setPreco(BigDecimal preco) { this.preco = preco; }
     public Integer getQuantidadeEstoque() { return quantidadeEstoque; }
-    public void setQuantidadeEstoque(Integer quantidadeEstoque) { this.quantidadeEstoque = quantidadeEstoque; }
     public Integer getGarantiaMeses() { return garantiaMeses; }
     public void setGarantiaMeses(Integer garantiaMeses) { this.garantiaMeses = garantiaMeses; }
     public Boolean getDestaque() { return destaque; }

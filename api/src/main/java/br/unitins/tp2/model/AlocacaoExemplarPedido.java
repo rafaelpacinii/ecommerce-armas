@@ -5,7 +5,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
 @Entity
@@ -15,8 +14,8 @@ public class AlocacaoExemplarPedido extends DefaultEntity {
     @JoinColumn(name = "item_pedido_id", nullable = false)
     private ItemPedido itemPedido;
 
-    @OneToOne(optional = false)
-    @JoinColumn(name = "exemplar_arma_id", nullable = false, unique = true)
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "exemplar_arma_id", nullable = false)
     private ExemplarArma exemplarArma;
 
     @ManyToOne(optional = false)
@@ -29,8 +28,17 @@ public class AlocacaoExemplarPedido extends DefaultEntity {
     @Column(name = "alocado_em", nullable = false)
     private Instant alocadoEm;
 
+    @Column(name = "arma_id", nullable = false)
+    private Long armaId;
+
+    @Column(name = "encerrado_em")
+    private Instant encerradoEm;
+
+    public Instant getEncerradoEm() { return encerradoEm; }
+    public void encerrar(Instant data) { encerradoEm = data; }
+
     public ItemPedido getItemPedido() { return itemPedido; }
-    public void setItemPedido(ItemPedido itemPedido) { this.itemPedido = itemPedido; }
+    public void setItemPedido(ItemPedido itemPedido) { this.itemPedido = itemPedido; armaId = itemPedido.getArma().getId(); }
     public ExemplarArma getExemplarArma() { return exemplarArma; }
     public void setExemplarArma(ExemplarArma exemplarArma) { this.exemplarArma = exemplarArma; }
     public Administrador getAlocadoPorAdmin() { return alocadoPorAdmin; }

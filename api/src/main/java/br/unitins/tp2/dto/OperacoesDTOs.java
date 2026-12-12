@@ -282,8 +282,12 @@ public final class OperacoesDTOs {
                         @NotBlank @Pattern(regexp = "[0-9]{4}") String cfop,
                         String danfeUrl,
                         @NotBlank String protocoloComunicacaoVenda48h,
-                        List<Long> exemplaresIdsOpcional) {
+                        List<@NotBlank String> numerosSerie) {
         }
+
+        public record DevolucaoFiscalDTO(String chaveDevolucao,
+                        @jakarta.validation.constraints.Size(max = 60) String protocoloCancelamento,
+                        @NotBlank @jakarta.validation.constraints.Size(max = 200) String motivo) {}
 
         public record RegistrarGuiaTrafegoDTO(
                         @NotBlank String numeroGuia,
@@ -325,7 +329,7 @@ public final class OperacoesDTOs {
         public record NotaFiscalResponseDTO(
                         Long id, String numeroNota, String serieNota, String chaveAcessoNfe,
                         String cfop, BigDecimal valorProdutos, BigDecimal valorTotalNota,
-                        Instant emitidaEm, String danfeUrl) {
+                        Instant emitidaEm, String danfeUrl, boolean alocacaoEncerrada) {
         }
 
         public record GuiaTrafegoResponseDTO(
@@ -353,7 +357,7 @@ public final class OperacoesDTOs {
                         Long id, Long armaId, String sku, String nomeArma, String modelo,
                         String marca, String calibre, EnumItemDTO classificacaoLegal,
                         String acabamento, Integer quantidade, BigDecimal precoUnitario,
-                        BigDecimal subtotal, List<String> numerosSerieAlocados) {
+                        BigDecimal subtotal, List<String> numerosSerieAlocados, List<String> numerosSerieReservados) {
         }
 
         public record PagamentoResponseDTO(

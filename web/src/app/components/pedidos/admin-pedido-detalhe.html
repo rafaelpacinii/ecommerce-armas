@@ -6,9 +6,6 @@
     @if (erro()) {
       <div role="alert" class="ed-alert ed-alert-danger mb-16">{{ erro() }}</div>
     }
-    @if (sucesso()) {
-      <div class="ed-alert ed-alert-success mb-16">{{ sucesso() }}</div>
-    }
 
     @if (carregando()) {
       <div class="ed-card">Carregando mesa de inspeção do Armeiro...</div>
@@ -68,7 +65,7 @@
                           Visualizar Documento
                         </button>
                       }
-                      @if (doc.statusValidacao.id !== 3) {
+                      @if (p.status.id < 7 && doc.statusValidacao.id !== 3) {
                         <button
                           type="button"
                           class="ed-btn ed-btn-primary ed-btn-sm"
@@ -137,6 +134,9 @@
                   />
                 </div>
                 <div class="span-2">
+                  <label class="ed-field">Séries conferidas no cofre, separadas por vírgula
+                    <input class="ed-input" name="seriesFisicas" [(ngModel)]="seriesFisicas" required />
+                  </label>
                   <button type="submit" class="ed-btn ed-btn-primary" [disabled]="ocupado()">
                     Registrar NF-e e alocar séries
                   </button>
@@ -272,6 +272,9 @@
               <div class="aside-row">
                 <strong>{{ item.nomeArma }}</strong>
                 <small>{{ item.quantidade }}× · {{ item.calibre }} · {{ item.sku }}</small>
+                @for (sn of item.numerosSerieReservados; track sn) {
+                  <small>Reserva · {{ sn }}</small>
+                }
                 @for (sn of item.numerosSerieAlocados; track sn) {
                   <span class="ed-badge ed-badge-forest ed-mono mt-6">Série: {{ sn }}</span>
                 }
@@ -286,7 +289,26 @@
               {{ p.enderecoGuarda.cep }}
             </p>
 
-            @if (p.status.id < 7) {
+            @if (p.notaFiscal && !p.entregueEm && !p.notaFiscal.alocacaoEncerrada) {
+              <form class="mt-20 pt-16 border-top" (ngSubmit)="devolver(p.id)">
+                <h3>Cancelamento fiscal ou devolução</h3>
+                <p>Encerra a alocação e bloqueia os exemplares para inspeção. O estorno financeiro é separado.</p>
+                <label class="ed-field">Comprovante
+                  <select class="ed-select" name="tipoFiscal" [(ngModel)]="tipoFiscal" (change)="referenciaFiscal = ''">
+                    <option value="protocolo">Protocolo de cancelamento</option>
+                    <option value="chave">Chave da NF-e de devolução</option>
+                  </select>
+                </label>
+                <label class="ed-field">Número do comprovante
+                  <input class="ed-input" name="referenciaFiscal" [(ngModel)]="referenciaFiscal" required maxlength="60" />
+                </label>
+                <label class="ed-field">Motivo
+                  <textarea class="ed-input" name="motivoFiscal" [(ngModel)]="motivoFiscal" required maxlength="200"></textarea>
+                </label>
+                <button class="ed-btn ed-btn-danger mt-10" [disabled]="ocupado()">Registrar evento fiscal</button>
+              </form>
+            }
+            @if (p.status.id < 7 || (p.status.id === 8 && p.notaFiscal)) {
               <div class="mt-20 pt-16 border-top">
                 <h3>Estorno / Reprovação</h3>
                 <input

@@ -20,14 +20,12 @@
         @if (erro()) {
           <div class="ed-alert ed-alert-danger mb-20">
             {{ erro() }}
-            @if (erroCredencial()) {
-              <div class="mt-12">
-                <a routerLink="/minha-conta/credenciais" class="ed-btn ed-btn-outline ed-btn-sm">
-                  Gerenciar credenciais em Minha conta
-                </a>
-              </div>
-            }
           </div>
+        }
+        @if (erroCredencial()) {
+          <a routerLink="/minha-conta/credenciais" class="ed-btn ed-btn-outline ed-btn-sm">
+            Gerenciar credenciais em Minha conta
+          </a>
         }
 
         <div class="checkout-grid">

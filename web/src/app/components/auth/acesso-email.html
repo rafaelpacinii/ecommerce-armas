@@ -1,12 +1,7 @@
 
     <section class="ed-card" aria-labelledby="titulo-email">
       <h1 id="titulo-email">{{ titulo }}</h1>
-      @if (mensagem()) {
-        <p class="ed-alert ed-alert-success" role="status">{{ mensagem() }}</p>
-      }
-      @if (erro()) {
-        <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
-      }
+
       @if (!concluido()) {
         @if (token()) {
           @if (recuperacao) {

@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -16,13 +17,13 @@ import { ComprasApiService } from '../../../services/compras-api.service';
   styleUrl: './catalogo-produtos.css',
 })
 export class CatalogoProdutosComponent {
+  private readonly feedback = inject(FeedbackModalService);
   private readonly api = inject(ComprasApiService);
   readonly auth = inject(AuthService);
   readonly carrinho = inject(CarrinhoCatalogoService);
   readonly busca = input('');
   readonly produtos = signal<ProdutoCatalogo[]>([]);
   readonly situacao = usarElegibilidadePedido();
-  readonly mensagem = signal('');
   readonly carregandoCatalogo = signal(true);
   readonly erroCatalogo = signal('');
   readonly visiveis = computed(() => {
@@ -61,6 +62,6 @@ export class CatalogoProdutosComponent {
     if (!this.podeAdicionar(produto)) return;
     const quantidade = (this.carrinho.quantidades()[produto.codigo] ?? 0) + 1;
     this.carrinho.definir(produto.codigo, quantidade);
-    this.mensagem.set(produto.nome + ' no carrinho (' + quantidade + ').');
+    this.feedback.sucesso(produto.nome + ' no carrinho (' + quantidade + ').');
   }
 }

@@ -213,7 +213,6 @@ export interface ArmaDTO {
   codigoProdutoPce?: string | null;
   codigoNcm: string;
   preco: number;
-  quantidadeEstoque: number;
   garantiaMeses?: number | null;
   destaque: boolean;
   ordemDestaque?: number | null;
@@ -272,7 +271,17 @@ export interface ArmaResponseDTO {
   versao: number;
 }
 
+export interface MovimentoExemplar {
+  statusAnterior: number | null;
+  statusNovo: number;
+  pedidoId: number | null;
+  adminId: number | null;
+  motivo: string;
+  ocorridoEm: string;
+}
+
 export interface ExemplarArmaDTO {
+  motivo?: string;
   armaId: number;
   numeroSerie: string;
   codigoRastreioSinar?: string | null;

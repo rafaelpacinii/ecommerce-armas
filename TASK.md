@@ -1,3 +1,11 @@
+# Serialized stock and feedback (2026-12-12)
+
+- [x] Fresh Flyway and V16 upgrade on disposable PostgreSQL 16 passed. EstoqueIT passed all three scenarios including concurrent checkout, SKIP LOCKED, cancellation, stock edits, invoice swap, fiscal reversal, history and integrity errors.
+- [x] Angular typecheck, 107 unit tests and production build passed. All 13 Chromium checks passed after retaining the trigger across async submission, including Enter, Escape and reduced motion at five widths.
+- [x] BR-CAT-02, ADR 0014 and HTTP contracts updated. Rendered four SVGs locally using PlantUML. git diff --check passed.
+- [x] 40 API unit tests and Maven release clean verify passed. The final EstoqueIT run also covered payment expiry rollback handling and protected manual transitions. Test OIDC identities, RabbitMQ producer excluded, no external payment or fiscal calls.
+- [x] PostgreSQL backup and sync-vps.sh auto passed. Flyway migrated V16 to V17. Health, readiness, OpenAPI and Swagger UI returned 200. Both new staff routes are in deployed OpenAPI.
+
 # Staff permissions and storefront (2026-12-11)
 
 - [x] Verify module enforcement, invitation grants and last manager protection. EquipeIT passed on PostgreSQL 16 with simulated OIDC and identity provisioning.

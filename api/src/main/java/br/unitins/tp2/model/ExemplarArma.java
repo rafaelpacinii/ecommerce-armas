@@ -39,6 +39,13 @@ public class ExemplarArma extends DefaultEntity {
     @Column(name = "data_entrada_estoque", nullable = false)
     private LocalDate dataEntradaEstoque;
 
+    @ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
+    @JoinColumn(name = "reserva_item_id")
+    private ItemPedido reserva;
+
+    public ItemPedido getReserva() { return reserva; }
+    public void setReserva(ItemPedido reserva) { this.reserva = reserva; }
+
     @Version
     @Column(nullable = false)
     private Long versao = 0L;

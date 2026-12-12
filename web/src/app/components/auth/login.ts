@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../services/feedback-modal.service';
 import { CampoSenhaComponent } from '../shared/campo-senha/campo-senha';
 import { cpfValido } from "../../utils/field-formats";
 import { DADOS_PESSOAIS_URL, idPedidoCliente } from "../../utils/rotas-cliente";
@@ -21,13 +22,13 @@ import { InputMaskDirective } from "../../directives/input-mask.directive";
   styleUrl: './login.css',
 })
 export class LoginPageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   readonly opcoesEmail = signal<{email: boolean; acesso: boolean} | null>(null);
   readonly etapa = signal<"email" | "senha" | "convite">("email");
   readonly enviando = signal(false);
-  readonly erro = signal("");
   readonly erroConfirmacaoSenha = signal("");
   readonly form = inject(FormBuilder).nonNullable.group({
     email: ["", [Validators.required, Validators.email]],
@@ -45,7 +46,6 @@ export class LoginPageComponent {
 
   reiniciar(): void {
     this.form.reset();
-    this.erro.set("");
     this.erroConfirmacaoSenha.set("");
     this.etapa.set("email");
   }
@@ -53,7 +53,6 @@ export class LoginPageComponent {
   async entrar(): Promise<void> {
     if (this.enviando()) return;
     this.enviando.set(true);
-    this.erro.set("");
     this.erroConfirmacaoSenha.set("");
     try {
       const { email, senha } = this.form.getRawValue();
@@ -66,7 +65,7 @@ export class LoginPageComponent {
         const { codigo, nomeCompleto, cpf, dataNascimento, confirmacaoSenha } = this.form.getRawValue();
         if (!/^\d{6}$/.test(codigo) || nomeCompleto.trim().length < 3
             || !cpfValido(cpf) || !dataNascimento || senha.length < 12 || this.form.controls.senha.invalid) {
-          this.erro.set("Revise o código, o nome, o CPF, a data de nascimento e a senha do convite.");
+          this.feedback.erro("Revise o código, o nome, o CPF, a data de nascimento e a senha do convite.");
           return;
         }
         if (confirmacaoSenha !== senha) {
@@ -77,7 +76,7 @@ export class LoginPageComponent {
         this.etapa.set("senha");
       }
       if (!this.form.controls.email.valid || !this.form.controls.senha.valid) {
-        this.erro.set("Dados de acesso inválidos.");
+        this.feedback.erro("Dados de acesso inválidos.");
         return;
       }
       const sessao = await this.auth.login({ email: email.trim(), senha });
@@ -95,9 +94,10 @@ export class LoginPageComponent {
             : retornoValido
               ? retorno
               : "/minha-conta";
+      this.feedback.sucesso('Acesso autorizado.');
       await this.router.navigateByUrl(destino);
     } catch (erro) {
-      this.erro.set(this.etapa() === "senha" ? "Dados de acesso inválidos." : extrairMensagemErro(erro, "Não foi possível entrar."));
+      this.feedback.erro(this.etapa() === "senha" ? "Dados de acesso inválidos." : extrairMensagemErro(erro, "Não foi possível entrar."));
     } finally {
       this.enviando.set(false);
     }

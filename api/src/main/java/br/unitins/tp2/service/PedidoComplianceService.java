@@ -43,6 +43,7 @@ public class PedidoComplianceService {
     ArmaRepository armaRepository;
     @Inject
     ExemplarArmaRepository exemplarRepository;
+    @Inject MovimentacaoExemplarRepository movimentos;
     @Inject
     EnderecoRepository enderecoRepository;
     @Inject
@@ -214,10 +215,6 @@ public class PedidoComplianceService {
                 throw new ConflitoNegocioException(
                         "O preço da arma '" + arma.getNome() + "' foi atualizado. Revise o checkout.");
             }
-            if (arma.getQuantidadeEstoque() < reqItem.quantidade()) {
-                throw new ConflitoNegocioException("Estoque insuficiente para '" + arma.getNome() + "'.");
-            }
-            arma.setQuantidadeEstoque(arma.getQuantidadeEstoque() - reqItem.quantidade());
             subtotal = subtotal.add(arma.getPreco().multiply(BigDecimal.valueOf(reqItem.quantidade())));
         }
 
@@ -301,13 +298,18 @@ public class PedidoComplianceService {
                 "Pedido criado", "Estoque reservado atomicamente; aguardando confirmação de pagamento.");
 
         pedidoRepository.persist(pedido);
+        for (ItemPedido item : pedido.getItens()) reservar(item);
         if (pedidoCriadoEvent != null) {
             pedidoCriadoEvent.fire(PedidoEventoProducer.criarEvento(pedido, agora));
         }
         return ResponseMappers.toPedido(pedido);
     }
 
-    @Transactional
+    static class ReservaExpirada extends ConflitoNegocioException {
+        ReservaExpirada() { super("O prazo de pagamento deste pedido expirou e a reserva foi liberada."); }
+    }
+
+    @Transactional(dontRollbackOn = ReservaExpirada.class)
     public PagamentoResponseDTO iniciarPagamento(Long pedidoId, IniciarPagamentoStripeDTO dto) {
         Cliente cliente = authService.obterClienteAutenticado();
         Pedido pedido = pedidoRepository.lockById(pedidoId)
@@ -317,7 +319,7 @@ public class PedidoComplianceService {
         Instant agora = Instant.now();
         if (pedido.getStatus() == StatusPedido.AGUARDANDO_PAGAMENTO && agora.isAfter(pedido.getExpiraPagamentoEm())) {
             expirarOuCancelarInterno(pedido, StatusPedido.EXPIRADO, "Prazo de pagamento expirado.");
-            throw new ConflitoNegocioException("O prazo de pagamento deste pedido expirou e a reserva foi liberada.");
+            throw new ReservaExpirada();
         }
         if (pedido.getStatus() != StatusPedido.AGUARDANDO_PAGAMENTO) {
             throw new ConflitoNegocioException("Este pedido não está aguardando pagamento.");
@@ -524,6 +526,9 @@ public class PedidoComplianceService {
         Administrador admin = authService.obterAdministradorAutenticado();
         Pedido pedido = pedidoRepository.lockById(pedidoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
+        if (pedido.getStatus() == StatusPedido.CANCELADO || pedido.getStatus() == StatusPedido.REEMBOLSADO) {
+            throw new ConflitoNegocioException("Pedido encerrado.");
+        }
         DocumentoConformidade doc = documentoRepository
                 .find("id = ?1 AND processoConformidade.pedido.id = ?2", docId, pedidoId)
                 .firstResultOptional()
@@ -559,7 +564,7 @@ public class PedidoComplianceService {
             registrarEvento(pedido, admin, pedido.getStatus(), "Pendência documental",
                     doc.getTipoDocumento().getLabel() + " recusado: " + doc.getMotivoRejeicao());
         }
-        return ResponseMappers.toPedido(pedido);
+        return ResponseMappers.toPedido(pedido, true);
     }
 
     @Transactional
@@ -588,16 +593,26 @@ public class PedidoComplianceService {
         }
         Instant agora = Instant.now();
 
+        travarModelos(pedido);
+        List<String> series = dto.numerosSerie() == null ? null : dto.numerosSerie().stream()
+                .map(n -> n.strip().toUpperCase(Locale.ROOT)).toList();
+        int quantidade = pedido.getItens().stream().mapToInt(ItemPedido::getQuantidade).sum();
+        if (series != null && (series.size() != quantidade || series.stream().distinct().count() != quantidade)) {
+            throw new ConflitoNegocioException("Informe uma série distinta por unidade.");
+        }
+        var selecionados = series == null ? List.<ExemplarArma>of() : exemplarRepository.travarSeries(series);
         for (ItemPedido item : pedido.getItens()) {
-            List<ExemplarArma> disponiveis = exemplarRepository.lockDisponiveisPorArma(item.getArma().getId(),
-                    item.getQuantidade());
-            if (disponiveis.size() < item.getQuantidade()) {
-                throw new ConflitoNegocioException(
-                        "Não há exemplares físicos com nº de série DISPONÍVEL suficientes no cofre para "
-                                + item.getSkuSnapshot());
+            var reservas = exemplarRepository.travarReservas(item);
+            var escolhidos = series == null ? reservas : selecionados.stream()
+                    .filter(e -> e.getArma().getId().equals(item.getArma().getId())).toList();
+            conferirSeries(item, escolhidos);
+            for (var anterior : reservas) {
+                if (!escolhidos.contains(anterior)) {
+                    mover(anterior, StatusExemplarArma.DISPONIVEL, item, admin, "Troca de série no faturamento");
+                }
             }
-            for (ExemplarArma ex : disponiveis) {
-                ex.setStatusExemplar(StatusExemplarArma.ALOCADO_NF_EMITIDA);
+            for (ExemplarArma ex : escolhidos) {
+                mover(ex, StatusExemplarArma.ALOCADO_NF_EMITIDA, item, admin, "Faturamento");
                 AlocacaoExemplarPedido aloc = new AlocacaoExemplarPedido();
                 aloc.setItemPedido(item);
                 aloc.setExemplarArma(ex);
@@ -798,7 +813,7 @@ public class PedidoComplianceService {
 
         for (ItemPedido ip : pedido.getItens()) {
             for (AlocacaoExemplarPedido aloc : ip.getExemplaresAlocados()) {
-                aloc.getExemplarArma().setStatusExemplar(StatusExemplarArma.ENTREGUE_TITULAR);
+                mover(aloc.getExemplarArma(), StatusExemplarArma.ENTREGUE_TITULAR, ip, admin, "Entrega ao titular");
             }
         }
 
@@ -816,7 +831,7 @@ public class PedidoComplianceService {
         Pedido pedido = pedidoRepository.lockById(pedidoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
 
-        if (pedido.getStatus() == StatusPedido.CANCELADO
+        if ((pedido.getStatus() == StatusPedido.CANCELADO && pedido.getNotaFiscal() == null)
                 || pedido.getStatus() == StatusPedido.EXPIRADO
                 || pedido.getStatus() == StatusPedido.REEMBOLSADO) {
             throw new ConflitoNegocioException("Pedido já finalizado em estado terminal.");
@@ -839,7 +854,7 @@ public class PedidoComplianceService {
         }
 
         if (pedido.getNotaFiscal() == null && pedido.getEntregueEm() == null) {
-            restaurarEstoqueESeriesUmaVez(pedido);
+            restaurarEstoqueESeriesUmaVez(pedido, admin, dto.motivo());
         }
         pedido.setStatus(StatusPedido.REEMBOLSADO);
         pedido.setEstornadoEm(Instant.now());
@@ -878,23 +893,86 @@ public class PedidoComplianceService {
                 pg.setProcessadoEm(Instant.now());
             }
         }
-        restaurarEstoqueESeriesUmaVez(pedido);
+        restaurarEstoqueESeriesUmaVez(pedido, null, motivo);
         pedido.setStatus(destino);
         pedido.setMotivoCancelamentoEstorno(motivo);
         registrarEvento(pedido, null, destino, destino.getLabel(), motivo);
     }
 
-    private void restaurarEstoqueESeriesUmaVez(Pedido pedido) {
-        List<Long> armaIds = pedido.getItens().stream().map(i -> i.getArma().getId()).sorted().toList();
-        List<Arma> armas = armaRepository.lockByIdsOrdenados(armaIds);
-        Map<Long, Arma> mapa = armas.stream().collect(Collectors.toMap(Arma::getId, a -> a));
-        for (ItemPedido ip : pedido.getItens()) {
-            Arma a = mapa.get(ip.getArma().getId());
-            a.setQuantidadeEstoque(a.getQuantidadeEstoque() + ip.getQuantidade());
-            for (AlocacaoExemplarPedido aloc : ip.getExemplaresAlocados()) {
-                aloc.getExemplarArma().setStatusExemplar(StatusExemplarArma.DISPONIVEL);
+    private void travarModelos(Pedido pedido) {
+        armaRepository.lockByIdsOrdenados(pedido.getItens().stream().map(i -> i.getArma().getId()).sorted().toList());
+    }
+
+    void reservar(ItemPedido item) {
+        var livres = exemplarRepository.lockDisponiveisPorArma(item.getArma().getId(), item.getQuantidade());
+        if (livres.size() != item.getQuantidade()) {
+            throw new ConflitoNegocioException("Estoque insuficiente para " + item.getSkuSnapshot());
+        }
+        for (var ex : livres) mover(ex, StatusExemplarArma.RESERVADO_CHECKOUT, item, null, "Reserva no checkout");
+    }
+
+    static void conferirSeries(ItemPedido item, List<ExemplarArma> unidades) {
+        boolean validas = unidades.size() == item.getQuantidade() && unidades.stream().allMatch(ex -> {
+            boolean mesmoModelo = ex.getArma().getId().equals(item.getArma().getId());
+            boolean reservadoAqui = ex.getStatusExemplar() == StatusExemplarArma.RESERVADO_CHECKOUT
+                    && ex.getReserva() != null && ex.getReserva().getId().equals(item.getId());
+            return mesmoModelo && (reservadoAqui || ex.getStatusExemplar() == StatusExemplarArma.DISPONIVEL);
+        });
+        if (!validas) {
+            throw new ConflitoNegocioException("Confira o modelo e a disponibilidade das séries informadas.");
+        }
+    }
+
+    private void mover(ExemplarArma ex, StatusExemplarArma novo, ItemPedido item, Administrador admin, String motivo) {
+        var anterior = ex.getStatusExemplar();
+        ex.setReserva(novo == StatusExemplarArma.RESERVADO_CHECKOUT ? item : null);
+        ex.setStatusExemplar(novo);
+        movimentos.registrar(ex, anterior, item.getPedido(), admin, motivo);
+    }
+
+    @Transactional
+    public PedidoResponseDTO devolver(Long id, DevolucaoFiscalDTO dto) {
+        Administrador admin = authService.obterAdministradorAutenticado();
+        Pedido pedido = pedidoRepository.lockById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
+        if (pedido.getNotaFiscal() == null || pedido.getEntregueEm() != null) {
+            throw new ConflitoNegocioException("A devolução exige NF-e emitida e pedido ainda não entregue.");
+        }
+        boolean chave = dto.chaveDevolucao() != null && !dto.chaveDevolucao().isBlank();
+        if (chave == (dto.protocoloCancelamento() != null && !dto.protocoloCancelamento().isBlank())) {
+            throw new ValidationException("protocoloCancelamento", "Informe a chave de devolução ou o protocolo de cancelamento.");
+        }
+        String referencia = chave ? "NF-e " + validador.normalizarEValidarChaveNfe(dto.chaveDevolucao())
+                : "Protocolo " + dto.protocoloCancelamento().strip();
+        if (chave && pedido.getNotaFiscal().getChaveAcessoNfe().equals(dto.chaveDevolucao().strip())) {
+            throw new ValidationException("chaveDevolucao", "Informe a chave de devolução, distinta da nota original.");
+        }
+        String detalhe = referencia + " — " + dto.motivo().strip();
+        Instant agora = Instant.now();
+        for (var item : pedido.getItens()) {
+            if (item.getExemplaresAlocados().size() != item.getQuantidade()) {
+                throw new ConflitoNegocioException("Alocação incompleta.");
             }
-            ip.getExemplaresAlocados().clear();
+            for (var aloc : item.getExemplaresAlocados()) {
+                var ex = aloc.getExemplarArma();
+                if (aloc.getEncerradoEm() != null || ex.getStatusExemplar() != StatusExemplarArma.ALOCADO_NF_EMITIDA) {
+                    throw new ConflitoNegocioException("Alocação fiscal já encerrada ou indisponível.");
+                }
+                aloc.encerrar(agora);
+                mover(ex, StatusExemplarArma.BLOQUEADO_AUDITORIA, item, admin, detalhe);
+            }
+        }
+        if (pedido.getStatus() != StatusPedido.REEMBOLSADO) pedido.setStatus(StatusPedido.CANCELADO);
+        registrarEvento(pedido, admin, pedido.getStatus(), "Devolução ou cancelamento fiscal", detalhe);
+        return ResponseMappers.toPedido(pedido);
+    }
+
+    private void restaurarEstoqueESeriesUmaVez(Pedido pedido, Administrador admin, String motivo) {
+        travarModelos(pedido);
+        for (ItemPedido item : pedido.getItens()) {
+            for (var ex : exemplarRepository.travarReservas(item)) {
+                mover(ex, StatusExemplarArma.DISPONIVEL, item, admin, motivo);
+            }
         }
         if (pedido.getCupom() != null && pedido.getCupom().getQuantidadeUsada() > 0) {
             Cupom c = cupomRepository.getEntityManager().find(Cupom.class, pedido.getCupom().getId(),

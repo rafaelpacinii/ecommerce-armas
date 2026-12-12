@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../services/feedback-modal.service';
 import { CampoSenhaComponent } from '../shared/campo-senha/campo-senha';
 import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
@@ -16,6 +17,7 @@ import { InputMaskDirective } from '../../directives/input-mask.directive';
   styleUrl: './acesso-email.css',
 })
 export class AcessoEmailPageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
@@ -29,8 +31,6 @@ export class AcessoEmailPageComponent {
   readonly enviando = signal(false);
   readonly solicitado = signal(false);
   readonly concluido = signal(false);
-  readonly mensagem = signal('');
-  readonly erro = signal('');
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly form = this.fb.group({
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
@@ -47,20 +47,17 @@ export class AcessoEmailPageComponent {
       if (!token) return;
       this.token.set(token);
       this.concluido.set(false);
-      this.erro.set('');
-      this.mensagem.set('');
       this.location.replaceState('/' + this.fluxo);
     });
   }
 
   solicitarNovo(): void {
     this.token.set(null);
-    this.erro.set('');
   }
 
   async solicitar(): Promise<void> {
     if (this.form.controls.email.invalid) {
-      this.erro.set('Informe um e-mail válido.');
+      this.feedback.erro('Informe um e-mail válido.');
       return;
     }
     await this.executar(async () => {
@@ -68,18 +65,18 @@ export class AcessoEmailPageComponent {
       if (this.recuperacao) {
         await this.auth.solicitarRecuperacao(email);
         this.concluido.set(true);
-        this.mensagem.set('Se houver uma conta ativa com esse e-mail confirmado, você receberá o link de recuperação.');
+        this.feedback.sucesso('Se houver uma conta ativa com esse e-mail confirmado, você receberá o link de recuperação.');
       } else {
         await this.auth.solicitarAcessoEmail(email);
         this.solicitado.set(true);
-        this.mensagem.set('Se o endereço estiver confirmado em uma conta ativa, você receberá um código e um link de acesso.');
+        this.feedback.sucesso('Se o endereço estiver confirmado em uma conta ativa, você receberá um código e um link de acesso.');
       }
     });
   }
 
   async usarCodigo(): Promise<void> {
     if (this.form.invalid) {
-      this.erro.set('Confira o e-mail e informe o código de seis dígitos.');
+      this.feedback.erro('Confira o e-mail e informe o código de seis dígitos.');
       return;
     }
     await this.executar(async () => {
@@ -96,7 +93,7 @@ export class AcessoEmailPageComponent {
       if (this.confirmacao) {
         await this.auth.confirmarEmail(token);
         this.concluido.set(true);
-        this.mensagem.set('E-mail confirmado. Use o endereço atualizado no próximo login.');
+        this.feedback.sucesso('E-mail confirmado. Use o endereço atualizado no próximo login.');
       } else {
         await this.auth.entrarComEmail({ token });
         await this.irParaConta();
@@ -109,29 +106,29 @@ export class AcessoEmailPageComponent {
     if (!token) return;
     const { nova, confirmacao } = this.senhas.getRawValue();
     if (this.senhas.invalid || nova !== confirmacao || !nova.trim()) {
-      this.erro.set('Digite pelo menos 8 caracteres e repita a mesma senha.');
+      this.feedback.erro('Digite pelo menos 8 caracteres e repita a mesma senha.');
       return;
     }
     await this.executar(async () => {
       await this.auth.redefinirSenha(token, nova);
       this.senhas.reset();
       this.concluido.set(true);
-      this.mensagem.set('Senha redefinida. Entre com a sua nova senha.');
+      this.feedback.sucesso('Senha redefinida. Entre com a sua nova senha.');
     });
   }
 
   private async irParaConta(): Promise<void> {
+    this.feedback.sucesso("Acesso autorizado.");
     await this.router.navigateByUrl(this.auth.isAdmin() ? '/admin' : '/minha-conta', { replaceUrl: true });
   }
 
   private async executar(acao: () => Promise<void>): Promise<void> {
     if (this.enviando()) return;
     this.enviando.set(true);
-    this.erro.set('');
     try {
       await acao();
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Não foi possível concluir a solicitação.'));
+      this.feedback.erro(extrairMensagemErro(e, 'Não foi possível concluir a solicitação.'));
     } finally {
       this.enviando.set(false);
     }

@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../services/feedback-modal.service';
 import { CampoSenhaComponent } from '../shared/campo-senha/campo-senha';
 import { cpfValido } from "../../utils/field-formats";
 import { DADOS_PESSOAIS_URL } from "../../utils/rotas-cliente";
@@ -30,6 +31,7 @@ type ErrosCadastro = Partial<Record<keyof CadastroClienteDTO | "confirmacaoSenha
   styleUrl: './cadastro.css',
 })
 export class CadastroPageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   private readonly auth = inject(AuthService);
   private readonly catalogo = inject(CatalogoApiService);
   private readonly router = inject(Router);
@@ -39,7 +41,6 @@ export class CadastroPageComponent {
   readonly perfis = signal<EnumItemDTO[]>([]);
   readonly carregando = signal(false);
   readonly enviando = signal(false);
-  readonly erro = signal("");
   readonly erroPerfis = signal("");
   protected readonly errosCampos = signal<ErrosCadastro>({});
   readonly form = inject(FormBuilder).nonNullable.group({
@@ -148,7 +149,6 @@ export class CadastroPageComponent {
   async cadastrar(): Promise<void> {
     if (this.enviando()) return;
     this.tentouEnviar = true;
-    this.erro.set("");
     const erros = this.validarCampos();
     this.errosCampos.set(erros);
     const primeiroCampo = Object.keys(erros)[0];
@@ -172,11 +172,12 @@ export class CadastroPageComponent {
         ddd: dados.ddd.replace(/\D/g, "") || null,
         telefone: dados.telefone.replace(/\D/g, "") || null,
       });
+      this.feedback.sucesso('Conta criada.');
       await this.router.navigateByUrl(
         sessao.trocaSenhaObrigatoria ? `${DADOS_PESSOAIS_URL}?origem=cadastro` : "/como-funciona",
       );
     } catch (erro) {
-      this.erro.set(
+      this.feedback.erro(
         extrairMensagemErro(erro, "Não foi possível criar a conta."),
       );
     } finally {

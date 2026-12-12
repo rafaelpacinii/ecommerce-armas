@@ -188,6 +188,10 @@ public final class ResponseMappers {
     }
 
     public static PedidoResponseDTO toPedido(Pedido p) {
+        return toPedido(p, false);
+    }
+
+    public static PedidoResponseDTO toPedido(Pedido p, boolean incluirReservas) {
         EnderecoGuardaSnapshot eg = p.getEnderecoGuarda();
         EnderecoGuardaResponseDTO egDto = eg == null ? null : new EnderecoGuardaResponseDTO(
                 eg.getDestinatarioTitular(), eg.getCpfTitular(), eg.getCep(),
@@ -214,7 +218,9 @@ public final class ResponseMappers {
         NotaFiscalPedido nf = p.getNotaFiscal();
         NotaFiscalResponseDTO nfDto = nf == null ? null : new NotaFiscalResponseDTO(
                 nf.getId(), nf.getNumeroNota(), nf.getSerieNota(), nf.getChaveAcessoNfe(),
-                nf.getCfop(), nf.getValorProdutos(), nf.getValorTotalNota(), nf.getEmitidaEm(), nf.getDanfeUrl());
+                nf.getCfop(), nf.getValorProdutos(), nf.getValorTotalNota(), nf.getEmitidaEm(), nf.getDanfeUrl(),
+                p.getItens().stream().flatMap(i -> i.getExemplaresAlocados().stream())
+                        .anyMatch(a -> a.getEncerradoEm() != null));
 
         return new PedidoResponseDTO(
                 p.getId(), p.getCodigoPedido(), p.getChaveCheckout(),
@@ -232,7 +238,8 @@ public final class ResponseMappers {
                         i.getModeloSnapshot(), i.getMarcaSnapshot(), i.getCalibreSnapshot(),
                         enumDto(i.getClassificacaoLegalSnapshot().getId(), i.getClassificacaoLegalSnapshot().name(), i.getClassificacaoLegalSnapshot().getLabel()),
                         i.getAcabamentoSnapshot(), i.getQuantidade(), i.getPrecoUnitario(), i.getSubtotal(),
-                        i.getExemplaresAlocados().stream().map(AlocacaoExemplarPedido::getNumeroSerieSnapshot).toList())).toList(),
+                        i.getExemplaresAlocados().stream().map(AlocacaoExemplarPedido::getNumeroSerieSnapshot).toList(),
+                        incluirReservas ? i.getReservas().stream().map(ExemplarArma::getNumeroSerie).toList() : List.of())).toList(),
                 pcDto, nfDto,
                 p.getGuiasTrafego().stream().map(g -> new GuiaTrafegoResponseDTO(
                         g.getId(), g.getNumeroGuia(),

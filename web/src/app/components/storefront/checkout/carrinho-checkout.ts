@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { StripeCheckoutService } from '../../../services/stripe-checkout.service';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs';
 import { urlPedidoCliente } from '../../../utils/rotas-cliente';
@@ -20,6 +21,7 @@ import { ComprasApiService } from '../../../services/compras-api.service';
   styleUrl: './carrinho-checkout.css',
 })
 export class CarrinhoCheckoutPageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   private readonly api = inject(ComprasApiService);
   private readonly stripe = inject(StripeCheckoutService);
   private readonly router = inject(Router);
@@ -34,7 +36,6 @@ export class CarrinhoCheckoutPageComponent {
   readonly criando = signal(false);
   readonly carregando = signal(true);
   readonly erroCatalogo = signal('');
-  readonly erroCriacao = signal('');
   modalidade: Exclude<Modalidade, 'ENTREGA_PADRAO'> = 'RETIRADA';
 
   ngOnInit(): void { void this.carregarCatalogo(); }
@@ -66,7 +67,6 @@ export class CarrinhoCheckoutPageComponent {
 
   async criar(): Promise<void> {
     if (this.criando() || !this.itens().length || this.indisponivel()) return;
-    this.erroCriacao.set('');
     this.criando.set(true);
     try {
       const resultado = await this.api.criar({
@@ -82,10 +82,13 @@ export class CarrinhoCheckoutPageComponent {
         } catch {
           // Reopen the saved order so the customer can retry without recreating it.
         }
+        this.feedback.erro('Pedido criado. Não foi possível abrir o pagamento. Tente novamente pelo pedido.');
+      } else {
+        this.feedback.sucesso('Pedido criado.');
       }
       await this.router.navigateByUrl(urlPedidoCliente(resultado.pedido.id));
     } catch (erro) {
-      this.erroCriacao.set(extrairMensagemErro(erro, 'Não foi possível criar o pedido.'));
+      this.feedback.erro(extrairMensagemErro(erro, 'Não foi possível criar o pedido.'));
     } finally {
       this.criando.set(false);
     }

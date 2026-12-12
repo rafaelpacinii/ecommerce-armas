@@ -168,7 +168,7 @@ public class AdminResource {
     @POST @Path("/armas") public Response criarArma(@NotNull @Valid ArmaDTO dto) {
         return Response.status(Response.Status.CREATED).entity(adminService.salvarArma(null, dto)).build();
     }
-    @PUT @Path("/armas/{id}") public Response editarArma(@PathParam("id") Long id, @NotNull @Valid ArmaDTO dto) {
+    @PUT @Path("/armas/{id}") public Response editarArma(@PathParam("id") Long id, @NotNull @Valid @jakarta.validation.groups.ConvertGroup(to = Edicao.class) ArmaDTO dto) {
         return Response.ok(adminService.salvarArma(id, dto)).build();
     }
     @DELETE @Path("/armas/{id}") public Response inativarArma(@PathParam("id") Long id) {
@@ -188,10 +188,15 @@ public class AdminResource {
             @QueryParam("size") @DefaultValue("20") int size) {
         return Response.ok(adminService.paginaExemplares(armaId, busca, statusId, ordenar, page, size)).build();
     }
+    @GET @Path("/exemplares/{id}/movimentacoes")
+    public Response movimentacoes(@PathParam("id") Long id) {
+        return Response.ok(adminService.historico(id)).build();
+    }
+
     @POST @Path("/exemplares") public Response criarExemplar(@NotNull @Valid ExemplarArmaDTO dto) {
         return Response.status(Response.Status.CREATED).entity(adminService.salvarExemplar(null, dto)).build();
     }
-    @PUT @Path("/exemplares/{id}") public Response editarExemplar(@PathParam("id") Long id, @NotNull @Valid ExemplarArmaDTO dto) {
+    @PUT @Path("/exemplares/{id}") public Response editarExemplar(@PathParam("id") Long id, @NotNull @Valid @jakarta.validation.groups.ConvertGroup(to = Edicao.class) ExemplarArmaDTO dto) {
         return Response.ok(adminService.salvarExemplar(id, dto)).build();
     }
 
@@ -317,6 +322,11 @@ public class AdminResource {
     @POST @Path("/pedidos/{id}/faturamento-serie")
     public Response faturarEAlocar(@PathParam("id") Long id, @NotNull @Valid FaturarAlocarSerieAdminDTO dto) {
         return Response.ok(pedidoService.faturarEAlocarExemplaresAdmin(id, dto)).build();
+    }
+
+    @POST @Path("/pedidos/{id}/cancelar-nf-devolucao")
+    public Response devolver(@PathParam("id") Long id, @NotNull @Valid DevolucaoFiscalDTO dto) {
+        return Response.ok(pedidoService.devolver(id, dto)).build();
     }
 
     @POST @Path("/pedidos/{id}/guia-trafego")

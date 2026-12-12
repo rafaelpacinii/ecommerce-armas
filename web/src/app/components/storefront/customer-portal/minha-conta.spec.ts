@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { ComprasApiService } from '../../../services/compras-api.service';
 import { type Resumo } from '../../../models/pedido-catalogo.model';
 import { signal } from '@angular/core';
@@ -129,7 +130,7 @@ describe('Account data and saved items', () => {
 
     expect(alterarSenha).toHaveBeenCalledOnce();
     expect(TestBed.inject(Router).url).toBe(destino);
-    expect(form.querySelector('[role="status"]')?.textContent).toContain('Senha atualizada');
+    expect(TestBed.inject(FeedbackModalService).atual()?.mensagem).toContain('Senha atualizada');
     expect(form.querySelector<HTMLInputElement>('[autocomplete="current-password"]')?.value).toBe('');
     expect(cliente.obterPerfil).toHaveBeenCalledOnce();
   });
@@ -212,7 +213,7 @@ describe('Account data and saved items', () => {
     await portal.removerFavorito(1);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Item de exemplo');
-    expect(fixture.nativeElement.textContent).toContain('Rede indisponível');
+    expect(TestBed.inject(FeedbackModalService).atual()?.mensagem).toContain('Rede indisponível');
     let finish!: () => void;
     cliente.desfavoritar.mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }));
     const removal = portal.removerFavorito(1);

@@ -1,3 +1,4 @@
+import { MovimentoExemplar } from '../models/catalogo.model';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -53,7 +54,7 @@ export interface FaturarAlocarSerieAdminPayload {
   cfop: string;
   danfeUrl?: string | null;
   protocoloComunicacaoVenda48h: string;
-  exemplaresIdsOpcional?: number[] | null;
+  numerosSerie: string[];
 }
 
 export interface LiberarLogisticaAdminPayload {
@@ -139,6 +140,11 @@ export class AdminApiService {
         dto,
       ),
     );
+  }
+
+  cancelarNf(pedidoId: number, dto: { motivo: string; chaveDevolucao?: string; protocoloCancelamento?: string }) {
+    return firstValueFrom(this.http.post<PedidoResponseDTO>(
+      this.config.buildApiUrl(`/admin/pedidos/${pedidoId}/cancelar-nf-devolucao`), dto));
   }
 
   registrarGuiaAdmin(
@@ -345,6 +351,11 @@ export class AdminApiService {
       }),
     );
   }
+  movimentacoes(id: number) {
+    return firstValueFrom(this.http.get<MovimentoExemplar[]>(
+      this.config.buildApiUrl(`/admin/exemplares/${id}/movimentacoes`)));
+  }
+
   salvarExemplar(id: number | null, dto: ExemplarArmaDTO): Promise<ExemplarArmaResponseDTO> {
     const url = id ? `/admin/exemplares/${id}` : '/admin/exemplares';
     return firstValueFrom(

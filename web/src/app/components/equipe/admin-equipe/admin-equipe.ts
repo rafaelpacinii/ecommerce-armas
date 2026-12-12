@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { Integrante, Permissao, modulos } from '../../../models/auth.model';
 import { PermissoesComponent } from './permissoes';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -14,9 +15,9 @@ import { AdminPageHeaderComponent } from '../../shared/admin-page-header/admin-p
   styleUrl: './admin-equipe.css',
 })
 export class AdminEquipePageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   readonly novo = Boolean(inject(ActivatedRoute).snapshot.data['novo']);
   readonly auth = inject(AuthService);
-  readonly convite = signal('');
   readonly erro = signal('');
   readonly emitindo = signal(false);
 
@@ -27,7 +28,6 @@ export class AdminEquipePageComponent {
   readonly disponiveis = computed(() => this.auth.usuario()?.permissoes ?? []);
   readonly gerais = computed(() => this.equipe().filter((a) => a.ativo && a.administradorGeral));
   readonly carregando = signal(false);
-  readonly sucesso = signal('');
 
   constructor() {
     if (!this.novo) void this.carregar();
@@ -64,7 +64,6 @@ export class AdminEquipePageComponent {
 
   editar(a: Integrante) {
     this.erro.set('');
-    this.sucesso.set('');
     this.editando.set(this.editando() === a.id ? null : a.id);
     this.selecao.set([...a.permissoes]);
   }
@@ -77,10 +76,10 @@ export class AdminEquipePageComponent {
       const salvo = await this.auth.atualizarPermissoes(a.id, this.selecao());
       this.equipe.update((lista) => lista.map((item) => (item.id === a.id ? salvo : item)));
       this.editando.set(null);
-      this.sucesso.set('Permissões atualizadas para ' + salvo.nomeCompleto + '.');
+      this.feedback.sucesso('Permissões atualizadas para ' + salvo.nomeCompleto + '.');
       if (!this.disponiveis().includes('EQUIPE_ACESSOS')) await this.router.navigateByUrl('/admin');
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Falha ao atualizar permissões.'));
+      this.feedback.erro(extrairMensagemErro(e, 'Falha ao atualizar permissões.'));
     } finally {
       this.emitindo.set(false);
     }
@@ -91,17 +90,16 @@ export class AdminEquipePageComponent {
     const limpo = email.trim();
     if (!limpo) return;
     this.emitindo.set(true);
-    this.convite.set('');
     this.erro.set('');
     try {
       const { codigo, emailEnviado } = await this.auth.emitirConvite(limpo, this.selecao());
-      this.convite.set(
+      this.feedback.sucesso(
         emailEnviado
           ? `Código de acesso enviado para ${limpo}.`
           : `Código para ${limpo} (válido por 15 minutos): ${codigo}`,
       );
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Falha ao gerar convite.'));
+      this.feedback.erro(extrairMensagemErro(e, 'Falha ao gerar convite.'));
     } finally {
       this.emitindo.set(false);
     }
