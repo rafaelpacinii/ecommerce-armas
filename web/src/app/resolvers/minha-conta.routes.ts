@@ -72,10 +72,9 @@ export const rotasMinhaConta: Routes = [
   {
     path: "credenciais/novo",
     canActivate: [clienteGuard],
-    loadComponent: () =>
-      import("../components/storefront/customer-portal/credencial-form").then(
-        (m) => m.CredencialFormPageComponent,
-      ),
+    title: "Nova credencial · Arsenal Legal",
+    data: { secao: "credenciais", novaCredencial: true },
+    loadComponent: carregarConta,
   },
   ...detalhesPedidoNaConta,
   ...["novo", ":referencia"].map((path) => ({

@@ -13,6 +13,8 @@ import { PedidoApiService } from '../../../services/pedido-api.service';
 import { ContaDoTitularComponent } from './conta-do-titular';
 import { MinhaContaPageComponent } from './minha-conta';
 import { By } from '@angular/platform-browser';
+import { redirecionamentosPublicos } from '../../../resolvers/rotas-compatibilidade';
+import { CredencialFormPageComponent } from './credencial-form';
 import { rotasMinhaConta } from '../../../resolvers/minha-conta.routes';
 import { referenciaRota } from '../../../utils/referencia-rota';
 
@@ -31,6 +33,7 @@ describe('Account data and saved items', () => {
     });
     const cliente = {
       obterPerfil: vi.fn().mockResolvedValue(null),
+      adicionarCredencial: vi.fn().mockResolvedValue({}),
       listarCredenciais: vi.fn().mockResolvedValue([]),
       listarEnderecos: vi.fn().mockResolvedValue([{
         id: 12, apelido: 'Local cadastrado', destinatario: 'Pessoa da fixture',
@@ -45,6 +48,7 @@ describe('Account data and saved items', () => {
     await TestBed.configureTestingModule({
       providers: [
         provideRouter([
+          ...redirecionamentosPublicos,
           { path: 'minha-conta', children: rotasMinhaConta },
           { path: 'login', component: MinhaContaPageComponent },
         ]),
@@ -59,7 +63,9 @@ describe('Account data and saved items', () => {
         { provide: PedidoApiService, useValue: pedido },
         { provide: CatalogoApiService, useValue: {
           listarEstados: vi.fn().mockResolvedValue([]),
-          obterDominios: vi.fn().mockResolvedValue({}),
+          obterDominios: vi.fn().mockResolvedValue({
+            tiposCredencial: [{ id: 2, label: 'Registro' }], orgaosReguladores: [{ id: 1, label: 'Emissor' }],
+          }),
         } },
         { provide: ComprasApiService, useValue: {
           listar: vi.fn().mockResolvedValue({ pedidos: pedidosCatalogo, total: pedidosCatalogo.length }),
@@ -189,7 +195,8 @@ describe('Account data and saved items', () => {
     await TestBed.configureTestingModule({
       imports: [MinhaContaPageComponent],
       providers: [
-        provideRouter([]),
+        provideRouter([
+          ...redirecionamentosPublicos,]),
         { provide: AuthService, useValue: { usuario, isAuthenticated: () => true, trocaSenhaObrigatoria: () => false } },
         { provide: ClienteApiService, useValue: { listarDesejos: vi.fn().mockResolvedValue([]) } },
         { provide: PedidoApiService, useValue: pedido },
@@ -224,6 +231,8 @@ describe('Account data and saved items', () => {
     await removal;
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Nenhum modelo salvo.');
+    expect(portal.totalElementosFavoritos()).toBe(0);
+    expect(portal.totalPaginasFavoritos()).toBe(0);
   });
 
   it('discards late results when the account changes', async () => {
@@ -238,5 +247,60 @@ describe('Account data and saved items', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Pessoa dois');
     expect(fixture.nativeElement.textContent).not.toContain('Registro privado');
+  });
+
+  it('preserves query and fragment on nested account aliases', async () => {
+    const { fixture } = await setup([], '/minhas-compras/enderecos/novo?origem=checkout#local');
+    expect(TestBed.inject(Router).url).toBe('/minha-conta/enderecos/novo?origem=checkout#local');
+    expect(fixture.nativeElement.querySelector('.acoes a[href="/checkout"]')).toBeTruthy();
+    for (const [field, raw, masked] of [['cep', '77.000-000', '77000-000'], ['codigoIbge', '12abc345678', '1234567']]) {
+      const input = fixture.nativeElement.querySelector('[formControlName="' + field + '"]');
+      input.value = raw;
+      input.dispatchEvent(new Event('input'));
+      expect(input.value).toBe(masked);
+    }
+  });
+
+  it('uses the account shell, masks the credential and rejects inverted dates', async () => {
+    const { fixture, cliente } = await setup([], '/minhas-compras/credenciais/novo');
+    expect(cliente.listarCredenciais).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('[aria-current="page"]').getAttribute('href')).toBe('/minha-conta/credenciais');
+    const editor = fixture.debugElement.query(By.directive(CredencialFormPageComponent)).componentInstance;
+    const input = fixture.nativeElement.querySelector('input[formControlName="numeroCredencial"]');
+    input.value = 'cac-12 3456';
+    input.dispatchEvent(new Event('input'));
+    expect(input.value).toBe('CAC-123456');
+    editor.form.patchValue({tipoCredencialId: 2, orgaoEmissorId: 1, ufOuRegiaoMilitar: 'TO',
+      dataEmissao: '2026-01-01', dataValidade: '2025-01-01'});
+    await editor.salvar();
+    expect(cliente.adicionarCredencial).not.toHaveBeenCalled();
+    editor.form.controls.dataValidade.setValue('');
+    await editor.salvar();
+    expect(cliente.adicionarCredencial).toHaveBeenCalledWith(expect.objectContaining({
+      numeroCredencial: 'CAC-123456', dataValidade: null,
+    }));
+    expect(TestBed.inject(Router).url).toBe('/minha-conta/credenciais');
+  });
+
+  it('prefers the cover, falls back to the first image and keeps items with no photo', async () => {
+    const { fixture, cliente, harness } = await setup();
+    const item = { nome: 'Modelo', calibre: {codigoNominal: 'A'} };
+    const first = { url: '/first.jpg', capa: false };
+    cliente.listarDesejos.mockResolvedValue([
+      { ...item, id: 1, imagens: [first, {url: '/cover.jpg', capa: true}] },
+      { ...item, id: 2, imagens: [first] },
+      { ...item, id: 3, imagens: [] },
+    ]);
+    await harness.navigateByUrl('/minhas-compras/favoritos');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const list = fixture.nativeElement.querySelector('.favoritos');
+    expect(list.querySelectorAll('li')).toHaveLength(3);
+    const images = list.querySelectorAll('img');
+    expect(images).toHaveLength(2);
+    expect(images[0].getAttribute('src')).toBe('/cover.jpg');
+    expect(images[1].getAttribute('src')).toBe('/first.jpg');
+    images[0].dispatchEvent(new Event('error'));
+    expect(images[0].hidden).toBe(true);
   });
 });

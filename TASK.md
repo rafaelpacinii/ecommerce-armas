@@ -1,3 +1,8 @@
+# Customer account sections (2026-12-12)
+
+- [x] Angular typecheck and 110 tests passed, including account aliases, cover fallback, masks, dates, order history and checkout return. Production build passed.
+- [x] All 18 Chromium tests passed with fixture data. Six account screens fit at 320, 375, 768, 1024 and 1440 px. Order history template unchanged. Web-only VPS sync and all four HTTP checks passed.
+
 # Serialized stock and feedback (2026-12-12)
 
 - [x] Fresh Flyway and V16 upgrade on disposable PostgreSQL 16 passed. EstoqueIT passed all three scenarios including concurrent checkout, SKIP LOCKED, cancellation, stock edits, invoice swap, fiscal reversal, history and integrity errors.

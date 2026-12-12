@@ -437,3 +437,24 @@ html:has(.admin-menu-dialog[open]) {
 .ed-table tbody tr:hover {
   background: #faf9f6;
 }
+
+/* Account cards are rendered by several standalone components. */
+app-conta-do-titular .perfil-conta .ed-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  margin: 0;
+}
+
+app-conta-do-titular .perfil-conta .ed-card > :is(h2, h3) {
+  font: 600 1.2rem/1.3 var(--font-display);
+  color: var(--ink-primary);
+  margin: 0;
+  padding-bottom: .8rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+app-conta-do-titular .perfil-conta .ed-card > :is(dl, fieldset, p:not(.ed-alert)) { margin: 0; padding-block: 0; }
+app-conta-do-titular .perfil-conta .ed-card .ficha div { border: 0; padding: 0; }
+app-conta-do-titular .perfil-conta .ed-card .ed-field { font-size: .875rem; font-weight: 600; }
