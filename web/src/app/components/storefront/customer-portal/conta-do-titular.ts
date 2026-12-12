@@ -26,6 +26,7 @@ import { PedidoApiService } from "../../../services/pedido-api.service";
 import { AuthService } from "../../../services/auth.service";
 import {
   badgeClasseStatusPedido,
+  badgeClasseValidacao,
   extrairMensagemErro,
   formatarCep,
   formatarCpf,
@@ -41,6 +42,7 @@ import {
 import { EnumItemDTO } from '../../../models/api.model';
 import { EstadoResponseDTO } from '../../../models/localidade.model';
 import { PedidoHistoricoDTO } from '../../../models/pedido.model';
+import { CredencialFormPageComponent } from './credencial-form';
 import { secoesDaConta, type SecaoDaConta as Secao } from '../../../resolvers/minha-conta.routes';
 
 function paginarLocalmente<T>(lista: Signal<T[]>) {
@@ -64,10 +66,10 @@ function paginarLocalmente<T>(lista: Signal<T[]>) {
 
 @Component({
   selector: "app-conta-do-titular",
-  imports: [BreadcrumbsComponent, AlterarSenhaPageComponent, ListaPedidosComponent, InputMaskDirective, ReactiveFormsModule, RouterLink, ContatosComponent, AdminPaginationComponent, ConfirmarEnderecoComponent],
+  imports: [CredencialFormPageComponent, BreadcrumbsComponent, AlterarSenhaPageComponent, ListaPedidosComponent, InputMaskDirective, ReactiveFormsModule, RouterLink, ContatosComponent, AdminPaginationComponent, ConfirmarEnderecoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './conta-do-titular.html',
-  styleUrl: './conta-do-titular.css',
+  styleUrls: ['./conta-do-titular.css', './formulario-conta.css'],
 })
 export class ContaDoTitularComponent {
   private readonly feedback = inject(FeedbackModalService);
@@ -92,7 +94,9 @@ export class ContaDoTitularComponent {
   readonly paginaEndereco = () => this.codigoEndereco() !== null;
   readonly listaEnderecos = this.route.snapshot.queryParamMap.get("origem") === "checkout"
     ? "/checkout" : "/minha-conta/enderecos";
+  readonly novaCredencial = this.route.snapshot.data['novaCredencial'] === true;
   readonly tituloSecao = computed(() => {
+    if (this.novaCredencial) return 'Nova credencial';
     if (!this.paginaEndereco()) return this.secaoAtual.nome;
     return this.codigoEndereco() === 'novo' ? 'Novo endereço de guarda' : 'Editar endereço de guarda';
   });
@@ -128,13 +132,14 @@ export class ContaDoTitularComponent {
   readonly remocao = signal<number | null>(null);
   readonly formatarDataBr = formatarDataBr;
   readonly formatarCpf = formatarCpf;
+  readonly badgeClasseValidacao = badgeClasseValidacao;
   readonly formatarCep = formatarCep;
   readonly badgeClasseStatusPedido = badgeClasseStatusPedido;
 
   readonly formEndereco = this.fb.group({
     apelido: ["", Validators.required],
     destinatario: ["", Validators.required],
-    cep: ["", Validators.pattern(/^\d{5}-\d{3}$/)],
+    cep: ["", [Validators.required, Validators.pattern(/^\d{5}-\d{3}$/)]],
     logradouro: ["", Validators.required],
     numero: ["", Validators.required],
     complemento: [""],
@@ -181,9 +186,13 @@ export class ContaDoTitularComponent {
       this.codigoEndereco.set(this.route.snapshot.data["novo"] ? "novo" : params.get("referencia"));
       if (this.paginaEndereco() && this.enderecos().length) this.prepararEndereco();
     });
-    if (this.auth.isAuthenticated() && !this.auth.trocaSenhaObrigatoria()) {
+    if (!this.novaCredencial && this.auth.isAuthenticated() && !this.auth.trocaSenhaObrigatoria()) {
       void this.carregar(this.secao());
     }
+  }
+
+  protected capa(arma: ArmaResponseDTO) {
+    return arma.imagens?.find(imagem => imagem.capa && imagem.url) ?? arma.imagens?.find(imagem => imagem.url);
   }
 
   iniciais(nome: string): string {
@@ -229,6 +238,10 @@ export class ContaDoTitularComponent {
           this.credenciais.set(await this.cliente.listarCredenciais());
           break;
         case "enderecos":
+          if (!this.paginaEndereco()) {
+            this.enderecos.set(await this.cliente.listarEnderecos());
+            break;
+          }
           await Promise.all([
             this.cliente
               .listarEnderecos()
@@ -283,6 +296,13 @@ export class ContaDoTitularComponent {
     await this.executar("favoritos", "Favorito removido.", async () => {
       await this.cliente.desfavoritar(id);
       this.favoritos.update(lista => lista.filter(item => item.id !== id));
+      this.totalElementosFavoritos.update(total => Math.max(0, total - 1));
+      if (this.totalPaginasFavoritos() > 1) {
+        if (!this.favoritos().length) this.paginaFavoritos.update(page => Math.max(0, page - 1));
+        await this.carregar("favoritos");
+      } else if (!this.favoritos().length) {
+        this.totalPaginasFavoritos.set(0);
+      }
     });
   }
 
@@ -385,6 +405,7 @@ export class ContaDoTitularComponent {
 
   async salvarEndereco(): Promise<void> {
     if (this.salvando() || this.consultandoCep() || (this.codigoEndereco() !== "novo" && !this.editandoEnderecoId())) return;
+    this.formEndereco.markAllAsTouched();
     const dados = this.formEndereco.getRawValue();
     const campos = [
       dados.apelido,
@@ -401,10 +422,7 @@ export class ContaDoTitularComponent {
       !this.estados().some(({ sigla }) => sigla === dados.uf) ||
       !this.tiposEndereco().some(({ id }) => id === dados.tipoEnderecoId)
     ) {
-      this.informarErro(
-        "enderecos",
-        "Revise o CEP, a UF, o município e os demais campos obrigatórios.",
-      );
+      this.feedback.erro("Revise o CEP, a UF, o município e os demais campos obrigatórios.");
       return;
     }
     const idEdicao = this.editandoEnderecoId();

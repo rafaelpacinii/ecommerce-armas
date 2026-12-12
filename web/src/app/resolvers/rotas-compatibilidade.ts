@@ -10,6 +10,16 @@ const redirecionarPedido: RedirectFunction = ({ params, queryParams, fragment })
   });
 
 export const redirecionamentosPublicos: Routes = [
+  {
+    path: 'minhas-compras',
+    children: [{
+      path: '**',
+      redirectTo: ({ url, queryParams, fragment }) => inject(Router).createUrlTree(
+        ['/minha-conta', ...url.map(segment => segment.path)],
+        { queryParams, fragment: fragment ?? undefined },
+      ),
+    }],
+  },
   { path: 'loja', pathMatch: 'full', redirectTo: 'catalogo' },
   { path: 'loja/checkout', redirectTo: 'checkout' },
   { path: 'meus-pedidos/loja', pathMatch: 'full', redirectTo: 'minha-conta' },

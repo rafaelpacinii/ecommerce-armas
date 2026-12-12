@@ -1,0 +1,95 @@
+.formulario-conta {
+  display: grid;
+  min-width: 0;
+  gap: 1.25rem;
+  container: editor / inline-size;
+}
+
+.formulario-conta fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.formulario-conta legend {
+  font: 600 1.2rem var(--font-display);
+  padding: 0;
+  margin-bottom: 1rem;
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.campos .wide {
+  grid-column: 1 / -1;
+}
+.campos .ed-field {
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-width: 0;
+}
+.campos :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  font-weight: 400;
+}
+.campos .ng-invalid.ng-touched {
+  border-color: var(--status-danger);
+}
+.campos small {
+  color: var(--status-danger);
+}
+.campos p {
+  align-self: center;
+  font-size: 0.875rem;
+  margin: 0;
+  color: var(--ink-secondary);
+}
+
+.formulario-conta .opcoes {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--bg-stone);
+  border-radius: var(--radius-sm);
+}
+
+.opcoes label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  cursor: pointer;
+}
+.opcoes input {
+  margin: 0;
+  accent-color: var(--brand-forest);
+}
+
+.formulario-conta .acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-subtle);
+  margin: 0;
+}
+
+@container editor (max-width: 32rem) {
+  .campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .acoes .ed-btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 540px) {
+  .formulario-conta {
+    padding: 1rem;
+  }
+}

@@ -1,49 +1,111 @@
-
-    <div class="store-container pagina">
-      <h1>Nova credencial</h1>
-      <a routerLink="/minha-conta/credenciais">Voltar às credenciais</a>
-      @if (carregando()) { <p role="status">Carregando opções…</p> }
-      @if (erro()) { <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p> }
-      @if (!carregando() && !tipos().length) {
-        <button type="button" class="ed-btn ed-btn-outline" (click)="carregar()">Tentar novamente</button>
-      }
-      @if (tipos().length) {
-        <form class="ed-card formulario" [formGroup]="form" (ngSubmit)="salvar()">
-          <label class="ed-field">Tipo de credencial
-            <select class="ed-select" formControlName="tipoCredencialId">
-              <option [ngValue]="0">Selecione</option>
-              @for (tipo of tipos(); track tipo.id) {
-                <option [ngValue]="tipo.id">{{ tipo.label }}</option>
-              }
-            </select>
-          </label>
-          <label class="ed-field">Órgão emissor
-            <select class="ed-select" formControlName="orgaoEmissorId">
-              <option [ngValue]="0">Selecione</option>
-              @for (orgao of orgaos(); track orgao.id) {
-                <option [ngValue]="orgao.id">{{ orgao.label }}</option>
-              }
-            </select>
-          </label>
-          <label class="ed-field">Número da credencial
-            <input class="ed-input" formControlName="numeroCredencial" appMask="credencial" maxlength="30" required />
-          </label>
-          <label class="ed-field">UF ou região militar
-            <input class="ed-input" formControlName="ufOuRegiaoMilitar" maxlength="20" required />
-          </label>
-          <label class="ed-field">Emissão
-            <input class="ed-input" type="date" formControlName="dataEmissao" required />
-          </label>
-          <label class="ed-field">Validade
-            <input class="ed-input" type="date" formControlName="dataValidade" />
-          </label>
-          <label><input type="checkbox" formControlName="possuiDeclaracaoSegurancaAcervo" /> Possui declaração de segurança do acervo</label>
-          <label><input type="checkbox" formControlName="principal" /> Usar como principal</label>
-          <div>
-            <button class="ed-btn ed-btn-primary" type="submit" [disabled]="salvando()">
-              {{ salvando() ? 'Salvando…' : 'Cadastrar credencial' }}
-            </button>
-          </div>
-        </form>
-      }
+@if (carregando()) {
+<p role="status">Carregando opções…</p>
+} @else if (erro()) {
+<p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+<button type="button" class="ed-btn ed-btn-outline" (click)="carregar()">
+  Tentar novamente
+</button>
+} @else {
+<form class="ed-card formulario-conta" [formGroup]="form" (ngSubmit)="salvar()">
+  <fieldset>
+    <legend>Dados da credencial</legend>
+    <div class="campos">
+      <label class="ed-field"
+        >Tipo de credencial
+        <select class="ed-select" formControlName="tipoCredencialId" required>
+          <option [ngValue]="0">Selecione</option>
+          @for (tipo of tipos(); track tipo.id) {
+          <option [ngValue]="tipo.id">{{ tipo.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="ed-field"
+        >Órgão emissor
+        <select class="ed-select" formControlName="orgaoEmissorId" required>
+          <option [ngValue]="0">Selecione</option>
+          @for (orgao of orgaos(); track orgao.id) {
+          <option [ngValue]="orgao.id">{{ orgao.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="ed-field"
+        >Número da credencial
+        <input
+          class="ed-input"
+          formControlName="numeroCredencial"
+          appMask="credencial"
+          maxlength="30"
+          placeholder="Ex.: CAC-123456"
+          spellcheck="false"
+          required
+        />
+        @if (form.controls.numeroCredencial.touched &&
+        form.controls.numeroCredencial.invalid) {
+        <small role="alert"
+          >Confira as letras, os números e os hífens do documento.</small
+        >
+        }
+      </label>
+      <label class="ed-field"
+        >UF ou região militar
+        <input
+          class="ed-input"
+          formControlName="ufOuRegiaoMilitar"
+          placeholder="Ex.: TO ou 11ª RM"
+          maxlength="20"
+          required
+        />
+      </label>
     </div>
+  </fieldset>
+  <fieldset>
+    <legend>Vigência</legend>
+    <div class="campos">
+      <label class="ed-field"
+        >Data de emissão
+        <input
+          class="ed-input"
+          type="date"
+          formControlName="dataEmissao"
+          required
+        />
+      </label>
+      <label class="ed-field"
+        >Validade (opcional)
+        <input
+          class="ed-input"
+          type="date"
+          formControlName="dataValidade"
+          [min]="form.controls.dataEmissao.value"
+        />
+        @if (datasInvertidas()) {
+        <small role="alert"
+          >A validade deve ser igual ou posterior à emissão.</small
+        >
+        }
+      </label>
+    </div>
+  </fieldset>
+  <div class="opcoes">
+    <label
+      ><input
+        type="checkbox"
+        formControlName="possuiDeclaracaoSegurancaAcervo"
+      />
+      Possuo declaração de segurança do acervo</label
+    >
+    <label
+      ><input type="checkbox" formControlName="principal" /> Definir como
+      credencial principal</label
+    >
+  </div>
+  <div class="acoes">
+    <a routerLink="/minha-conta/credenciais" class="ed-btn ed-btn-outline"
+      >Voltar</a
+    >
+    <button class="ed-btn ed-btn-primary" type="submit" [disabled]="salvando()">
+      {{ salvando() ? 'Salvando…' : 'Cadastrar credencial' }}
+    </button>
+  </div>
+</form>
+}
