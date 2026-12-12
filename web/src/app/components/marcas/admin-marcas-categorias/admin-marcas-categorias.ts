@@ -132,7 +132,7 @@ export class AdminMarcasCategoriasPageComponent {
     emailSuporte: ["", Validators.email],
     telefoneSuporte: ["", Validators.pattern(/^(?:\d{10,11}|\(\d{2}\) \d{4,5}-\d{4})$/)],
     anoFundacao: this.fb.control<number | null>(null, Validators.min(1)),
-    garantiaPadraoMeses: [0, [Validators.required, Validators.min(0)]],
+    garantiaPadraoMeses: [12, [Validators.required, Validators.min(1), Validators.max(120)]],
     fabricanteNacional: false,
     ativo: true,
   });
@@ -305,7 +305,7 @@ export class AdminMarcasCategoriasPageComponent {
             !this.paises().some(({ id }) => id === dados.paisOrigemId)
           ) {
             this.feedback.erro(
-              "Revise o nome, a razão social e o país da marca.",
+              "Revise os dados da marca e informe a garantia de 1 a 120 meses.",
             );
             return;
           }

@@ -18,9 +18,12 @@ const destaques = [
   },
 ];
 
-async function renderizarHome(listarDestaques = vi.fn().mockResolvedValue(destaques)) {
+async function renderizarHome(
+  listarDestaques = vi.fn().mockResolvedValue(destaques),
+  obterFacetas = vi.fn().mockResolvedValue({ marcas: [] }),
+) {
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), { provide: CatalogoApiService, useValue: { listarDestaques } }],
+    providers: [provideRouter([]), { provide: CatalogoApiService, useValue: { listarDestaques, obterFacetas } }],
   });
   const fixture = TestBed.createComponent(HomePageComponent);
   fixture.detectChanges();
@@ -30,6 +33,36 @@ async function renderizarHome(listarDestaques = vi.fn().mockResolvedValue(destaq
 }
 
 describe('Página inicial', () => {
+  it('mostra marcas ativas sem depender de destaques e usa o nome se a imagem falhar', async () => {
+    const marcas = [
+      { id: 9, ativo: true, nome: 'Nova', logomarcaUrl: '/arquivos/marcas/nova.png' },
+      { id: 12, ativo: false, nome: 'Inativa', logomarcaUrl: '/oculta.png' },
+      { id: 17, ativo: true, nome: 'Sem imagem', logomarcaUrl: null },
+    ];
+    const { tela, fixture } = await renderizarHome(vi.fn().mockResolvedValue([]), vi.fn().mockResolvedValue({ marcas }));
+    const lista = tela.querySelector('.brand-set:not([aria-hidden])')!;
+    expect(lista.querySelectorAll('li')).toHaveLength(2);
+    expect(lista.textContent).toContain('Sem imagem');
+    const logo = lista.querySelector('img')!;
+    expect(logo.alt).toBe('Nova');
+    expect(logo.getAttribute('src')).toBe('/arquivos/marcas/nova.png');
+    logo.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(lista.textContent).toContain('Nova');
+    expect(tela.querySelector('.brand-track img')).toBeNull();
+  });
+
+  it('permite repetir a consulta sem interromper os destaques e esconde a faixa vazia', async () => {
+    const obterFacetas = vi.fn().mockRejectedValueOnce(new Error()).mockResolvedValue({ marcas: [] });
+    const { tela, fixture } = await renderizarHome(undefined, obterFacetas);
+    expect(tela.querySelector('#catalogo article')).toBeTruthy();
+    tela.querySelector<HTMLButtonElement>('.brands-section button')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(obterFacetas).toHaveBeenCalledTimes(2);
+    expect(tela.querySelector('.brands-section')).toBeNull();
+  });
+
   it('associa cada etapa à sua ilustração e descrição', async () => {
     const { tela } = await renderizarHome();
     const imagens = [...tela.querySelectorAll<HTMLImageElement>('.legal-stage img')];

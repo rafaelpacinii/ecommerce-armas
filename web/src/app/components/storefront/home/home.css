@@ -139,6 +139,22 @@
   list-style: none;
 }
 
+.brand-set li {
+  display: grid;
+  place-items: center;
+  width: 264px;
+  min-height: 96px;
+  color: var(--brand-forest);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.brand-window:hover .brand-track {
+  animation-play-state: paused;
+}
+
 .brand-set img {
   display: block;
   max-width: 100%;

@@ -5,7 +5,7 @@ import {
 import { RouterLink } from '@angular/router';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArmaResponseDTO } from '../../../models/catalogo.model';
+import { ArmaResponseDTO, MarcaResponseDTO } from '../../../models/catalogo.model';
 import { CatalogoApiService } from '../../../services/catalogo-api.service';
 import { extrairMensagemErro, formatarBrl } from '../../../utils/formatters';
 import { referenciaRota } from '../../../utils/referencia-rota';
@@ -104,13 +104,8 @@ export class HomePageComponent {
   protected readonly formatoPreco = formatarBrl;
   protected readonly referenciaRota = referenciaRota;
 
-  protected readonly marcas = [
-    { arquivo: 'taurus', nome: 'Taurus' },
-    { arquivo: 'cbc', nome: 'CBC' },
-    { arquivo: 'imbel', nome: 'IMBEL' },
-    { arquivo: 'glock', nome: 'Glock' },
-    { arquivo: 'cz', nome: 'CZ' },
-  ];
+  protected readonly marcas = signal<MarcaResponseDTO[]>([]);
+  protected readonly erroMarcas = signal(false);
 
   protected readonly cuidados = [
     {
@@ -132,6 +127,7 @@ export class HomePageComponent {
 
   constructor() {
     void this.carregar();
+    void this.carregarMarcas();
     afterNextRender(() => this.animarRolagem());
   }
 
@@ -156,6 +152,21 @@ export class HomePageComponent {
     if (foto.naturalWidth) {
       this.fotosProntas.update((prontas) => new Set([...prontas, indice]));
     }
+  }
+
+  protected async carregarMarcas(): Promise<void> {
+    this.erroMarcas.set(false);
+    try {
+      const { marcas } = await this.api.obterFacetas();
+      this.marcas.set(marcas.filter(marca => marca.ativo));
+    } catch {
+      this.erroMarcas.set(true);
+    }
+  }
+
+  protected ocultarLogo(id: number): void {
+    this.marcas.update(lista => lista.map(marca =>
+      marca.id === id ? { ...marca, logomarcaUrl: null } : marca));
   }
 
   protected async carregar(): Promise<void> {

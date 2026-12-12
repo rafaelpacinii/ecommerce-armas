@@ -5,6 +5,8 @@ endpoints, migrations, VPS deployment or Angular screens.
 
 ## Catalog images
 
+The homepage reads active brands from `/catalogo/filtros` on each visit. It displays the saved logo or the brand name when the image is missing or unavailable.
+
 [ADR 0015](adr/0015-catalog-image-routing.md) covers MinIO seeding and public
 routes. The model editor supports multi-file uploads, drag and keyboard
 ordering, cover selection by position and removal before saving.
