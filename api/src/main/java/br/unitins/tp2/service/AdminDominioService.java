@@ -291,7 +291,11 @@ public class AdminDominioService {
         a.setPerfisHabilitados(new HashSet<>(perfis));
 
         if (dto.imagens() != null) {
-            a.getImagens().clear();
+            if (!a.getImagens().isEmpty()) {
+                a.getImagens().clear();
+                // Release unique (arma_id, ordem) slots before inserting replacements.
+                armaRepository.flush();
+            }
             for (ImagemArmaDTO imgDto : dto.imagens()) {
                 ImagemArma img = new ImagemArma();
                 img.setArma(a);

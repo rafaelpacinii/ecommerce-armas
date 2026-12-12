@@ -1,0 +1,4 @@
+{
+  "/arquivos/marcas/**": { "target": "http://localhost:8080" },
+  "/arquivos/armas/**": { "target": "http://localhost:8080" }
+}

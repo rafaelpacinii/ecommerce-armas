@@ -3,6 +3,12 @@
 Ground truth for `ecommerce-armas` (`v1.0.0`). Consult before modifying backend
 endpoints, migrations, VPS deployment or Angular screens.
 
+## Catalog images
+
+[ADR 0015](adr/0015-catalog-image-routing.md) covers MinIO seeding and public
+routes. The model editor supports multi-file uploads, drag and keyboard
+ordering, cover selection by position and removal before saving.
+
 ## Serialized inventory and feedback (V17)
 
 [ADR 0014](adr/0014-serialized-inventory.md) describes checkout reservations,

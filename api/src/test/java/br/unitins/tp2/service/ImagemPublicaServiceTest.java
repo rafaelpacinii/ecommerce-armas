@@ -13,6 +13,8 @@ import java.util.Set;
 import java.util.stream.Stream;
 import br.unitins.tp2.exception.ConflitoNegocioException;
 import br.unitins.tp2.exception.ResourceNotFoundException;
+import br.unitins.tp2.model.Administrador;
+import br.unitins.tp2.model.PermissaoAdministrativa;
 import br.unitins.tp2.repository.ImagemArmaRepository;
 import jakarta.ws.rs.ServiceUnavailableException;
 import org.junit.jupiter.api.BeforeEach;
@@ -120,6 +122,28 @@ class ImagemPublicaServiceTest {
                 "/images/armas/../exemplo.png", "/arquivos/marcas/../documentos/" + NOME}) {
             assertThrows(ResourceNotFoundException.class, () -> local.originalPublico(url));
         }
+    }
+
+    @Test
+    void uploadPublicoExigePermissaoDoCadastroEPermiteLeitura(@TempDir Path temp) {
+        var storage = new ArmazenamentoArquivoService();
+        storage.uploadsDiretorio = temp.toString();
+        var permissoes = new java.util.ArrayList<PermissaoAdministrativa>();
+        storage.auth = new AuthService() {
+            @Override public Administrador exigir(PermissaoAdministrativa permissao) {
+                permissoes.add(permissao);
+                return null;
+            }
+        };
+        byte[] png = java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==");
+        for (String destino : List.of("marcas", "armas")) {
+            var upload = storage.receber(destino, null, "foto.png", png);
+            assertTrue(upload.url().startsWith("/arquivos/" + destino + "/"));
+            assertArrayEquals(png, storage.originalPublico(upload.url()).bytes());
+        }
+        assertEquals(List.of(PermissaoAdministrativa.TABELAS_REFERENCIA, PermissaoAdministrativa.CATALOGO_ARMAS), permissoes);
+        storage.r2Enabled = true;
+        assertThrows(ServiceUnavailableException.class, () -> storage.receber("marcas", null, "logo.png", png));
     }
 
     static class Referencias extends ImagemArmaRepository {
