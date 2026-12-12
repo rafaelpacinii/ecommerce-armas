@@ -53,3 +53,30 @@ records which behavior the application implements.
 6. **Dependency (`..>`):** Explicit typed usage of all 36 `<<enumeration>>` types persisted via integer IDs and JPA `AttributeConverter`s.
 
 V8 adds `desafio_email` with one current challenge per user and purpose. Each challenge stores a keyed token digest, issuance and expiration times, and consumption status. Access challenges additionally store a keyed code digest and remaining guesses. The invitation records whether its code was delivered by email. [Migration](../../api/src/main/resources/db/migration/V8__account_email_challenges.sql)
+
+## V16 staff authorization extension
+
+```mermaid
+classDiagram
+    Administrador "1" *-- "0..8" AdministradorPermissao
+    ConviteAdministrador "1" *-- "0..8" ConvitePermissao
+    AdministradorPermissao --> PermissaoAdministrativa
+    ConvitePermissao --> PermissaoAdministrativa
+    class Administrador {
+        +isAdministradorGeral() boolean
+    }
+    class PermissaoAdministrativa {
+        <<enumeration>>
+        PEDIDOS_COMPLIANCE
+        CLIENTES_CREDENCIAIS
+        CATALOGO_ARMAS
+        COFRE_EXEMPLARES
+        TABELAS_REFERENCIA
+        LOGISTICA
+        COMERCIAL_CUPONS
+        EQUIPE_ACESSOS
+    }
+```
+
+The association tables use the owner key and module ID as a composite primary
+key. The administrator mapping uses a JPA element collection.

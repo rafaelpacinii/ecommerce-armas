@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360" role="img" aria-labelledby="title-entrega desc-entrega">
+  <title id="title-entrega">Etapa 5: Entrega PCE</title>
+  <desc id="desc-entrega">Ilustração vetorial flat da entrega controlada de um estojo lacrado após a confirmação da identidade do titular.</desc>
+
+  <!-- Fundo editorial suave -->
+  <rect width="480" height="360" rx="24" fill="#F7EFE4"/>
+
+  <!-- Elementos de fundo em baixo contraste -->
+  <g id="bg-props" fill="none" stroke="#DFCBB0" stroke-width="2" stroke-linecap="round">
+    <circle cx="240" cy="176" r="88" fill="#F2E4D1" stroke="#E2CFB6" stroke-width="2"/>
+    <!-- Moldura de porta / recepção -->
+    <rect x="66" y="48" width="66" height="264" rx="4" fill="#F2E4D1" stroke="#DEC9AE" stroke-width="2.5"/>
+    <rect x="78" y="64" width="42" height="72" rx="2" stroke="#E2CFB6" stroke-width="1.8"/>
+    <circle cx="122" cy="184" r="3.5" fill="#D4BEA0" stroke="none"/>
+    <!-- Tijolinhos à direita -->
+    <g fill="#E7D6C0" stroke="none">
+      <rect x="372" y="92" width="24" height="9" rx="1.5"/>
+      <rect x="400" y="92" width="22" height="9" rx="1.5"/>
+      <rect x="384" y="104" width="24" height="9" rx="1.5"/>
+    </g>
+    <circle cx="364" cy="146" r="6" stroke="#D8C2A6" stroke-width="1.8"/>
+    <circle cx="164" cy="78" r="6" stroke="#D8C2A6" stroke-width="1.8"/>
+  </g>
+
+  <!-- Folhagens e vaso no canto direito -->
+  <g id="bg-leaves" fill="#E6D3BA">
+    <path d="M58 316 C48 292 42 274 50 256 C60 270 66 292 64 316 Z"/>
+  </g>
+  <g id="potted-plant">
+    <path d="M406 270 C406 250 392 238 380 240 C380 254 390 266 406 270 Z" fill="#7D9448"/>
+    <path d="M408 270 C412 248 426 238 438 244 C436 258 424 268 408 270 Z" fill="#8FA354"/>
+    <path d="M407 282 V250" stroke="#4D6130" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M390 282 H424 L419 316 H395 Z" fill="#B55835"/>
+    <rect x="387" y="278" width="40" height="6" rx="3" fill="#C96A45"/>
+  </g>
+
+  <!-- Sombra de piso -->
+  <ellipse cx="240" cy="318" rx="196" ry="7" fill="#DEC8AC"/>
+
+  <!-- Personagem 1 (Esquerda): Especialista fazendo a entrega -->
+  <g id="courier">
+    <!-- Pernas e sapatos -->
+    <path d="M138 226 L132 308 H148 L156 238 Z" fill="#1C2420"/>
+    <path d="M162 226 L168 308 H184 L178 226 Z" fill="#2A3530"/>
+    <path d="M130 308 H152 C154 314 148 317 130 316 Z" fill="#1C2420"/>
+    <path d="M166 308 H188 C190 314 184 317 166 316 Z" fill="#1C2420"/>
+
+    <!-- Jaqueta verde-floresta -->
+    <path d="M128 144 C132 130 146 124 162 124 C178 124 188 132 192 148 L188 228 H132 Z" fill="#1F3A2E"/>
+    <path d="M156 124 L164 146 L172 124 Z" fill="#EAF1ED"/>
+    <!-- Crachá -->
+    <rect x="148" y="156" width="14" height="18" rx="2.5" fill="#FFFFFF"/>
+    <rect x="151" y="160" width="8" height="4" rx="1" fill="#E8A034"/>
+
+    <!-- Pescoço e cabeça -->
+    <rect x="154" y="114" width="14" height="14" rx="5" fill="#F49070"/>
+    <ellipse cx="162" cy="102" rx="14" ry="17" fill="#F49070"/>
+    <!-- Cabelo -->
+    <path d="M148 100 C148 84 166 80 176 90 C178 94 176 98 172 98 C166 94 158 94 152 102 Z" fill="#1C2420"/>
+    <!-- Rosto -->
+    <circle cx="167" cy="101" r="1.5" fill="#1C2420"/>
+    <ellipse cx="164" cy="107" rx="2.8" ry="1.5" fill="#E07254" opacity="0.65"/>
+    <path d="M164 111 Q168 113 171 110" fill="none" stroke="#1C2420" stroke-width="1.4" stroke-linecap="round"/>
+
+    <!-- Braço estendido segurando o estojo -->
+    <path d="M174 144 L218 174 L210 186 L166 162 Z" fill="#1F3A2E"/>
+    <circle cx="216" cy="180" r="7" fill="#F49070"/>
+  </g>
+
+  <!-- Personagem 2 (Direita): Titular confirmando identidade e recebendo -->
+  <g id="recipient">
+    <!-- Pernas em azul-ardósia -->
+    <path d="M294 226 L288 308 H304 L312 238 Z" fill="#3B4258"/>
+    <path d="M318 226 L324 308 H340 L334 226 Z" fill="#2E3447"/>
+    <path d="M284 308 H306 C306 315 298 317 284 316 Z" fill="#1C2420"/>
+    <path d="M320 308 H342 C342 315 334 317 320 316 Z" fill="#1C2420"/>
+
+    <!-- Cabelo longo traseiro -->
+    <circle cx="326" cy="84" r="11" fill="#1C2420"/>
+    <path d="M310 88 C326 84 342 96 346 122 C348 134 340 144 330 142 Z" fill="#1C2420"/>
+
+    <!-- Suéter âmbar-mostarda -->
+    <path d="M288 148 C292 132 304 126 318 126 C334 126 344 134 348 150 L344 228 H292 Z" fill="#E8A034"/>
+    <path d="M308 126 L316 142 L326 126 Z" fill="#F2B854"/>
+
+    <!-- Pescoço e cabeça -->
+    <rect x="310" y="114" width="14" height="14" rx="5" fill="#F49070"/>
+    <ellipse cx="316" cy="102" rx="14" ry="17" fill="#F49070"/>
+    <path d="M304 94 C308 82 326 82 332 96 C326 92 316 92 308 98 Z" fill="#1C2420"/>
+    <!-- Rosto -->
+    <circle cx="310" cy="101" r="1.5" fill="#1C2420"/>
+    <ellipse cx="313" cy="107" rx="2.8" ry="1.5" fill="#E07254" opacity="0.65"/>
+    <path d="M306 110 Q310 113 314 111" fill="none" stroke="#1C2420" stroke-width="1.4" stroke-linecap="round"/>
+
+    <!-- Braço esquerdo recebendo o estojo -->
+    <path d="M304 146 L264 174 L272 186 L312 162 Z" fill="#E8A034"/>
+    <circle cx="264" cy="180" r="7" fill="#F49070"/>
+
+    <!-- Braço direito segurando documento de identidade -->
+    <path d="M342 152 L362 184 L350 192 L332 166 Z" fill="#E8A034"/>
+    <circle cx="358" cy="188" r="6.5" fill="#F49070"/>
+    <!-- Documento de identidade -->
+    <rect x="354" y="168" width="26" height="34" rx="4" fill="#FFFFFF" stroke="#1C2420" stroke-width="1.8" transform="rotate(10 367 185)"/>
+    <rect x="360" y="176" width="14" height="4" rx="2" fill="#1F3A2E" transform="rotate(10 367 185)"/>
+    <rect x="360" y="184" width="14" height="3" rx="1.5" fill="#C9BCAE" transform="rotate(10 367 185)"/>
+  </g>
+
+  <!-- Estojo PCE lacrado sendo entregue no centro -->
+  <g id="handover-case" transform="translate(202, 166)">
+    <path d="M24 0 V-7 C24 -10 27 -12 31 -12 H45 C49 -12 52 -10 52 -7 V0" fill="none" stroke="#1C2420" stroke-width="4.5" stroke-linecap="round"/>
+    <rect x="0" y="0" width="76" height="50" rx="8" fill="#2A3530" stroke="#1C2420" stroke-width="2.2"/>
+    <rect x="10" y="14" width="56" height="5" rx="2.5" fill="#1F2925"/>
+    <rect x="10" y="26" width="56" height="5" rx="2.5" fill="#1F2925"/>
+    <!-- Lacre de segurança âmbar -->
+    <rect x="30" y="-2" width="16" height="10" rx="2.5" fill="#E8A034" stroke="#1C2420" stroke-width="1.5"/>
+  </g>
+
+  <!-- Badge flutuante de entrega confirmada -->
+  <g id="delivery-badge" transform="translate(218, 92)">
+    <circle cx="22" cy="22" r="22" fill="#1F6E4A" stroke="#F7EFE4" stroke-width="4"/>
+    <path d="M13 22 L19 28 L31 16" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

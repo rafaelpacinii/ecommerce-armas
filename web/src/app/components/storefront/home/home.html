@@ -143,8 +143,11 @@
       @for (etapa of etapas; track etapa.titulo; let indice = $index) {
         <div class="legal-stage" [class.legal-stage-active]="etapaAtiva() === indice"
           [attr.aria-hidden]="etapaAtiva() !== indice ? 'true' : null">
-          <h3>{{ etapa.titulo }}</h3>
-          <p>{{ etapa.texto }}</p>
+          <div>
+            <h3>{{ etapa.titulo }}</h3>
+            <p>{{ etapa.texto }}</p>
+          </div>
+          <img [src]="'/images/rito-legal/' + etapa.ilustracao + '.svg'" [alt]="etapa.alt" width="480" height="360" />
         </div>
       }
     </div>

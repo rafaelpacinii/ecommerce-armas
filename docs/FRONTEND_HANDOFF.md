@@ -126,7 +126,8 @@ numeric suffix. Address and vault references use generic labels to
 keep personal data and serial numbers out of the URL. A label change keeps
 previous reference-based URLs usable. Existing numeric links still resolve.
 The API retains its numeric identifiers.
-Staff invitations are listed under **Configurações** and begin at
+Staff with `EQUIPE_ACESSOS` list and edit grants at `/admin/equipe`.
+Invitations are listed under **Configurações** and begin at
 `/admin/equipe/novo`. Staff change their password in **Meu perfil** at
 `/admin/perfil`. The password form precedes the email form. Staff with a
 temporary password go to this profile before opening other admin screens.

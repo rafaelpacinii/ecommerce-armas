@@ -84,3 +84,15 @@ The attached `docs/others/especificacao_ecommerce_armas_brasil.md` describes a
 proposed external operating model. Its payment, inventory, document, and
 shipping proposals remain outside the current test deployment. Account
 progress uses the existing endpoints, rules and schema.
+
+## Staff permissions and storefront illustrations
+
+V16 grants all eight modules to existing administrators. The team page lists
+staff and edits grants. The API checks current grants on administrative routes,
+including both order namespaces, private document access and catalog uploads.
+The overview retains aggregate indicators and requires order access for the
+priority queue. Catalog and vault forms have scoped lookup endpoints.
+See [staff authorization](adr/0013-staff-module-permissions.md).
+
+The home page renders five 4:3 SVGs from `/images/rito-legal/`. All stages
+share a grid cell so changing the selection preserves the panel height.

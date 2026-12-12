@@ -1,3 +1,12 @@
+# Staff permissions and storefront (2026-12-11)
+
+- [x] Verify module enforcement, invitation grants and last manager protection. EquipeIT passed on PostgreSQL 16 with simulated OIDC and identity provisioning.
+- [x] Verify team switches and route visibility. 102 Angular tests and production build passed.
+- [x] Verify responsive illustrations and single-line navigation. Chromium production fixtures passed at 320, 375, 768, 1024 and 1440 px.
+- [x] Validate the V15 upgrade on PostgreSQL 16. V16 inserted eight grants for the fixture administrator. Fresh Flyway startup applied all 16 migrations.
+- [x] Release packaging passed with 38 unit tests. All 8 governance tests and 7 Chromium checks passed, including saving partial access and reduced motion.
+- [x] Backed up PostgreSQL and ran sync-vps.sh auto. Flyway reached V16. Health, readiness, OpenAPI and Swagger UI returned HTTP 200. All five deployed SVGs match the source files.
+
 # Invoice registration (2026-12-11)
 
 - [x] Replace the repeated invoice fixture. Vitest verified unique keys, stable retries and Mod-11.
