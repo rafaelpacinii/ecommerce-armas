@@ -54,7 +54,7 @@ Authoritative integration guide enabling the **Frontend (Angular 22)** agent/dev
   - `POST /admin/pedidos/{id}/liberacao-logistica` (verifies approved `CRAF` + `GT` → moves to `PRONTO_PARA_RETIRADA` or `EM_TRANSITO_PCE` with `codigoRastreio`)
   - `POST /admin/pedidos/{id}/entrega-titular` (verifies `recebedorCpfVerificado == cliente.cpf` → `ENTREGUE_AO_TITULAR`)
   - `POST /admin/pedidos/{id}/estorno` (executes Stripe refund / reversal + restores stock & serials → `REEMBOLSADO`)
-- File Storage: `POST /arquivos/upload/{destino}` (`multipart/form-data`, `destino` in `armas`, `marcas`, `documentos`) & `GET /arquivos/{destino}/{nome}`.
+- File Storage: `POST /arquivos/upload/{destino}` (`multipart/form-data`, `destino` in `armas`, `marcas`, `documentos`) & public `GET /arquivos/{destino}/{nome}` for images only. Brand uploads require `TABELAS_REFERENCIA`, gallery uploads require `CATALOGO_ARMAS`. Save the returned URL unchanged. The gallery editor sends zero-based positions with the cover first.
 
 ---
 

@@ -143,3 +143,32 @@ test('erro de convite mantém os dados e devolve o foco', async ({ page }) => {
   await expect(enviar).toBeFocused();
   await expect(email).toHaveValue('teste@example.org');
 });
+
+test('galeria permite arrastar, reordenar e remover em telas pequenas', async ({ page }) => {
+  let count = 0;
+  await page.route('**/api/arquivos/upload/armas', route =>
+    route.fulfill({ status: 201, json: { url: '/arquivos/armas/' + (++count) + '.png' } }));
+  await page.route('http://localhost/arquivos/armas/*', route =>
+    route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64') }));
+  await page.goto(origem + '/admin/armas/novo');
+  await page.locator('input[type=file]').setInputFiles(['a', 'b'].map(name =>
+    ({ name: name + '.png', mimeType: 'image/png', buffer: Buffer.from(name) })));
+  const photos = page.locator('.img-card img');
+  await expect(photos).toHaveCount(2);
+  for (const width of [320, 375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.locator('.galeria-admin').evaluate(el =>
+      el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth)).toBe(true);
+  }
+  await photos.first().scrollIntoViewIfNeeded();
+  const start = (await photos.first().boundingBox())!;
+  const end = (await photos.last().boundingBox())!;
+  await page.mouse.move(start.x + 40, start.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(end.x + end.width / 2, end.y + 40, { steps: 20 });
+  await page.mouse.up();
+  await expect(photos.first()).toHaveAttribute('src', '/arquivos/armas/2.png');
+  await page.getByLabel('Remover imagem 1').click();
+  await expect(photos).toHaveCount(1);
+  await expect(page.locator('.img-card .ed-badge')).toHaveText('Capa');
+});

@@ -1,3 +1,5 @@
+import { CdkDrag, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
+import { PedidoApiService } from '../../../services/pedido-api.service';
 import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { InputMaskDirective } from '../../../directives/input-mask.directive';
 import { idDeSlugAdmin } from "../../../utils/admin-list-url";
@@ -23,7 +25,7 @@ import { AdminPageHeaderComponent } from "../../shared/admin-page-header/admin-p
 
 @Component({
   selector: "app-admin-arma-form-page",
-  imports: [InputMaskDirective, AdminImageActionsComponent, ReactiveFormsModule, RouterLink, AdminPageHeaderComponent],
+  imports: [CdkDrag, CdkDragHandle, CdkDropList, InputMaskDirective, AdminImageActionsComponent, ReactiveFormsModule, RouterLink, AdminPageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './arma-form.html',
   styleUrl: './arma-form.css',
@@ -38,7 +40,10 @@ export class AdminArmaFormPageComponent {
 
   readonly idEdicao = signal<number | null>(null);
   private modeloAtual: ArmaResponseDTO | null = null;
-  readonly imagensAtuais = signal<ArmaResponseDTO["imagens"]>([]);
+  private readonly arquivos = inject(PedidoApiService);
+  readonly imagensAtuais = signal<Array<{ id?: number; url: string; textoAlternativo: string }>>([]);
+  readonly enviando = signal(false);
+  readonly avisoGaleria = signal("");
   readonly carregando = signal(true);
   readonly salvando = signal(false);
   readonly erro = signal("");
@@ -114,7 +119,9 @@ export class AdminArmaFormPageComponent {
       if (id) {
         const arma = await this.api.buscarArma(id);
         this.modeloAtual = arma;
-        this.imagensAtuais.set(arma.imagens ?? []);
+        this.imagensAtuais.set([...(arma.imagens ?? [])].sort(
+          (a, b) => Number(b.capa) - Number(a.capa) || a.ordem - b.ordem,
+        ));
         this.form.patchValue({
           sku: arma.sku,
           nome: arma.nome,
@@ -157,8 +164,47 @@ export class AdminArmaFormPageComponent {
     }
   }
 
+  async adicionar(input: HTMLInputElement): Promise<void> {
+    const arquivos = Array.from(input.files ?? []);
+    input.value = "";
+    if (!arquivos.length || this.enviando() || this.salvando()) return;
+    if (arquivos.some(f => !["image/jpeg", "image/png", "image/webp"].includes(f.type)
+        || !f.size || f.size > 8 * 1024 * 1024)) {
+      this.feedback.erro("Selecione imagens WebP, PNG ou JPEG de até 8 MiB cada.");
+      return;
+    }
+    this.enviando.set(true);
+    try {
+      for (const arquivo of arquivos) {
+        this.avisoGaleria.set("Enviando " + arquivo.name);
+        const { url } = await this.arquivos.uploadArquivo("armas", arquivo);
+        this.imagensAtuais.update(lista => [...lista, { url, textoAlternativo: "" }]);
+      }
+      this.avisoGaleria.set("Envio concluído. Salve o modelo para confirmar a galeria.");
+    } catch (e) {
+      this.avisoGaleria.set("Envio interrompido. Confira as imagens e adicione as que faltam.");
+      this.feedback.erro(extrairMensagemErro(e, this.avisoGaleria()));
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
+  mover(de: number, para: number): void {
+    if (this.salvando() || this.enviando() || de === para) return;
+    const lista = [...this.imagensAtuais()];
+    moveItemInArray(lista, de, para);
+    this.imagensAtuais.set(lista);
+    this.avisoGaleria.set(`Imagem movida para a posição ${para + 1}.`);
+  }
+
+  remover(indice: number): void {
+    if (this.salvando() || this.enviando()) return;
+    this.imagensAtuais.update(lista => lista.filter((_, i) => i !== indice));
+    this.avisoGaleria.set("Imagem removida. Salve o modelo para confirmar.");
+  }
+
   async salvar(): Promise<void> {
-    if (this.salvando()) return;
+    if (this.salvando() || this.enviando() || this.carregando() || this.erro()) return;
     if (this.form.invalid) {
       this.feedback.erro("Preencha todos os campos obrigatórios do modelo.");
       return;
@@ -207,13 +253,13 @@ export class AdminArmaFormPageComponent {
         ordemDestaque: this.modeloAtual?.ordemDestaque ?? null,
         ativo: Boolean(raw.ativo),
         mecanismosSegurancaIds: this.modeloAtual?.mecanismosSeguranca.map((m) => m.id) ?? [],
-        imagens:
-          this.modeloAtual?.imagens.map((img) => ({
-            url: img.url,
-            textoAlternativo: img.textoAlternativo,
-            ordem: img.ordem,
-            capa: img.capa,
-          })) ?? [],
+        perfisHabilitadosIds: this.modeloAtual?.perfisHabilitados.map(p => p.id),
+        imagens: this.imagensAtuais().map((img, ordem) => ({
+          url: img.url,
+          textoAlternativo: img.textoAlternativo || raw.nome.trim(),
+          ordem,
+          capa: ordem === 0,
+        })),
         versao: this.modeloAtual?.versao ?? null,
       });
       this.feedback.sucesso('Registro salvo.');

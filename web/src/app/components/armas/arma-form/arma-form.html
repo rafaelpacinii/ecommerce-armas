@@ -124,31 +124,47 @@
         <label class="ed-field">Garantia (meses) <input class="ed-input" type="number" min="1" formControlName="garantiaMeses" /></label>
         <label class="ed-field wide">Descrição <textarea class="ed-input" rows="3" formControlName="descricao" required></textarea></label>
 
-        @if (imagensAtuais().length) {
-          <div class="wide galeria-admin">
-            <strong>Imagens cadastradas</strong>
-            <div class="galeria-grid">
-              @for (img of imagensAtuais(); track img.id) {
-                <figure class="img-card">
-                  <img [src]="img.url" [alt]="img.textoAlternativo || form.controls.nome.value" width="160" height="120" />
-                  <figcaption>
-                    @if (img.capa) { <span class="ed-badge">Capa</span> }
-                    @if (idEdicao(); as prodId) {
-                      <app-admin-image-actions [url]="img.url" [produto]="prodId" [imagem]="img.id" />
-                    }
-                  </figcaption>
-                </figure>
-              }
-            </div>
+        @let ocupado = enviando() || salvando() || !!erro();
+        <section class="wide galeria-admin" aria-labelledby="titulo-galeria">
+          <div class="galeria-topo">
+            <strong id="titulo-galeria">Galeria de imagens</strong>
+            <input #seletor hidden type="file" multiple accept="image/webp,image/jpeg,image/png"
+              (change)="adicionar(seletor)" [disabled]="ocupado" />
+            <button type="button" class="ed-btn ed-btn-outline" [disabled]="ocupado" (click)="seletor.click()">
+              {{ enviando() ? 'Enviando…' : '+ Adicionar imagem' }}
+            </button>
           </div>
-        }
+          <small>WebP, PNG ou JPEG de até 8 MiB por imagem. Arraste as fotos ou use as setas. A primeira será a capa.</small>
+          <div class="galeria-grid" cdkDropList cdkDropListOrientation="mixed"
+            [cdkDropListDisabled]="ocupado" (cdkDropListDropped)="mover($event.previousIndex, $event.currentIndex)">
+            @for (img of imagensAtuais(); track img; let i = $index) {
+              <figure class="img-card" cdkDrag>
+                <img cdkDragHandle [src]="img.url" [alt]="img.textoAlternativo || form.controls.nome.value || 'Imagem ' + (i + 1)"
+                  width="200" height="134" draggable="false" />
+                <button type="button" class="remover" [disabled]="ocupado" (click)="remover(i)"
+                  [attr.aria-label]="'Remover imagem ' + (i + 1)" title="Remover imagem">×</button>
+                <figcaption>
+                  <span class="ed-badge">{{ $first ? 'Capa' : i + 1 }}</span>
+                  <button type="button" [disabled]="ocupado || $first" (click)="mover(i, i - 1)"
+                    [attr.aria-label]="'Mover imagem ' + (i + 1) + ' para antes'">←</button>
+                  <button type="button" [disabled]="ocupado || $last" (click)="mover(i, i + 1)"
+                    [attr.aria-label]="'Mover imagem ' + (i + 1) + ' para depois'">→</button>
+                </figcaption>
+                <app-admin-image-actions [url]="img.url" [produto]="img.id ? idEdicao() ?? undefined : undefined" [imagem]="img.id" />
+              </figure>
+            } @empty {
+              <small>Nenhuma imagem adicionada.</small>
+            }
+          </div>
+          <small role="status">{{ avisoGaleria() }}</small>
+        </section>
 
         <label><input type="checkbox" formControlName="possuiTrilhoPicatinny" /> Possui trilho Picatinny</label>
         <label><input type="checkbox" formControlName="destaque" /> Destaque na vitrine</label>
         <label><input type="checkbox" formControlName="ativo" /> Modelo ativo</label>
 
         <div class="acoes wide">
-          <button type="submit" class="ed-btn ed-btn-primary" [disabled]="salvando()">
+          <button type="submit" class="ed-btn ed-btn-primary" [disabled]="ocupado">
             {{ salvando() ? "Salvando…" : idEdicao() ? "Salvar alterações" : "Criar modelo" }}
           </button>
           <a routerLink="/admin/armas" queryParamsHandling="preserve" class="ed-btn ed-btn-outline">Cancelar</a>

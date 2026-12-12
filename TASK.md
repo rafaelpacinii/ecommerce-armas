@@ -1,3 +1,10 @@
+# Catalog images (2026-12-12)
+
+- [x] 41 API unit tests passed with Java 17, including upload permissions and local round trips. HTTP routing checked during VPS sync below.
+- [x] Angular typecheck, 111 tests and production build passed. Upload, removal, ordering and cover payload covered.
+- [x] Chromium fixture drag and removal passed with containment at 320, 375, 768, 1024 and 1440 px. Local VPS sync passed. Ten objects in MinIO and all 37 HTTP hashes verified. Anonymous upload 401, private GET 403, missing logo 404 problem JSON.
+- [x] ImagensIT passed using test OIDC, disposable PostgreSQL 16 and SILO on loopback. Verified multipart POST and byte-for-byte GET for both prefixes, persisted logo, new cover, reordered gallery and removal of all images.
+
 # Portable installation and public assets (2026-12-12)
 
 - [x] Clean Git export on isolated Compose ports 18089/25679 passed. Seven services healthy, readiness UP, first admin login HTTP 200. Gallery and logo bindings matched the original database. All 37 HTTP images matched both installations.

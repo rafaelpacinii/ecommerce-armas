@@ -15,6 +15,7 @@ import java.util.UUID;
 import br.unitins.tp2.dto.OperacoesDTOs.UploadArquivoResponseDTO;
 import br.unitins.tp2.exception.ResourceNotFoundException;
 import br.unitins.tp2.exception.ValidationException;
+import br.unitins.tp2.model.PermissaoAdministrativa;
 import br.unitins.tp2.repository.PedidoRepository;
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -71,6 +72,38 @@ public class ArmazenamentoArquivoService {
 
     @ConfigProperty(name = "catalogo.imagens.diretorio", defaultValue = "../web/public/images/armas")
     String imagensDiretorio;
+
+    private static boolean fotoDoCatalogo(String nome) {
+        return nome.matches("[a-zA-Z0-9_-]{1,128}\\.(jpg|png|webp)") && !ImagemPublicaService.nomeGerenciado(nome);
+    }
+
+    private boolean usaMinioLocal() {
+        return r2Enabled && r2Endpoint.map(String::strip).map(v -> v.replaceAll("/+$", ""))
+                .filter("http://minio:9000"::equals).isPresent();
+    }
+
+    @io.quarkus.runtime.Startup
+    void sincronizarCatalogoLocal() {
+        if (!usaMinioLocal()) return;
+        if (!usaArmazenamentoS3()) throw new IllegalStateException("Incomplete MinIO configuration.");
+        try (var arquivos = Files.list(Path.of(imagensDiretorio))) {
+            for (Path arquivo : arquivos.toList()) {
+                String nome = arquivo.getFileName().toString();
+                if (!fotoDoCatalogo(nome)) continue;
+                String chave = "armas/" + nome;
+                if (metadadosImagem(chave) != null) continue;
+                var foto = fotoEmpacotada(nome);
+                try {
+                    obterS3Client().putObject(r -> r.bucket(r2Bucket.orElseThrow().strip()).key(chave)
+                            .ifNoneMatch("*").contentType(foto.mimeType()), RequestBody.fromBytes(foto.bytes()));
+                } catch (S3Exception ex) {
+                    if (ex.statusCode() != 412) throw new ServiceUnavailableException();
+                }
+            }
+        } catch (IOException | SdkException ex) {
+            throw new ServiceUnavailableException();
+        }
+    }
 
     private volatile S3Client s3Client;
     private volatile boolean bucketVerificado;
@@ -152,7 +185,8 @@ public class ArmazenamentoArquivoService {
     @Transactional
     public UploadArquivoResponseDTO receber(String destino, Long pedidoId, String nome, byte[] bytes) {
         if (!"documentos".equals(destino)) {
-            auth.exigir(br.unitins.tp2.model.PermissaoAdministrativa.CATALOGO_ARMAS);
+            auth.exigir("marcas".equals(destino) ? PermissaoAdministrativa.TABELAS_REFERENCIA
+                    : PermissaoAdministrativa.CATALOGO_ARMAS);
             return salvarArquivoValidado(destino, nome, bytes);
         }
         var usuario = auth.obterUsuarioAutenticado();
@@ -212,6 +246,9 @@ public class ArmazenamentoArquivoService {
         String nomeGerado = UUID.randomUUID() + "." + formato.extensao();
         String chave = destino + "/" + nomeGerado;
 
+        if (!"documentos".equals(destino) && r2Enabled && !usaArmazenamentoS3()) {
+            throw new ServiceUnavailableException();
+        }
         if (!"documentos".equals(destino) && usaArmazenamentoS3()) {
             try {
                 String bucket = r2Bucket.get().strip();
@@ -224,8 +261,8 @@ public class ArmazenamentoArquivoService {
                                 .contentType(formato.mimeType())
                                 .build(),
                         RequestBody.fromBytes(bytes));
-            } catch (S3Exception e) {
-                throw new IllegalStateException("Falha ao gravar arquivo no armazenamento S3/MinIO.", e);
+            } catch (SdkException e) {
+                throw new ServiceUnavailableException();
             }
         } else {
             Path pasta = pastaUploads(destino);
@@ -255,15 +292,7 @@ public class ArmazenamentoArquivoService {
     ArquivoCarregado originalPublico(String url) {
         if (url != null && url.matches("/images/armas/[a-zA-Z0-9_-]{1,128}\\.(jpg|png|webp)")) {
             String nome = url.substring("/images/armas/".length());
-            Path arquivo = Path.of(imagensDiretorio).resolve(nome);
-            try {
-                if (!Files.isRegularFile(arquivo, java.nio.file.LinkOption.NOFOLLOW_LINKS) || Files.size(arquivo) > MAX_BYTES)
-                    throw new ResourceNotFoundException("Original indisponível.");
-                byte[] bytes = Files.readAllBytes(arquivo);
-                return new ArquivoCarregado(bytes, detectarMagicBytes(bytes, false).mimeType(), nome);
-            } catch (IOException ex) {
-                throw new ResourceNotFoundException("Original indisponível.");
-            }
+            return carregarArquivoLocal("armas", nome);
         }
         String base = r2PublicUrl.map(v -> v.strip().replaceAll("/+$", "") + "/").orElse(null);
         String chave;
@@ -275,6 +304,18 @@ public class ArmazenamentoArquivoService {
         if (partes.length != 2 || !Set.of("armas", "marcas").contains(partes[0]) || !ImagemPublicaService.nomeGerenciado(partes[1]))
             throw new ResourceNotFoundException("Original indisponível.");
         return carregarArquivoLocal(partes[0], partes[1]);
+    }
+
+    private ArquivoCarregado fotoEmpacotada(String nome) {
+        Path arquivo = Path.of(imagensDiretorio).resolve(nome);
+        try {
+            if (!Files.isRegularFile(arquivo, java.nio.file.LinkOption.NOFOLLOW_LINKS) || Files.size(arquivo) > MAX_BYTES)
+                throw new ResourceNotFoundException("Original indisponível.");
+            byte[] bytes = Files.readAllBytes(arquivo);
+            return new ArquivoCarregado(bytes, detectarMagicBytes(bytes, false).mimeType(), nome);
+        } catch (IOException ex) {
+            throw new ResourceNotFoundException("Original indisponível.");
+        }
     }
 
     Path pastaUploads(String destino) {
@@ -320,6 +361,13 @@ public class ArmazenamentoArquivoService {
             throw new ResourceNotFoundException("Arquivo não encontrado.");
         }
 
+        if (!"documentos".equals(destino) && r2Enabled && !usaArmazenamentoS3()) {
+            throw new ServiceUnavailableException();
+        }
+        boolean empacotada = "armas".equals(destino) && fotoDoCatalogo(nome);
+        if (empacotada && !usaMinioLocal()) {
+            return fotoEmpacotada(nome);
+        }
         if (!"documentos".equals(destino) && usaArmazenamentoS3()) {
             String chave = destino + "/" + nome;
             try {
