@@ -53,6 +53,8 @@ object storage.
 
 ## Essential commands
 
+**[Run the full application on a new computer](docs/FIRST_RUN.md)** covers prerequisites, first administrator enrollment, automatic seeding, public image checks and restarts.
+
 From repository root; commands starting with `cd` are independent invocations.
 
 ```bash

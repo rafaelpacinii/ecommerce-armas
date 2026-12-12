@@ -10,6 +10,8 @@ catalog record or **Minha conta**.
 
 ## Quick Start — Local Validation Stack (Docker Compose)
 
+**[Run the full application on a new computer](docs/FIRST_RUN.md)** covers prerequisites, first administrator enrollment, automatic seeding, public image checks and restarts.
+
 ```bash
 sh deploy/scripts/setup-vps.sh
 docker compose up -d --build
