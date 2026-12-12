@@ -121,7 +121,7 @@
         <label class="ed-field">Cano (pol) <input class="ed-input" formControlName="comprimentoCanoPol" required /></label>
         <label class="ed-field">Comprimento total (mm) <input class="ed-input" type="number" step="0.1" min="1" formControlName="comprimentoTotalMm" required /></label>
         <label class="ed-field">Peso desmuniciada (g) <input class="ed-input" type="number" step="1" min="1" formControlName="pesoDesmuniciadaGramas" required /></label>
-        <label class="ed-field">Código NCM <input class="ed-input" formControlName="codigoNcm" required /></label>
+        <label class="ed-field">Código NCM <input class="ed-input" formControlName="codigoNcm" appMask="ncm" inputmode="numeric" required /></label>
         <label class="ed-field">Garantia (meses) <input class="ed-input" type="number" min="1" formControlName="garantiaMeses" /></label>
         <label class="ed-field wide">Descrição <textarea class="ed-input" rows="3" formControlName="descricao" required></textarea></label>
 

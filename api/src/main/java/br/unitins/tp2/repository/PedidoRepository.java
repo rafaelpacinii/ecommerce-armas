@@ -17,6 +17,10 @@ import jakarta.persistence.LockModeType;
 
 @ApplicationScoped
 public class PedidoRepository implements PanacheRepository<Pedido> {
+    public boolean existeChaveNfe(String chave) {
+        return count("notaFiscal.chaveAcessoNfe = ?1", chave) > 0;
+    }
+
     public Optional<Pedido> findByChaveCheckout(UUID chave) {
         return find("chaveCheckout = ?1", chave).firstResultOptional();
     }

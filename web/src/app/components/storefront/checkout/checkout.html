@@ -357,6 +357,14 @@
                 <p class="destino-resumo">{{ revisao()?.destinoLogisticoResumo }}</p>
               }
 
+              @if (usaStripe()) {
+                <label class="ed-field mt-16">Forma de pagamento
+                  <select class="ed-select" [(ngModel)]="forma" name="forma" [disabled]="criandoPedido()">
+                    <option [ngValue]="formas.CARTAO_CREDITO">Cartão de crédito</option>
+                    <option [ngValue]="formas.PIX">Pix</option>
+                  </select>
+                </label>
+              }
               <button
                 type="button"
                 class="ed-btn ed-btn-primary full-btn mt-16"
@@ -366,11 +374,11 @@
                 {{
                   criandoPedido()
                     ? 'Reservando exemplar no cofre...'
-                    : 'Confirmar Pedido e Ir para Pagamento'
+                    : (usaStripe() ? 'Confirmar pedido e pagar na Stripe' : 'Continuar para pagamento')
                 }}
               </button>
               <small class="idemp-note">
-                Transação protegida por chave idempotente e reserva de 30 minutos no cofre.
+                {{ usaStripe() ? 'Você será direcionado à Stripe para concluir o pagamento.' : 'Confira o pedido antes de confirmar o pagamento.' }}
               </small>
             </div>
           </aside>

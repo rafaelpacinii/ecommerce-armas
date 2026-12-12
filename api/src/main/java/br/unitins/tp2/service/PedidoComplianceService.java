@@ -339,7 +339,7 @@ public class PedidoComplianceService {
         if (!usaStripe && !simulacaoHabilitada) {
             throw new ConflitoNegocioException("Pagamento indisponível no momento.");
         }
-        if (usaStripe && forma != FormaPagamento.CARTAO_CREDITO) {
+        if (usaStripe && forma != FormaPagamento.CARTAO_CREDITO && forma != FormaPagamento.PIX) {
             throw new ConflitoNegocioException("Forma de pagamento não suportada nesta operação.");
         }
         Pagamento existente = pedido.getPagamentos().stream()
@@ -388,7 +388,9 @@ public class PedidoComplianceService {
             throw new ConflitoNegocioException("Evento de pagamento incompatível com esta operação.");
         }
         boolean sucesso = "payment_intent.succeeded".equals(event.getType());
-        if ("checkout.session.completed".equals(event.getType())
+        boolean concluido = "checkout.session.completed".equals(event.getType())
+                || "checkout.session.async_payment_succeeded".equals(event.getType());
+        if (concluido
                 || "checkout.session.expired".equals(event.getType())) {
             Session session = event.getDataObjectDeserializer().getObject()
                     .filter(Session.class::isInstance).map(Session.class::cast)
@@ -402,7 +404,7 @@ public class PedidoComplianceService {
             pagamentoRepository.getEntityManager().refresh(pg);
             log.setPagamento(pg);
 
-            if ("checkout.session.completed".equals(event.getType()) && pg.getStatus() != StatusPagamento.APROVADO) {
+            if (concluido && pg.getStatus() != StatusPagamento.APROVADO) {
                 boolean pago = "paid".equals(session.getPaymentStatus());
                 if (!pago
                         || pedido.getStatus() != StatusPedido.AGUARDANDO_PAGAMENTO
@@ -581,6 +583,9 @@ public class PedidoComplianceService {
         }
 
         String chaveLimpa = validador.normalizarEValidarChaveNfe(dto.chaveAcessoNfe());
+        if (pedidoRepository.existeChaveNfe(chaveLimpa)) {
+            throw new ConflitoNegocioException(CHAVE_NFE_DUPLICADA);
+        }
         Instant agora = Instant.now();
 
         for (ItemPedido item : pedido.getItens()) {
@@ -631,7 +636,23 @@ public class PedidoComplianceService {
                 "Exemplar(es) vinculado(s) à NF-e " + nf.getNumeroNota()
                         + " e venda comunicada (art. 17 §1º Dec. 11.615/2023). Aguardando CRAF e Guia de Tráfego.");
 
+        gravarFaturamento();
         return ResponseMappers.toPedido(pedido);
+    }
+
+    private static final String CHAVE_NFE_DUPLICADA =
+            "Esta chave de acesso da NF-e já foi registrada. Confira a chave da nota deste pedido.";
+
+    void gravarFaturamento() {
+        // Another transaction may have registered the same key after the initial check.
+        try {
+            pedidoRepository.flush();
+        } catch (org.hibernate.exception.ConstraintViolationException ex) {
+            if ("uk_nf_chave".equals(ex.getConstraintName())) {
+                throw new ConflitoNegocioException(CHAVE_NFE_DUPLICADA);
+            }
+            throw ex;
+        }
     }
 
     @Transactional

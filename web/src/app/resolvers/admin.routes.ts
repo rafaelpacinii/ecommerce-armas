@@ -156,7 +156,7 @@ export const adminRoutes: Routes = [
     loadComponent: () =>
       import('../components/perfil/admin-perfil/admin-perfil').then((m) => m.AdminPerfilPageComponent),
   },
-  ...['clientes', 'clientes/:slug'].map((path) => ({
+  ...['clientes', 'clientes/:slug/detalhes'].map((path) => ({
     path,
     loadComponent: () => import('../components/clientes/cliente-list/cliente-list')
       .then((m) => m.AdminClientesPageComponent),

@@ -15,7 +15,7 @@ import { PedidoDetalhePageComponent } from './pedido-detalhe';
 
 describe('Detalhes do pedido', () => {
   it.each([
-    { rota: '/minha-conta/meus-pedidos-', equipe: false, legado: false },
+    { rota: '/minha-conta/meus-pedidos-', equipe: false, legado: true },
     { rota: '/meus-pedidos/', equipe: false, legado: true },
     { rota: '/admin/pedidos/', equipe: true, legado: false },
   ])('exibe autores e o aviso fiscal em $rota', async ({ rota, equipe, legado }) => {
@@ -53,7 +53,7 @@ describe('Detalhes do pedido', () => {
     const retorno = legado ? '?pagamento=retorno' : '';
     await harness.navigateByUrl(rota + id + retorno, PedidoDetalhePageComponent);
     if (legado) {
-      expect(TestBed.inject(Router).url).toBe('/minha-conta/meus-pedidos-' + id + retorno);
+      expect(TestBed.inject(Router).url).toBe('/minha-conta/meus-pedidos/' + id + '/detalhes' + retorno);
     }
     await harness.fixture.whenStable();
     harness.detectChanges();
@@ -70,6 +70,8 @@ describe('Detalhes do pedido', () => {
 
   it.each([
     { rota: '/minha-conta/meus-pedidos-PED-2026-441015', equipe: false, referencia: 'PED-2026-441015' },
+    { rota: '/minha-conta/meus-pedidos/PED-2026-441015/detalhes?pagamento=retorno', equipe: false, referencia: 'PED-2026-441015' },
+    { rota: '/minha-conta/meus-pedidos/PED-2026-441015/pagamento', equipe: false, referencia: 'PED-2026-441015' },
     { rota: '/minha-conta/meus-pedidos-42', equipe: false, referencia: 42 },
     { rota: '/pedidos/PED-2026-441015/pagamento', equipe: false, referencia: 'PED-2026-441015' },
     { rota: '/admin/pedidos/PED-2026-441015', equipe: true, referencia: 'PED-2026-441015' },

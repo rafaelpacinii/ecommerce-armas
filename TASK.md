@@ -1,3 +1,16 @@
+# Invoice registration (2026-12-11)
+
+- [x] Replace the repeated invoice fixture. Vitest verified unique keys, stable retries and Mod-11.
+- [x] Report duplicate keys as conflicts. All 36 API tests passed, including simulated unique constraint failures.
+- [x] 99 frontend tests passed including the HTTP 409 form fixture. Production build and sync-vps.sh auto passed with four HTTP 200 checks. No live invoice submission.
+
+# Storefront and navigation (2026-12-11)
+
+- [x] Update catalog cards and review patterned inputs. Chromium fixtures passed at 320, 375, 768, 1024 and 1440 px including heart placement, hover, overflow, reduced motion and login.
+- [x] Generate readable browser links and preserve existing bookmarks. Angular route tests passed including payment return queries.
+- [x] Start hosted checkout from order confirmation and verify payment parameters. 34 API tests and 97 frontend tests passed using fixtures. No external charge or Dashboard change.
+- [x] Run verification and synchronize the local stack. The API and web checks, production build, 8 governance tests and git diff --check passed. Axe found no violations in the fixture product grid at 320 px. sync-vps.sh auto rebuilt both containers and returned HTTP 200 for health, readiness, OpenAPI and Swagger UI. Full live checkout and external Stripe account settings remain unverified.
+
 # Active task — RabbitMQ order event messaging (2026-12-11)
 
 Publish a numeric-order snapshot after checkout commits. Audit payment queueing

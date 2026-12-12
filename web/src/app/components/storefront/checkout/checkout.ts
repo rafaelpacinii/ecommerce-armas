@@ -1,4 +1,6 @@
+import { StripeCheckoutService } from '../../../services/stripe-checkout.service';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs';
+import { FORMA_PAGAMENTO } from '../../../models/pagamento.model';
 import { rotaPagamento } from '../../../utils/rotas-cliente';
 import { referenciaRota } from '../../../utils/referencia-rota';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -35,6 +37,7 @@ export class CheckoutPageComponent implements OnInit {
   private readonly catalogoApi = inject(CatalogoApiService);
   private readonly clienteApi = inject(ClienteApiService);
   private readonly pedidoApi = inject(PedidoApiService);
+  private readonly stripe = inject(StripeCheckoutService);
   private readonly router = inject(Router);
 
   protected readonly MOD = MODALIDADE_ENTREGA_PCE;
@@ -61,6 +64,9 @@ export class CheckoutPageComponent implements OnInit {
   protected readonly termosAceitos = signal(false);
   protected readonly erro = signal<string | null>(null);
 
+  protected readonly formas = FORMA_PAGAMENTO;
+  protected forma: number = FORMA_PAGAMENTO.CARTAO_CREDITO;
+  protected readonly usaStripe = signal(false);
   protected codigoCupom = '';
   private chaveCheckout = this.gerarUuid();
 
@@ -128,10 +134,12 @@ export class CheckoutPageComponent implements OnInit {
       return;
     }
     try {
-      const [ends, logGerais] = await Promise.all([
+      const [ends, logGerais, config] = await Promise.all([
         this.clienteApi.listarEnderecos(),
         this.catalogoApi.consultarOpcoesLogistica().catch(() => null),
+        this.pedidoApi.obterConfigPagamento().catch(() => null),
       ]);
+      this.usaStripe.set(!!config?.stripeConfigurado);
       this.enderecos.set(ends);
       this.opcoesLogisticaGerais.set(logGerais);
       const novoEnderecoId = history.state?.novoEnderecoId;
@@ -258,6 +266,14 @@ export class CheckoutPageComponent implements OnInit {
       });
       this.cart.limpar();
       this.chaveCheckout = this.gerarUuid();
+      if (this.usaStripe()) {
+        try {
+          if (await this.stripe.iniciar(pedido, this.forma)) return;
+        } catch {
+          await this.router.navigate(rotaPagamento(pedido.codigoPedido), { state: { falhaStripe: true } });
+          return;
+        }
+      }
       await this.router.navigate(rotaPagamento(pedido.codigoPedido));
     } catch (e) {
       this.erro.set(extrairMensagemErro(e, 'Não foi possível finalizar o pedido.'));

@@ -1,15 +1,13 @@
 import { slugify } from './formatters';
 
-// Odd multipliers are inverses modulo 2^53. The reference is a one-to-one
+// Decode historical references modulo 2^53. The reference is a one-to-one
 // representation of a safe-integer key and does not provide access control.
 const MASCARA = (1n << 53n) - 1n;
-const MULTIPLICADOR = 0x1779b97f4a7c15n;
 const INVERSO = 0x1e83e19937733dn;
 
 export function referenciaRota(rotulo: string, id: number): string {
   const nome = slugify(rotulo).slice(0, 100).replace(/-+$/, '');
-  const referencia = (BigInt(id) * MULTIPLICADOR) & MASCARA;
-  return `${nome || 'registro'}--${referencia.toString(36)}`;
+  return `${nome || 'registro'}-${id}`;
 }
 
 export function idDaReferenciaRota(referencia: string | null): number | null {
@@ -21,7 +19,7 @@ export function idDaReferenciaRota(referencia: string | null): number | null {
     return Number((BigInt(valor) * INVERSO) & MASCARA);
   }
 
-  // Previously issued links used a raw ID or a readable label ending in the ID.
+  // Accept raw keys and readable labels ending in the key.
   const anterior = referencia.match(/^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?([1-9][0-9]*)$/)?.[1];
   const id = Number(anterior);
   return Number.isSafeInteger(id) ? id : null;

@@ -1,3 +1,4 @@
+import { InputMaskDirective } from '../../../directives/input-mask.directive';
 import { idDeSlugAdmin } from "../../../utils/admin-list-url";
 import { AdminImageActionsComponent } from "../../shared/admin-image-actions/admin-image-actions";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
@@ -21,7 +22,7 @@ import { AdminPageHeaderComponent } from "../../shared/admin-page-header/admin-p
 
 @Component({
   selector: "app-admin-arma-form-page",
-  imports: [AdminImageActionsComponent, ReactiveFormsModule, RouterLink, AdminPageHeaderComponent],
+  imports: [InputMaskDirective, AdminImageActionsComponent, ReactiveFormsModule, RouterLink, AdminPageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './arma-form.html',
   styleUrl: './arma-form.css',

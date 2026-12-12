@@ -101,7 +101,7 @@ public class PedidoCatalogoService {
         if (checkout != null) {
             return new Checkout(StripeCheckoutTesteGateway.validarSessao(checkout.sessao(), checkout.url(), false).url());
         }
-        var sessao = stripe.criar(id, pedido.expiraEm(), itens);
+        var sessao = stripe.criar(id, pedido.expiraEm(), auth.obterClienteAutenticado().getUsuario().getEmailLogin(), itens);
         repositorio.criarCheckoutStripe(id, sessao.id(), sessao.url());
         return new Checkout(sessao.url());
     }

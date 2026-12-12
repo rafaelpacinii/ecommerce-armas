@@ -74,3 +74,11 @@
       }
 
     }
+
+    .pay-grid > * { min-width: 0; overflow-wrap: anywhere; }
+    .pay-actions .ed-btn { white-space: normal; text-align: center; }
+    @media (max-width: 480px) {
+      .pay-actions { flex-direction: column; }
+      .countdown-pill { flex-wrap: wrap; }
+      .pay-page .ed-card { padding: 1rem; }
+    }

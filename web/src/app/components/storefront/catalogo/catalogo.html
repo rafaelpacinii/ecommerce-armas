@@ -146,6 +146,23 @@
                     />
                   }
                 </a>
+                @if (!auth.isAdmin()) {
+                  <button
+                    type="button"
+                    class="favorito"
+                    [disabled]="
+                      auth.isAuthenticated() && (!favoritosProntos() || pendente().has(arma.id))
+                    "
+                    [attr.aria-label]="'Favorito: ' + arma.nome"
+                    [attr.aria-pressed]="favoritos().has(arma.id)"
+                    (click)="alternarFavorito(arma.id)"
+                  >
+                    <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 21 3.8 13C-2 7 6 0 12 6c6-6 14 1 8.2 7Z"
+                        stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                }
                 <p class="meta">
                   {{ arma.marca.nome }} · {{ arma.calibre.codigoNominal }}
                 </p>
@@ -175,26 +192,6 @@
                       (click)="adicionarAoCarrinho(arma)"
                     >
                       Adicionar ao carrinho
-                    </button>
-                  }
-                  <a
-                    class="ed-btn ed-btn-outline ed-btn-sm"
-                    [routerLink]="['/armas', referenciaRota(arma.nome, arma.id)]"
-                    [state]="estadoCatalogo()"
-                    >Ver detalhes</a
-                  >
-                  @if (auth.isAuthenticated() && !auth.isAdmin()) {
-                    <button
-                      type="button"
-                      class="ed-btn ed-btn-outline ed-btn-sm"
-                      [disabled]="
-                        !favoritosProntos() || pendente().has(arma.id)
-                      "
-                      [attr.aria-label]="'Favorito: ' + arma.nome"
-                      [attr.aria-pressed]="favoritos().has(arma.id)"
-                      (click)="alternarFavorito(arma.id)"
-                    >
-                      {{ favoritos().has(arma.id) ? "Salvo" : "Salvar" }}
                     </button>
                   }
                 </div>

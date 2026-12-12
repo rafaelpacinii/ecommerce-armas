@@ -1,4 +1,4 @@
-import { filtroAdmin, idDeSlugAdmin, slugAdmin, usarUrlListaAdmin } from "../../../utils/admin-list-url";
+import { filtroAdmin, idDeSlugAdmin, usarUrlListaAdmin } from "../../../utils/admin-list-url";
 import { AdminActiveToggleComponent } from "../../shared/admin-active-toggle/admin-active-toggle";
 import { AdminEditLinkComponent } from "../../shared/admin-edit-link/admin-edit-link";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
@@ -49,7 +49,7 @@ export class AdminClientesPageComponent {
   private consultaDetalhe = 0;
   readonly ordem = signal("nome");
   readonly urlLista = usarUrlListaAdmin();
-  readonly slugAdmin = slugAdmin;
+
   readonly podeEditar = () => this.auth.usuario()?.perfis?.includes("ADMINISTRADOR") ?? false;
   readonly carregando = signal(false);
   readonly salvando = signal(false);

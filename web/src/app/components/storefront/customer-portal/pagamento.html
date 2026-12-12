@@ -1,6 +1,6 @@
 <div class="store-container pay-page">
   <div class="page-head">
-    <span class="ed-eyebrow">Liquidação Financeira · Reserva no Cofre</span>
+    <span class="ed-eyebrow">Minha conta · Pedidos</span>
     <h1>Pagamento do Pedido</h1>
   </div>
 
@@ -38,12 +38,20 @@
       </div>
       } @else {
       <h2>Confirmação de pagamento</h2>
-      <p>Confirme o pagamento seguro via Stripe para liberar a etapa de envio documental do seu pedido.</p>
+      <p>{{ configPag()?.stripeConfigurado ? 'Conclua o pagamento na Stripe para continuar.' : 'A confirmação local não gera cobrança.' }}</p>
       @if (!configPag()?.stripeConfigurado && !configPag()?.simuladorHabilitado) { <p>Pagamento indisponível no momento.
       </p> }
+      @if (configPag()?.stripeConfigurado) {
+        <label class="ed-field">Forma de pagamento
+          <select class="ed-select" [(ngModel)]="forma" [disabled]="sessaoAberta() || processando()">
+            <option [ngValue]="formas.CARTAO_CREDITO">Cartão de crédito</option>
+            <option [ngValue]="formas.PIX">Pix</option>
+          </select>
+        </label>
+      }
       <div class="pay-actions mt-20">
         <button type="button" class="ed-btn ed-btn-primary"
-          [disabled]="processando() || (!configPag()?.stripeConfigurado && !configPag()?.simuladorHabilitado)"
+          [disabled]="tempoRestante() === 'Expirado' || processando() || (!configPag()?.stripeConfigurado && !configPag()?.simuladorHabilitado)"
           (click)="processarPagamento()">
           {{
           processando()

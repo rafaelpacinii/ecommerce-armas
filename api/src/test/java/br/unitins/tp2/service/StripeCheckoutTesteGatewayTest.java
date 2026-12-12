@@ -46,14 +46,16 @@ class StripeCheckoutTesteGatewayTest {
         servidor.start();
         try {
             Stripe.overrideApiBase("http://127.0.0.1:" + servidor.getAddress().getPort());
-            var sessao = gateway.criar(pedido, Instant.now().plusSeconds(1800),
+            var sessao = gateway.criar(pedido, Instant.now().plusSeconds(1800), "teste@example.org",
                     List.of(new PedidoCatalogoDTO.Item("produto-teste", "Produto de teste", 2, 4500, true, true)));
             assertEquals("cs_test_loja", sessao.id());
             assertEquals("loja-teste-checkout-" + pedido, chave.get());
             assertTrue(corpo.get().contains("[unit_amount]=4500"));
             assertTrue(corpo.get().contains("[quantity]=2"));
             assertTrue(corpo.get().contains("[currency]=brl"));
-            assertTrue(corpo.get().contains("success_url=http://localhost:4200/meus-pedidos/" + pedido));
+            assertTrue(corpo.get().contains("[1]=pix"));
+            assertTrue(corpo.get().contains("customer_email=teste@example.org"));
+            assertTrue(corpo.get().contains("success_url=http://localhost:4200/minha-conta/meus-pedidos/" + pedido + "/detalhes"));
         } finally {
             Stripe.overrideApiBase(base);
             servidor.stop(0);
@@ -69,6 +71,8 @@ class StripeCheckoutTesteGatewayTest {
         assertEquals(pedido, confirmado.pedido());
         assertEquals("cs_test_loja", confirmado.sessao());
         assertEquals(9000, confirmado.centavos());
+        String async = corpo.replace("checkout.session.completed", "checkout.session.async_payment_succeeded");
+        assertEquals(pedido, gateway.confirmar(async, assinatura(async)).pedido());
         String naoPago = evento(pedido, false, "unpaid");
         assertNull(gateway.confirmar(naoPago, assinatura(naoPago)));
         String real = evento(pedido, true, "paid");
