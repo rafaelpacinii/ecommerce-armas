@@ -57,22 +57,22 @@
       <button
         type="button"
         class="category-trigger"
-        [matMenuTriggerFor]="categoryMenu"
-        (menuOpened)="carregarCategorias()"
+        [matMenuTriggerFor]="brandMenu"
+        (menuOpened)="carregarMarcas()"
       >
         <span class="material-icons" aria-hidden="true">menu</span>
-        Todas as categorias
+        Marcas
         <span class="material-icons arrow" aria-hidden="true">expand_more</span>
       </button>
 
       <div class="catalog-links">
-        @for (atalho of atalhos; track atalho.slug) {
+        @for (categoria of categorias(); track categoria.slug) {
           <a
             routerLink="/catalogo"
-            [queryParams]="{ especie: atalho.slug }"
+            [queryParams]="{ categoria: categoria.slug }"
             routerLinkActive="is-active"
             [ariaCurrentWhenActive]="true"
-          >{{ atalho.nome }}</a>
+          >{{ categoria.nome }}</a>
         }
       </div>
 
@@ -84,23 +84,23 @@
   </div>
 </header>
 
-<mat-menu #categoryMenu="matMenu" class="storefront-menu" aria-label="Todas as categorias">
+<mat-menu #brandMenu="matMenu" class="storefront-menu" aria-label="Marcas">
   <ng-template matMenuContent>
     <a mat-menu-item routerLink="/catalogo">Ver todo o catálogo</a>
-    @if (categorias(); as lista) {
+    @if (marcas(); as lista) {
       @if (lista === 'carregando') {
-        <button mat-menu-item disabled>Carregando categorias…</button>
+        <button mat-menu-item disabled>Carregando marcas…</button>
       } @else if (lista === 'erro') {
-        <button mat-menu-item (click)="$event.stopPropagation(); carregarCategorias()">
-          Tentar carregar categorias
+        <button mat-menu-item (click)="$event.stopPropagation(); carregarMarcas()">
+          Tentar carregar marcas
         </button>
       } @else {
-        @for (categoria of lista; track categoria.id) {
-          <a mat-menu-item routerLink="/catalogo" [queryParams]="{ categoria: categoria.slug }">
-            {{ categoria.nome }}
+        @for (marca of lista; track marca.id) {
+          <a mat-menu-item routerLink="/catalogo" [queryParams]="{ marca: slugify(marca.nome) }">
+            {{ marca.nome }}
           </a>
         } @empty {
-          <button mat-menu-item disabled>Nenhuma categoria disponível</button>
+          <button mat-menu-item disabled>Nenhuma marca disponível</button>
         }
       }
     }
