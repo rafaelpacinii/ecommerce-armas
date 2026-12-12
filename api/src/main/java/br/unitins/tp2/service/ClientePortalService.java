@@ -19,6 +19,7 @@ import jakarta.transaction.Transactional;
 
 @ApplicationScoped
 public class ClientePortalService {
+    @Inject NotificacoesService notificacoes;
 
     @Inject AuthService authService;
     @Inject ClienteRepository clienteRepository;
@@ -64,6 +65,8 @@ public class ClientePortalService {
                 || cliente.getCategoriaAdquirente() != CategoriaAdquirente.valueOf(dto.categoriaAdquirenteId())
                 || !cliente.getNomeCompleto().equals(dto.nomeCompleto().strip())) {
             cliente.getCredenciais().forEach(c -> c.setStatusValidacao(StatusValidacaoDocumento.EM_ANALISE));
+            if (!cliente.getCredenciais().isEmpty()) notificacoes.registrar(
+                    "CREDENCIAL_CLIENTE_ENVIADA", "Credenciais para reanálise", cliente.getId());
         }
         cliente.setNomeCompleto(dto.nomeCompleto().strip());
         cliente.setRgNumero(dto.rgNumero());
@@ -146,17 +149,41 @@ public class ClientePortalService {
 
     @Transactional
     public CredencialResponseDTO adicionarCredencial(CredencialDTO dto) {
+        return salvarCredencial(null, dto);
+    }
+
+    @Transactional
+    public CredencialResponseDTO salvarCredencial(Long id, CredencialDTO dto) {
         Cliente cliente = authService.obterClienteAutenticado();
         String numeroNorm = validador.validarFormatoCredencialCrOuFuncional(dto.numeroCredencial());
+        if (dto.dataEmissao() == null || dto.dataEmissao().isAfter(LocalDate.now())) {
+            throw new ValidationException("dataEmissao", "A emissão é obrigatória e não pode ser futura.");
+        }
+        if (!TipoCredencialHabilitacao.CADASTRO_SINARM_PF.getId().equals(dto.tipoCredencialId())
+                && dto.dataValidade() == null) {
+            throw new ValidationException("dataValidade", "Informe a validade da credencial.");
+        }
         if (dto.dataValidade() != null && dto.dataValidade().isBefore(LocalDate.now())) {
             throw new ValidationException("dataValidade", "A credencial informada já está vencida.");
+        }
+        clienteRepository.getEntityManager().refresh(cliente, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        var tipo = TipoCredencialHabilitacao.valueOf(dto.tipoCredencialId());
+        var cred = id == null ? new CredencialHabilitacao() : credencialRepository
+                .find("id = ?1 and cliente.id = ?2", id, cliente.getId())
+                .withLock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE).firstResultOptional()
+                .orElseThrow(() -> new ResourceNotFoundException("Credencial não encontrada."));
+        if (id != null && (tipo != cred.getTipoCredencial() || !numeroNorm.equals(cred.getNumeroCredencial()))) {
+            throw new ConflitoNegocioException("Cadastre uma nova credencial para outro número ou tipo.");
+        }
+        if (id == null && cliente.getCredenciais().stream().anyMatch(c ->
+                c.getTipoCredencial() == tipo && numeroNorm.equals(c.getNumeroCredencial()))) {
+            throw new ConflitoNegocioException("Credencial já cadastrada. Use a opção de atualizar.");
         }
         if (Boolean.TRUE.equals(dto.principal())) {
             cliente.getCredenciais().forEach(c -> c.setPrincipal(false));
         }
-        CredencialHabilitacao cred = new CredencialHabilitacao();
         cred.setCliente(cliente);
-        cred.setTipoCredencial(TipoCredencialHabilitacao.valueOf(dto.tipoCredencialId()));
+        cred.setTipoCredencial(tipo);
         cred.setNumeroCredencial(numeroNorm);
         cred.setOrgaoEmissor(OrgaoRegulador.valueOf(dto.orgaoEmissorId()));
         cred.setUfOuRegiaoMilitar(dto.ufOuRegiaoMilitar().strip().toUpperCase(Locale.ROOT));
@@ -165,8 +192,12 @@ public class ClientePortalService {
         cred.setPossuiDeclaracaoSegurancaAcervo(dto.possuiDeclaracaoSegurancaAcervo());
         cred.setPrincipal(Boolean.TRUE.equals(dto.principal()) || cliente.getCredenciais().isEmpty());
         cred.setStatusValidacao(StatusValidacaoDocumento.EM_ANALISE);
-        credencialRepository.persist(cred);
-        cliente.getCredenciais().add(cred);
+        if (id == null) {
+            credencialRepository.persist(cred);
+            cliente.getCredenciais().add(cred);
+        }
+        notificacoes.registrar("CREDENCIAL_CLIENTE_ENVIADA",
+                id == null ? "Credencial enviada" : "Credencial atualizada", cliente.getId());
         return ResponseMappers.toCredencial(cred);
     }
 

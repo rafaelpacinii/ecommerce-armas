@@ -111,3 +111,14 @@ See [staff authorization](adr/0013-staff-module-permissions.md).
 
 The home page renders five 4:3 SVGs from `/images/rito-legal/`. All stages
 share a grid cell so changing the selection preserves the panel height.
+
+## Guided submissions and staff inbox (V18)
+
+Numeric order dossiers derive the form from the current stage. A submission
+under review or approved blocks another of its type. Rejected files remain in
+history. The customer guide endpoint now records the review document and guide
+atomically. Credentials retain their owner, number and type on edit and return
+to review. The four credential types used in eligibility checks require expiry.
+The registration-only SINARM PF type accepts an omitted expiry.
+
+[Staff inbox](adr/0016-staff-inbox.md) and [form audit](form-audit-v18.md).

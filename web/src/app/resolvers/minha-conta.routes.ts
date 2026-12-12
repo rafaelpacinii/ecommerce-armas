@@ -76,6 +76,13 @@ export const rotasMinhaConta: Routes = [
     data: { secao: "credenciais", novaCredencial: true },
     loadComponent: carregarConta,
   },
+  {
+    path: "credenciais/:referencia/editar",
+    canActivate: [clienteGuard],
+    title: "Atualizar credencial · Arsenal Legal",
+    data: { secao: "credenciais", novaCredencial: true },
+    loadComponent: carregarConta,
+  },
   ...detalhesPedidoNaConta,
   ...["novo", ":referencia"].map((path) => ({
     path: "enderecos/" + path,

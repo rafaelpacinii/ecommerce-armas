@@ -19,24 +19,24 @@
             }
           </div>
         }
-        <label class="ed-field">Razão social <input class="ed-input" formControlName="razaoSocial" required /></label>
-        <label class="ed-field">Nome fantasia <input class="ed-input" formControlName="nomeFantasia" required /></label>
-        <label class="ed-field">CNPJ <input class="ed-input" appMask="cnpj" inputmode="numeric" maxlength="18" formControlName="cnpj" required /></label>
-        <label class="ed-field">Nº CR Exército <input class="ed-input" formControlName="numeroCrExercito" required /></label>
-        <label class="ed-field">Validade CR <input class="ed-input" type="date" formControlName="validadeCrExercito" required /></label>
-        <label class="ed-field">Região Militar <input class="ed-input" formControlName="regiaoMilitarVinculacao" required /></label>
-        <label class="ed-field">Modal
-          <select class="ed-select" formControlName="modalTransporteId">
+        <label class="ed-field">Razão social * <input class="ed-input" formControlName="razaoSocial" maxlength="150" required /></label>
+        <label class="ed-field">Nome fantasia * <input class="ed-input" formControlName="nomeFantasia" maxlength="100" required /></label>
+        <label class="ed-field">CNPJ * <input class="ed-input" appMask="cnpj" inputmode="numeric" maxlength="18" formControlName="cnpj" required /></label>
+        <label class="ed-field">Nº CR Exército * <input class="ed-input" formControlName="numeroCrExercito" maxlength="30" required /></label>
+        <label class="ed-field">Validade CR * <input class="ed-input" type="date" formControlName="validadeCrExercito" [min]="hoje" required /></label>
+        <label class="ed-field">Região Militar * <input class="ed-input" formControlName="regiaoMilitarVinculacao" maxlength="20" required /></label>
+        <label class="ed-field">Modal *
+          <select class="ed-select" formControlName="modalTransporteId" required>
             <option [ngValue]="1">Rodoviário blindado</option>
             <option [ngValue]="2">Aéreo TECA</option>
             <option [ngValue]="3">Multimodal PCE</option>
           </select>
         </label>
-        <label class="ed-field">Frete base (R$) <input class="ed-input" type="number" step="0.01" formControlName="valorBaseFrete" required /></label>
-        <label class="ed-field">Seguro (%) <input class="ed-input" type="number" step="0.01" formControlName="aliquotaSeguroPercentual" required /></label>
-        <label class="ed-field">Prazo médio (dias úteis) <input class="ed-input" type="number" min="1" formControlName="prazoMedioDiasUteis" required /></label>
-        <label class="ed-field">Código de homologação ANAC <input class="ed-input" formControlName="codigoHomologacaoAnac" /></label>
-        <label class="ed-field">URL de rastreio <input class="ed-input" type="url" formControlName="urlRastreioPadrao" /></label>
+        <label class="ed-field">Frete base (R$) * <input class="ed-input" type="number" step="0.01" formControlName="valorBaseFrete" min="0" required /></label>
+        <label class="ed-field">Seguro (%) * <input class="ed-input" type="number" step="0.01" formControlName="aliquotaSeguroPercentual" min="0" required /></label>
+        <label class="ed-field">Prazo médio (dias úteis) * <input class="ed-input" type="number" min="1" formControlName="prazoMedioDiasUteis" required /></label>
+        <label class="ed-field">Código de homologação ANAC <input class="ed-input" formControlName="codigoHomologacaoAnac" maxlength="40" /></label>
+        <label class="ed-field">URL de rastreio <input class="ed-input" type="url" formControlName="urlRastreioPadrao" maxlength="500" /></label>
         <label class="ed-field wide">UFs atendidas (separadas por vírgula) <input class="ed-input" formControlName="ufsCsv" appMask="ufs" /></label>
         <div class="acoes wide">
           <label><input type="checkbox" formControlName="planoSegurancaAprovado" /> Plano de segurança aprovado</label>
@@ -60,29 +60,29 @@
             }
           </div>
         }
-        <label class="ed-field">Código IBGE do município <input class="ed-input" appMask="ibge" inputmode="numeric" maxlength="7" formControlName="codigoIbgeMunicipio" required /></label>
-        <label class="ed-field">Código da unidade <input class="ed-input" formControlName="codigoUnidade" required /></label>
-        <label class="ed-field">Nome <input class="ed-input" formControlName="nome" required /></label>
-        <label class="ed-field">Tipo
-          <select class="ed-select" formControlName="tipoUnidadeId">
+        <label class="ed-field">Código IBGE do município * <input class="ed-input" appMask="ibge" inputmode="numeric" maxlength="7" formControlName="codigoIbgeMunicipio" required /></label>
+        <label class="ed-field">Código da unidade * <input class="ed-input" formControlName="codigoUnidade" maxlength="30" required /></label>
+        <label class="ed-field">Nome * <input class="ed-input" formControlName="nome" maxlength="150" required /></label>
+        <label class="ed-field">Tipo *
+          <select class="ed-select" formControlName="tipoUnidadeId" required>
             <option [ngValue]="1">Loja própria</option>
             <option [ngValue]="2">Clube conveniado</option>
             <option [ngValue]="3">Terminal TECA</option>
           </select>
         </label>
-        <label class="ed-field">CNPJ <input class="ed-input" appMask="cnpj" inputmode="numeric" maxlength="18" formControlName="cnpj" required /></label>
-        <label class="ed-field">Nº CR Exército <input class="ed-input" formControlName="numeroCrExercito" required /></label>
+        <label class="ed-field">CNPJ * <input class="ed-input" appMask="cnpj" inputmode="numeric" maxlength="18" formControlName="cnpj" required /></label>
+        <label class="ed-field">Nº CR Exército * <input class="ed-input" formControlName="numeroCrExercito" maxlength="30" required /></label>
         <label class="ed-field">Sigla IATA (quando aplicável) <input class="ed-input" formControlName="siglaIataAeroporto" appMask="iata" maxlength="3" /></label>
-        <label class="ed-field">Telefone <input class="ed-input" appMask="telefone-completo" inputmode="tel" maxlength="15" formControlName="telefoneContato" required /></label>
-        <label class="ed-field">E-mail <input class="ed-input" type="email" formControlName="emailContato" required /></label>
-        <label class="ed-field">Horário <input class="ed-input" formControlName="horarioAtendimento" required /></label>
-        <label class="ed-field">CEP <input class="ed-input" appMask="cep" inputmode="numeric" maxlength="9" formControlName="cep" required /></label>
-        <label class="ed-field">Logradouro <input class="ed-input" formControlName="logradouro" required /></label>
-        <label class="ed-field">Número <input class="ed-input" formControlName="numero" required /></label>
-        <label class="ed-field">Complemento <input class="ed-input" formControlName="complemento" /></label>
-        <label class="ed-field">Bairro <input class="ed-input" formControlName="bairro" required /></label>
-        <label class="ed-field">Taxa operacional (R$) <input class="ed-input" type="number" step="0.01" formControlName="taxaOperacionalRetirada" required /></label>
-        <label class="ed-field">Prazo disponibilização (dias) <input class="ed-input" type="number" min="1" formControlName="prazoDisponibilizacaoDias" required /></label>
+        <label class="ed-field">Telefone * <input class="ed-input" appMask="telefone-completo" inputmode="tel" maxlength="15" formControlName="telefoneContato" required /></label>
+        <label class="ed-field">E-mail * <input class="ed-input" type="email" formControlName="emailContato" maxlength="254" required /></label>
+        <label class="ed-field">Horário * <input class="ed-input" formControlName="horarioAtendimento" maxlength="150" required /></label>
+        <label class="ed-field">CEP * <input class="ed-input" appMask="cep" inputmode="numeric" maxlength="9" formControlName="cep" required /></label>
+        <label class="ed-field">Logradouro * <input class="ed-input" formControlName="logradouro" maxlength="200" required /></label>
+        <label class="ed-field">Número * <input class="ed-input" formControlName="numero" maxlength="20" required /></label>
+        <label class="ed-field">Complemento <input class="ed-input" formControlName="complemento" maxlength="100" /></label>
+        <label class="ed-field">Bairro * <input class="ed-input" formControlName="bairro" maxlength="100" required /></label>
+        <label class="ed-field">Taxa operacional (R$) * <input class="ed-input" type="number" step="0.01" formControlName="taxaOperacionalRetirada" min="0" required /></label>
+        <label class="ed-field">Prazo disponibilização (dias) * <input class="ed-input" type="number" min="1" formControlName="prazoDisponibilizacaoDias" required /></label>
         <label class="wide"><input type="checkbox" formControlName="ativo" /> Unidade ativa</label>
         <div class="acoes wide">
           <button type="submit" class="ed-btn ed-btn-primary" [disabled]="salvando()">

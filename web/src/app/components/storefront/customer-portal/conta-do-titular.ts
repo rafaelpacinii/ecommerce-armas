@@ -96,7 +96,7 @@ export class ContaDoTitularComponent {
     ? "/checkout" : "/minha-conta/enderecos";
   readonly novaCredencial = this.route.snapshot.data['novaCredencial'] === true;
   readonly tituloSecao = computed(() => {
-    if (this.novaCredencial) return 'Nova credencial';
+    if (this.novaCredencial) return this.route.snapshot.paramMap.has('referencia') ? 'Atualizar credencial' : 'Nova credencial';
     if (!this.paginaEndereco()) return this.secaoAtual.nome;
     return this.codigoEndereco() === 'novo' ? 'Novo endereço de guarda' : 'Editar endereço de guarda';
   });

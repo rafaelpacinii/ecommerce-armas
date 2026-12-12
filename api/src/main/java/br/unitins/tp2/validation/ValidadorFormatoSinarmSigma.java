@@ -154,6 +154,12 @@ public class ValidadorFormatoSinarmSigma implements ValidadorDocumentoLegal {
         if (doc.getDataEmissao() == null || doc.getDataEmissao().isAfter(hoje)) {
             throw new ValidationException("dataEmissao", "Data de emissão inválida ou futura.");
         }
+        if (doc.getDataValidade() == null && switch (doc.getTipoDocumento()) {
+            case AUTORIZACAO_AQUISICAO, CERTIFICADO_REGISTRO_CRAF, GUIA_TRAFEGO_TRANSITO -> true;
+            default -> false;
+        }) {
+            throw new ValidationException("dataValidade", "Informe a validade do documento.");
+        }
         if (doc.getDataValidade() != null && doc.getDataValidade().isBefore(hoje)) {
             throw new ValidationException("dataValidade", "O documento informado encontra-se vencido.");
         }

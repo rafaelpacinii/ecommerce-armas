@@ -207,6 +207,31 @@
         <span class="ed-badge ed-badge-forest">Ambiente Regulamentado SINARM/SIGMA</span>
       </div>
       <div class="topbar-right">
+        <button type="button" class="ed-btn sino" popovertarget="central-admin"
+          [attr.aria-label]="'Central de notificações, ' + central.naoLidas() + ' não lidas, ' + central.pendenciasAbertas().length + ' pendências'">
+          <span class="material-icons" aria-hidden="true">notifications</span>
+          <strong>{{ central.naoLidas() || central.pendenciasAbertas().length }}</strong>
+        </button>
+        <aside id="central-admin" popover="auto" aria-label="Central de notificações">
+          <h2>Central de notificações</h2>
+          <div class="filtros-central">
+            <button class="ed-btn ed-btn-sm" [attr.aria-pressed]="!recentes()" (click)="recentes.set(false)">Em aberto para análise ({{ central.pendenciasAbertas().length }})</button>
+            <button class="ed-btn ed-btn-sm" [attr.aria-pressed]="recentes()" (click)="recentes.set(true)">Notificações recentes ({{ central.naoLidas() }})</button>
+          </div>
+          @if (recentes() && central.erro()) { <p role="alert">{{ central.erro() }}</p> }
+          @if (recentes()) {
+            @if (central.naoLidas()) {
+              <button class="ed-btn ed-btn-outline ed-btn-sm" (click)="central.ler()">Marcar todas como lidas</button>
+            }
+            @for (item of central.notificacoes(); track item.id) {
+              <a [routerLink]="item.rotaDestino" (click)="central.ler(item.id)">
+                @if (!item.lida) { <span class="ed-badge ed-badge-forest">Nova</span> }
+                {{ item.titulo }} · #{{ item.entidadeId }}
+              </a>
+            } @empty { <p>Nenhuma notificação recente.</p> }
+          } @else { <app-pendencias /> }
+        </aside>
+        @if (central.toast()) { <div class="aviso" role="status">{{ central.toast() }}</div> }
         <div class="user-chip">
           <span class="material-icons" aria-hidden="true">verified_user</span>
           <div>

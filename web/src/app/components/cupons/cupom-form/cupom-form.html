@@ -19,19 +19,22 @@
             }
           </div>
         }
-        <label class="ed-field">Código <input class="ed-input" formControlName="codigo" maxlength="40" required /></label>
-        <label class="ed-field">Descrição <input class="ed-input" formControlName="descricao" maxlength="200" /></label>
-        <label class="ed-field">Tipo de desconto
-          <select class="ed-select" formControlName="tipoDescontoId">
+        <label class="ed-field">Código * <input class="ed-input" formControlName="codigo" maxlength="40" required /></label>
+        <label class="ed-field">Descrição <input class="ed-input" formControlName="descricao" maxlength="300" /></label>
+        <label class="ed-field">Tipo de desconto *
+          <select class="ed-select" formControlName="tipoDescontoId" required>
             <option [ngValue]="1">Percentual (%)</option>
             <option [ngValue]="2">Valor fixo (R$)</option>
           </select>
         </label>
-        <label class="ed-field">Valor do desconto <input class="ed-input" type="number" step="0.01" min="0.01" formControlName="valorDesconto" required /></label>
-        <label class="ed-field">Pedido mínimo (R$) <input class="ed-input" type="number" step="0.01" min="0" formControlName="valorMinimoPedido" required /></label>
+        <label class="ed-field">Valor do desconto * <input class="ed-input" type="number" step="0.01" min="0.01" formControlName="valorDesconto" required /></label>
+        <label class="ed-field">Pedido mínimo (R$) * <input class="ed-input" type="number" step="0.01" min="0" formControlName="valorMinimoPedido" required /></label>
         <label class="ed-field">Limite de usos (opcional) <input class="ed-input" type="number" min="1" formControlName="limiteUsos" /></label>
-        <label class="ed-field">Válido de <input class="ed-input" type="datetime-local" formControlName="validoDe" required /></label>
-        <label class="ed-field">Válido até <input class="ed-input" type="datetime-local" formControlName="validoAte" required /></label>
+        <label class="ed-field">Válido de * <input class="ed-input" type="datetime-local" formControlName="validoDe" [max]="form.controls.validoAte.value" required /></label>
+        <label class="ed-field">Válido até * <input class="ed-input" type="datetime-local" formControlName="validoAte" [min]="form.controls.validoDe.value" required /></label>
+        @if (form.controls.validoAte.value && form.controls.validoAte.value < form.controls.validoDe.value) {
+          <p role="alert" class="wide ed-alert ed-alert-danger">O fim da validade não pode anteceder o início.</p>
+        }
         <label class="wide"><input type="checkbox" formControlName="ativo" /> Cupom ativo</label>
         <div class="acoes wide">
           <button type="submit" class="ed-btn ed-btn-primary" [disabled]="salvando()">

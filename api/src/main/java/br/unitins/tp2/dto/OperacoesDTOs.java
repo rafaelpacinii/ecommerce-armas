@@ -6,6 +6,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.PastOrPresent;
+import jakarta.validation.constraints.FutureOrPresent;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -45,12 +48,12 @@ public final class OperacoesDTOs {
         }
 
         public record CupomDTO(
-                        @NotBlank String codigo,
-                        String descricao,
+                        @NotBlank @Size(max = 40) String codigo,
+                        @Size(max = 300) String descricao,
                         @NotNull Integer tipoDescontoId,
                         @NotNull @Positive BigDecimal valorDesconto,
-                        @NotNull BigDecimal valorMinimoPedido,
-                        Integer limiteUsos,
+                        @NotNull @jakarta.validation.constraints.PositiveOrZero BigDecimal valorMinimoPedido,
+                        @Positive Integer limiteUsos,
                         @NotNull Instant validoDe,
                         @NotNull Instant validoAte,
                         @NotNull Boolean ativo,
@@ -98,6 +101,7 @@ public final class OperacoesDTOs {
                         long armasAtivas,
                         long exemplaresDisponiveisCofre,
                         long clientesCadastrados,
+                        long credenciaisAguardandoAnalise,
                         List<PedidoUrgenteResumoDTO> filaPrioritaria) {
         }
 
@@ -130,8 +134,9 @@ public final class OperacoesDTOs {
 
         public record CredencialDTO(
                         @NotNull Integer tipoCredencialId, @NotBlank String numeroCredencial,
-                        @NotNull Integer orgaoEmissorId, @NotBlank String ufOuRegiaoMilitar,
-                        @NotNull LocalDate dataEmissao, LocalDate dataValidade,
+                        @NotNull Integer orgaoEmissorId, @NotBlank @Size(max = 20) String ufOuRegiaoMilitar,
+                        @NotNull @PastOrPresent(message = "A emissão não pode ser futura.") LocalDate dataEmissao,
+                        @FutureOrPresent(message = "A credencial está vencida.") LocalDate dataValidade,
                         @NotNull Boolean possuiDeclaracaoSegurancaAcervo, @NotNull Boolean principal) {
         }
 
@@ -143,10 +148,10 @@ public final class OperacoesDTOs {
         }
 
         public record EnderecoDTO(
-                        @NotBlank String apelido, @NotBlank String destinatario, @NotBlank String cep,
-                        @NotBlank String logradouro, @NotBlank String numero, String complemento,
-                        @NotBlank String bairro, @Pattern(regexp = "[0-9]{7}") String codigoIbge, String uf,
-                        String municipioNome,
+                        @NotBlank @Size(max = 60) String apelido, @NotBlank @Size(max = 150) String destinatario, @NotBlank String cep,
+                        @NotBlank @Size(max = 200) String logradouro, @NotBlank @Size(max = 20) String numero, @Size(max = 100) String complemento,
+                        @NotBlank @Size(max = 100) String bairro, @Pattern(regexp = "[0-9]{7}") String codigoIbge, String uf,
+                        @Size(max = 150) String municipioNome,
                         @NotNull Integer tipoEnderecoId, @NotNull Boolean possuiCofreHomologado,
                         @NotNull Boolean principal) {
         }
@@ -167,12 +172,12 @@ public final class OperacoesDTOs {
         }
 
         public record TransportadoraPceDTO(
-                        @NotBlank String razaoSocial, @NotBlank String nomeFantasia, @NotBlank String cnpj,
-                        @NotBlank String numeroCrExercito, @NotNull LocalDate validadeCrExercito,
-                        @NotBlank String regiaoMilitarVinculacao, @NotNull Integer modalTransporteId,
-                        String codigoHomologacaoAnac, @NotNull Boolean planoSegurancaAprovado,
-                        @NotNull Boolean rastreamentoSatelitalAtivo, String urlRastreioPadrao,
-                        @NotNull BigDecimal valorBaseFrete, @NotNull BigDecimal aliquotaSeguroPercentual,
+                        @NotBlank @Size(max = 150) String razaoSocial, @NotBlank @Size(max = 100) String nomeFantasia, @NotBlank String cnpj,
+                        @NotBlank @Size(max = 30) String numeroCrExercito, @NotNull @FutureOrPresent(message = "O CR está vencido.") LocalDate validadeCrExercito,
+                        @NotBlank @Size(max = 20) String regiaoMilitarVinculacao, @NotNull Integer modalTransporteId,
+                        @Size(max = 40) String codigoHomologacaoAnac, @NotNull Boolean planoSegurancaAprovado,
+                        @NotNull Boolean rastreamentoSatelitalAtivo, @Size(max = 500) String urlRastreioPadrao,
+                        @NotNull @jakarta.validation.constraints.PositiveOrZero BigDecimal valorBaseFrete, @NotNull @jakarta.validation.constraints.PositiveOrZero BigDecimal aliquotaSeguroPercentual,
                         @NotNull @Positive Integer prazoMedioDiasUteis, List<String> ufsAtendidas,
                         @NotNull Boolean ativo, Long versao) {
         }
@@ -189,14 +194,14 @@ public final class OperacoesDTOs {
 
         public record UnidadeRetiradaDTO(
                         @NotBlank @Pattern(regexp = "[0-9]{7}") String codigoIbgeMunicipio,
-                        @NotBlank String codigoUnidade,
-                        @NotBlank String nome, @NotNull Integer tipoUnidadeId, @NotBlank String cnpj,
-                        @NotBlank String numeroCrExercito, @Pattern(regexp = "[A-Za-z]{3}") String siglaIataAeroporto,
+                        @NotBlank @Size(max = 30) String codigoUnidade,
+                        @NotBlank @Size(max = 150) String nome, @NotNull Integer tipoUnidadeId, @NotBlank String cnpj,
+                        @NotBlank @Size(max = 30) String numeroCrExercito, @Pattern(regexp = "[A-Za-z]{3}") String siglaIataAeroporto,
                         @NotBlank @Pattern(regexp = "[0-9]{10,11}|\\([0-9]{2}\\) [0-9]{4,5}-[0-9]{4}") String telefoneContato,
-                        @NotBlank @Email String emailContato,
-                        @NotBlank String horarioAtendimento, @NotBlank String cep,
-                        @NotBlank String logradouro, @NotBlank String numero, String complemento,
-                        @NotBlank String bairro, @NotNull BigDecimal taxaOperacionalRetirada,
+                        @NotBlank @Email @Size(max = 254) String emailContato,
+                        @NotBlank @Size(max = 150) String horarioAtendimento, @NotBlank String cep,
+                        @NotBlank @Size(max = 200) String logradouro, @NotBlank @Size(max = 20) String numero, @Size(max = 100) String complemento,
+                        @NotBlank @Size(max = 100) String bairro, @NotNull @jakarta.validation.constraints.PositiveOrZero BigDecimal taxaOperacionalRetirada,
                         @NotNull @Positive Integer prazoDisponibilizacaoDias, @NotNull Boolean ativo, Long versao) {
         }
 
@@ -260,28 +265,29 @@ public final class OperacoesDTOs {
                         @NotNull Integer tipoDocumentoId,
                         @NotBlank String numeroDocumento,
                         @NotNull Integer orgaoEmissorId,
-                        String ufEmissora,
-                        @NotNull LocalDate dataEmissao,
-                        LocalDate dataValidade,
-                        String arquivoUrl,
-                        String nomeArquivo,
-                        String mimeType) {
+                        @Size(max = 2) String ufEmissora,
+                        @NotNull @PastOrPresent(message = "A emissão não pode ser futura.") LocalDate dataEmissao,
+                        @NotNull(message = "Informe a validade do documento.")
+                        @FutureOrPresent(message = "O documento está vencido.") LocalDate dataValidade,
+                        @NotBlank @Size(max = 2048) String arquivoUrl,
+                        @Size(max = 255) String nomeArquivo,
+                        @Size(max = 80) String mimeType) {
         }
 
         public record AnalisarDocumentoAdminDTO(
                         @NotNull Boolean aprovado,
-                        String motivoRejeicao,
-                        String parecerGeral) {
+                        @Size(max = 500) String motivoRejeicao,
+                        @Size(max = 1000) String parecerGeral) {
         }
 
         public record FaturarAlocarSerieAdminDTO(
-                        @NotBlank String numeroNota,
-                        @NotBlank String serieNota,
+                        @NotBlank @Size(max = 20) String numeroNota,
+                        @NotBlank @Size(max = 10) String serieNota,
                         @NotBlank String chaveAcessoNfe,
                         String codigoAutenticidade,
                         @NotBlank @Pattern(regexp = "[0-9]{4}") String cfop,
                         String danfeUrl,
-                        @NotBlank String protocoloComunicacaoVenda48h,
+                        @NotBlank @Size(max = 50) String protocoloComunicacaoVenda48h,
                         List<@NotBlank String> numerosSerie) {
         }
 
@@ -293,9 +299,9 @@ public final class OperacoesDTOs {
                         @NotBlank String numeroGuia,
                         @NotNull Integer tipoGuiaId,
                         @NotNull Integer orgaoEmissorId,
-                        @NotBlank String codigoVerificacao,
-                        @NotBlank String origemTrajeto,
-                        @NotBlank String destinoAcervo,
+                        @NotBlank @Size(max = 60) String codigoVerificacao,
+                        @NotBlank @Size(max = 255) String origemTrajeto,
+                        @NotBlank @Size(max = 255) String destinoAcervo,
                         @NotNull LocalDate validaDe,
                         @NotNull LocalDate validaAte,
                         @NotNull Boolean armaDesmuniciadaConfirmada,
@@ -305,17 +311,17 @@ public final class OperacoesDTOs {
         public record LiberarLogisticaAdminDTO(
                         @NotNull Long guiaId,
                         @jakarta.validation.constraints.NotEmpty List<@NotBlank String> seriesConferidas,
-                        String codigoRastreio,
+                        @Size(max = 80) String codigoRastreio,
                         String observacao) {
         }
 
         public record ConfirmarEntregaTitularAdminDTO(
-                        @NotBlank String recebedorNomeTitular,
+                        @NotBlank @Size(max = 150) String recebedorNomeTitular,
                         @NotBlank String recebedorCpfVerificado,
                         String observacao) {
         }
 
-        public record EstornarPedidoDTO(@NotBlank String motivo) {
+        public record EstornarPedidoDTO(@NotBlank @Size(max = 300) String motivo) {
         }
 
         public record DocumentoConformidadeResponseDTO(

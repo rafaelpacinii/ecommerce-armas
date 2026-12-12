@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { FeedbackModalService } from '../../services/feedback-modal.service';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, signal } from '@angular/core';
@@ -20,7 +22,7 @@ describe('Administrative navigation', () => {
     const alterarSenha = vi.fn().mockImplementation(async () => trocaSenhaObrigatoria.set(false));
     const perfil = adminRoutes.find(({ path }) => path === 'perfil')!;
     TestBed.configureTestingModule({
-      providers: [
+      providers: [provideHttpClient(), provideHttpClientTesting(),
         provideRouter([{
           path: 'admin',
           component: AdminShellComponent,
@@ -34,7 +36,7 @@ describe('Administrative navigation', () => {
           ],
         }, { path: 'minha-conta', canActivate: [clienteGuard], component: AdminPageFixture }]),
         { provide: AuthService, useValue: {
-          usuario: signal({ nomeCompleto: 'Conta de teste', email: 'staff@example.invalid', perfis,
+          obterAccessToken: () => null, usuario: signal({ nomeCompleto: 'Conta de teste', email: 'staff@example.invalid', perfis,
             permissoes: perfis.includes('ADMINISTRADOR') ? ['TABELAS_REFERENCIA', 'EQUIPE_ACESSOS'] : [] }),
           isAuthenticated: () => true,
           isAdmin: () => true,

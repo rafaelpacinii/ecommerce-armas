@@ -182,3 +182,17 @@ and download for records with media.
 - Staff order details include `itens[].numerosSerieReservados`. The invoice POST accepts `numerosSerie` as a list of distinct serials for all units. Omitting the list confirms the reservations. Customer responses omit the values until invoicing.
 - `POST /admin/pedidos/{id}/cancelar-nf-devolucao` accepts `motivo` and exactly one of `chaveDevolucao` or `protocoloCancelamento`. The response retains the invoice and reports `notaFiscal.alocacaoEncerrada`.
 - `FeedbackModalService.erro` and `.sucesso` queue action results across navigation. Each promise resolves on dismissal. Keep guidance, field errors and read retries next to their controls.
+
+## Staff inbox and submissions (V18)
+
+Paths below are relative to the API base. The administrative layout owns the
+stream and destroys it on exit. The two module grants filter the result sets.
+
+- GET /admin/notificacoes returns up to 50 recent notifications plus the unread count across all visible rows.
+- GET /admin/pendencias-abertas returns current items with group, title, target ID and route. Reading a notification leaves the queue unchanged.
+- PATCH /admin/notificacoes/{id}/lida and PATCH /admin/notificacoes/ler-todas return 204.
+- GET /admin/notificacoes/stream emits heartbeat and atualizar SSE data frames.
+- GET /admin/dashboard/resumo includes credenciaisAguardandoAnalise.
+- PUT /clientes/me/credenciais/{id} accepts the credential form with unchanged type and number.
+- POST /pedidos/{id}/conformidade/documentos accepts authorization or CRAF in the matching stage. Dates and a private attachment are mandatory. Stage and duplicate conflicts return 409.
+- POST /pedidos/{id}/conformidade/guia-trafego accepts the customer guide and its uploaded file reference in one transaction.

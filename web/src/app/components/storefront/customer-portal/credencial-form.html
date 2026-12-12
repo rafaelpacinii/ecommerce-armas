@@ -7,11 +7,14 @@
 </button>
 } @else {
 <form class="ed-card formulario-conta" [formGroup]="form" (ngSubmit)="salvar()">
+  @if (id) {
+    <p class="ed-alert ed-alert-info">Ao salvar, a credencial voltará para análise.</p>
+  }
   <fieldset>
     <legend>Dados da credencial</legend>
     <div class="campos">
       <label class="ed-field"
-        >Tipo de credencial
+        >Tipo de credencial *
         <select class="ed-select" formControlName="tipoCredencialId" required>
           <option [ngValue]="0">Selecione</option>
           @for (tipo of tipos(); track tipo.id) {
@@ -20,7 +23,7 @@
         </select>
       </label>
       <label class="ed-field"
-        >Órgão emissor
+        >Órgão emissor *
         <select class="ed-select" formControlName="orgaoEmissorId" required>
           <option [ngValue]="0">Selecione</option>
           @for (orgao of orgaos(); track orgao.id) {
@@ -29,7 +32,7 @@
         </select>
       </label>
       <label class="ed-field"
-        >Número da credencial
+        >Número da credencial *
         <input
           class="ed-input"
           formControlName="numeroCredencial"
@@ -47,7 +50,7 @@
         }
       </label>
       <label class="ed-field"
-        >UF ou região militar
+        >UF ou região militar *
         <input
           class="ed-input"
           formControlName="ufOuRegiaoMilitar"
@@ -62,25 +65,25 @@
     <legend>Vigência</legend>
     <div class="campos">
       <label class="ed-field"
-        >Data de emissão
+        >Data de emissão *
         <input
           class="ed-input"
           type="date"
-          formControlName="dataEmissao"
+          formControlName="dataEmissao" [max]="hoje"
           required
         />
       </label>
       <label class="ed-field"
-        >Validade (opcional)
+        >Validade {{ exigeValidade() ? '*' : '(opcional)' }}
         <input
           class="ed-input"
           type="date"
           formControlName="dataValidade"
-          [min]="form.controls.dataEmissao.value"
+          [min]="hoje" [required]="exigeValidade()"
         />
-        @if (datasInvertidas()) {
+        @if ((form.controls.dataValidade.touched || form.controls.dataEmissao.touched) && datasInvalidas()) {
         <small role="alert"
-          >A validade deve ser igual ou posterior à emissão.</small
+          >A emissão não pode ser futura. Informe a validade vigente quando obrigatória.</small
         >
         }
       </label>
@@ -104,7 +107,7 @@
       >Voltar</a
     >
     <button class="ed-btn ed-btn-primary" type="submit" [disabled]="salvando()">
-      {{ salvando() ? 'Salvando…' : 'Cadastrar credencial' }}
+      {{ salvando() ? 'Salvando…' : id ? 'Atualizar credencial' : 'Cadastrar credencial' }}
     </button>
   </div>
 </form>

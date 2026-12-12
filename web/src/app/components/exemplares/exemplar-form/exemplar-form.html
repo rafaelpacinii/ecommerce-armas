@@ -20,7 +20,7 @@
           </div>
         }
         <label class="ed-field">
-          Modelo
+          Modelo *
           <select class="ed-select" formControlName="armaId" required>
             <option [ngValue]="0">Selecione</option>
             @for (arma of armas(); track arma.id) {
@@ -28,15 +28,15 @@
             }
           </select>
         </label>
-        <label class="ed-field">Número de série <input class="ed-input" formControlName="numeroSerie" maxlength="60" required /></label>
+        <label class="ed-field">Número de série * <input class="ed-input" formControlName="numeroSerie" maxlength="60" required /></label>
         <label class="ed-field">Rastreio SINAR (opcional) <input class="ed-input" formControlName="codigoRastreioSinar" maxlength="60" /></label>
-        <label class="ed-field">Lote de fabricação <input class="ed-input" formControlName="loteFabricacao" maxlength="50" required /></label>
-        <label class="ed-field">Ano de fabricação <input class="ed-input" type="number" min="1900" max="2100" formControlName="anoFabricacao" required /></label>
+        <label class="ed-field">Lote de fabricação * <input class="ed-input" formControlName="loteFabricacao" maxlength="50" required /></label>
+        <label class="ed-field">Ano de fabricação * <input class="ed-input" type="number" min="1900" max="2100" formControlName="anoFabricacao" required /></label>
         <label class="ed-field">Localização no cofre <input class="ed-input" formControlName="localizacaoCofreLoja" maxlength="60" /></label>
-        <label class="ed-field">Data de entrada <input class="ed-input" type="date" formControlName="dataEntradaEstoque" required /></label>
+        <label class="ed-field">Data de entrada * <input class="ed-input" type="date" formControlName="dataEntradaEstoque" required /></label>
         <label class="ed-field">
-          Status do exemplar
-          <select class="ed-select" formControlName="statusExemplarId">
+          Status do exemplar *
+          <select class="ed-select" formControlName="statusExemplarId" required>
             <option [ngValue]="1">Disponível</option>
             <option [ngValue]="2" disabled>Reservado</option>
             <option [ngValue]="3" disabled>Faturado</option>
@@ -45,7 +45,7 @@
           </select>
         </label>
         @if (form.controls.statusExemplarId.value !== inicial) {
-          <label class="ed-field wide">Motivo da alteração
+          <label class="ed-field wide">Motivo da alteração *
             <input class="ed-input" formControlName="motivo" required />
           </label>
         }

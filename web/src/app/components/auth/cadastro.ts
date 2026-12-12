@@ -1,3 +1,4 @@
+import { hojeLocal } from '../../utils/field-formats';
 import { FeedbackModalService } from '../../services/feedback-modal.service';
 import { CampoSenhaComponent } from '../shared/campo-senha/campo-senha';
 import { cpfValido } from "../../utils/field-formats";
@@ -31,6 +32,7 @@ type ErrosCadastro = Partial<Record<keyof CadastroClienteDTO | "confirmacaoSenha
   styleUrl: './cadastro.css',
 })
 export class CadastroPageComponent {
+  get hoje() { return hojeLocal(); }
   private readonly feedback = inject(FeedbackModalService);
   private readonly auth = inject(AuthService);
   private readonly catalogo = inject(CatalogoApiService);

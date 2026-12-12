@@ -44,6 +44,7 @@ public class AdminDominioService {
     @Inject ImagemPublicaService imagensPublicas;
     @Inject ClienteRepository clienteRepository;
     @Inject CredencialHabilitacaoRepository credencialRepository;
+    @Inject NotificacoesService notificacoes;
     @Inject CupomRepository cupomRepository;
     @Inject ValidadorDocumentoLegal validador;
     @Inject AuthService authService;
@@ -753,7 +754,14 @@ public class AdminDominioService {
         if (destino == StatusValidacaoDocumento.PENDENTE_ENVIO && cred.getStatusValidacao() != destino) {
             throw new ConflitoNegocioException("Uma credencial submetida não pode voltar a rascunho.");
         }
+        var hoje = java.time.LocalDate.now();
+        if (destino == StatusValidacaoDocumento.APROVADO && (cred.getDataEmissao().isAfter(hoje)
+                || (cred.getDataValidade() == null ? cred.getTipoCredencial() != TipoCredencialHabilitacao.CADASTRO_SINARM_PF
+                    : cred.getDataValidade().isBefore(hoje)))) {
+            throw new ValidationException("dataValidade", "A credencial precisa estar vigente para aprovação.");
+        }
         cred.setStatusValidacao(destino);
+        notificacoes.atualizar(true);
         return ResponseMappers.toCredencial(cred);
     }
 

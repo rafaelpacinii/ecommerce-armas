@@ -30,6 +30,7 @@ import java.util.Locale;
 
 @ApplicationScoped
 public class PedidoConsultaServiceImpl implements PedidoConsultaService {
+    @Inject br.unitins.tp2.repository.CredencialHabilitacaoRepository credenciais;
     @Inject AuthService authService;
     @Inject PedidoRepository pedidoRepository;
     @Inject ArmaRepository armaRepository;
@@ -188,6 +189,9 @@ public class PedidoConsultaServiceImpl implements PedidoConsultaService {
                 todos.size(), aguardandoPagamento, emCompliance, aguardandoCrafGt,
                 sla48hCritico, entregues, receita.setScale(2, RoundingMode.HALF_UP),
                 armasAtivas, exemplaresDisponiveis, clientesCadastrados,
+                authService.obterAdministradorAutenticado().getPermissoes().contains(
+                        br.unitins.tp2.model.PermissaoAdministrativa.CLIENTES_CREDENCIAIS)
+                        ? credenciais.count("statusValidacao", br.unitins.tp2.model.StatusValidacaoDocumento.EM_ANALISE) : 0,
                 authService.obterAdministradorAutenticado().getPermissoes().contains(
                         br.unitins.tp2.model.PermissaoAdministrativa.PEDIDOS_COMPLIANCE) ? prioritarios : java.util.List.of());
     }

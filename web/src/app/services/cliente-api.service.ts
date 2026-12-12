@@ -50,6 +50,12 @@ export class ClienteApiService {
     );
   }
 
+  atualizarCredencial(id: number, dto: CredencialDTO): Promise<CredencialResponseDTO> {
+    return firstValueFrom(this.http.put<CredencialResponseDTO>(
+      this.config.buildApiUrl(`/clientes/me/credenciais/${id}`), dto,
+    ));
+  }
+
   removerCredencial(id: number): Promise<void> {
     return firstValueFrom(
       this.http.delete<void>(this.config.buildApiUrl(`/clientes/me/credenciais/${id}`)),

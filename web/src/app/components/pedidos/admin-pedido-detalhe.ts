@@ -1,10 +1,12 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { aoAtualizarCentral } from '../../services/admin-notificacoes.service';
 import { FeedbackModalService } from '../../services/feedback-modal.service';
 import { codigoOuIdPedido } from '../../utils/rotas-cliente';
 import { idDeSlugAdmin } from "../../utils/admin-list-url";
-import { referenciaFiscalPedido, chaveNfeValida, cpfValido, FORMATO_GUIA } from "../../utils/field-formats";
+import { hojeLocal, referenciaFiscalPedido, chaveNfeValida, cpfValido, FORMATO_GUIA } from "../../utils/field-formats";
 import { AdminPageHeaderComponent } from "../shared/admin-page-header/admin-page-header";
 import { InputMaskDirective } from "../../directives/input-mask.directive";
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AdminApiService } from '../../services/admin-api.service';
@@ -27,7 +29,8 @@ import { ORGAO_REGULADOR, PedidoResponseDTO } from '../../models/pedido.model';
   templateUrl: './admin-pedido-detalhe.html',
   styleUrl: './admin-pedido-detalhe.css',
 })
-export class AdminPedidoDetalhePageComponent implements OnInit {
+export class AdminPedidoDetalhePageComponent {
+  get hoje() { return hojeLocal(); }
   private readonly feedback = inject(FeedbackModalService);
   private readonly route = inject(ActivatedRoute);
   private readonly adminApi = inject(AdminApiService);
@@ -92,12 +95,12 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
     numeroGuia: '',
     tipoGuiaId: 1,
     orgaoEmissorId: ORGAO_REGULADOR.SINARM_CAC_PF as number,
-    codigoVerificacao: 'VERIF-PF-2026',
-    origemTrajeto: 'Cofre Central Palmas/TO',
+    codigoVerificacao: '',
+    origemTrajeto: '',
     destinoAcervo: '',
     validaDe: new Date().toISOString().slice(0, 10),
     validaAte: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
-    armaDesmuniciadaConfirmada: true,
+    armaDesmuniciadaConfirmada: false,
   };
 
   protected logForm = {
@@ -112,15 +115,28 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
     observacao: 'Entrega presencial conferida com documento oficial e CRAF.',
   };
 
-  async ngOnInit(): Promise<void> {
-    const slug = this.route.snapshot.paramMap.get('slug');
-    const id = codigoOuIdPedido(slug) ?? idDeSlugAdmin(slug);
-    if (!id) {
-      this.erro.set('Pedido inválido.');
-      this.carregando.set(false);
-      return;
+  constructor() {
+    aoAtualizarCentral(() => void this.atualizarPedido());
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(params => {
+      const slug = params.get('slug');
+      const id = codigoOuIdPedido(slug) ?? idDeSlugAdmin(slug);
+      if (id) void this.carregar(id);
+      else {
+        this.erro.set('Pedido inválido.');
+        this.carregando.set(false);
+      }
+    });
+  }
+
+  private async atualizarPedido() {
+    const anterior = this.pedido();
+    if (!anterior || this.ocupado()) return;
+    try {
+      const atualizado = await this.adminApi.buscarPedido(anterior.id);
+      if (!this.ocupado() && this.pedido() === anterior) this.pedido.set(atualizado);
+    } catch (e) {
+      this.erro.set(extrairMensagemErro(e, 'Não foi possível atualizar o pedido.'));
     }
-    await this.carregar(id);
   }
 
   protected async abrirDocumentoPrivado(pedidoId: number, docId: number): Promise<void> {
@@ -146,6 +162,10 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
   protected async rejeitarDocumento(pedidoId: number, docId: number): Promise<void> {
     const motivo = window.prompt('Informe o motivo da rejeição do documento:')?.trim();
     if (!motivo) return;
+    if (motivo.length > 500) {
+      this.feedback.erro('Use até 500 caracteres para o motivo.');
+      return;
+    }
     await this.executar(async () => {
       const atualizado = await this.adminApi.analisarDocumento(pedidoId, docId, {
         aprovado: false,
@@ -177,6 +197,15 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
   }
 
   protected async registrarGuiaAdmin(pedidoId: number): Promise<void> {
+    const gt = this.gtForm;
+    if (!gt.armaDesmuniciadaConfirmada || !gt.codigoVerificacao.trim() || !gt.origemTrajeto.trim() || !gt.destinoAcervo.trim()) {
+      this.feedback.erro('Confira o código, o trajeto e a declaração da guia.');
+      return;
+    }
+    if (!gt.validaDe || !gt.validaAte || gt.validaAte < gt.validaDe || gt.validaAte < this.hoje) {
+      this.feedback.erro('Informe um intervalo válido para a guia, com término a partir de hoje.');
+      return;
+    }
     if (!FORMATO_GUIA.test(this.gtForm.numeroGuia.trim())) {
       this.feedback.erro("Confira o número da guia.");
       return;
@@ -222,16 +251,21 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
     });
   }
 
+  private consulta = 0;
   private async carregar(id: number | string): Promise<void> {
     this.carregando.set(true);
+    this.erro.set(null);
+    this.pedido.set(null);
+    const consulta = ++this.consulta;
     try {
       const p = await this.adminApi.buscarPedido(id);
+      if (consulta !== this.consulta) return;
       if (!p.notaFiscal) Object.assign(this.nfForm, referenciaFiscalPedido(p.id));
       this.sincronizarPedido(p);
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Não foi possível carregar o pedido.'));
+      if (consulta === this.consulta) this.erro.set(extrairMensagemErro(e, 'Não foi possível carregar o pedido.'));
     } finally {
-      this.carregando.set(false);
+      if (consulta === this.consulta) this.carregando.set(false);
     }
   }
 

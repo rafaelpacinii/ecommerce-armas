@@ -86,3 +86,22 @@ key. The administrator mapping uses a JPA element collection.
 An order item temporarily reserves multiple units. Each unit can have many
 historical invoice allocations and one open allocation. The ledger is a SQL
 table read through a projection. [Migration and recovery](../adr/0014-serialized-inventory.md)
+
+## V18 staff inbox
+
+```mermaid
+classDiagram
+    DefaultEntity <|-- NotificacaoAdmin
+    Pedido "0..1" <-- "0..*" NotificacaoAdmin
+    Cliente "0..1" <-- "0..*" NotificacaoAdmin
+    NotificacaoAdmin "1" *-- "0..*" NotificacaoAdminLeitura
+    Administrador "1" <-- "0..*" NotificacaoAdminLeitura
+    class NotificacaoAdminLeitura {
+        administrador_id
+        notificacao_id
+        lida_em
+    }
+```
+
+Exactly one target is required. The receipt table is a database association
+written through the notification repository. See [ADR 0016](../adr/0016-staff-inbox.md).

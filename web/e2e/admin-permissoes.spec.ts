@@ -208,3 +208,27 @@ test('nova marca ativa aparece na página inicial com a imagem enviada', async (
     expect(await logo.evaluate(el => el.getBoundingClientRect().right <= innerWidth)).toBe(true);
   }
 });
+
+test('central e painel exibem a fila e as notificações em todas as larguras', async ({ page }) => {
+  const item = {id: 1, titulo: 'Cliente de teste', grupo: 'Credenciais de clientes', entidadeId: 8,
+    rotaDestino: '/admin/clientes/cliente-8/detalhes', lida: false};
+  await page.route('**/api/admin/dashboard/resumo', route => route.fulfill({json: {
+    credenciaisAguardandoAnalise: 1, filaPrioritaria: [], receitaConfirmada: 0,
+  }}));
+  await page.route('**/api/admin/notificacoes', route => route.fulfill({json: {naoLidas:1,notificacoes:[item]}}));
+  await page.route('**/api/admin/pendencias-abertas', route => route.fulfill({json:[item]}));
+  await page.goto(origem + '/admin');
+  await expect(page.locator('app-admin-dashboard-page app-pendencias a')).toHaveAttribute('href', item.rotaDestino);
+  for (const width of [320, 375, 768, 1024, 1440]) {
+    await page.setViewportSize({width,height:800});
+    const painel = page.locator('#central-admin');
+    await page.getByRole('button',{name:/Central de notificações/}).click();
+    await painel.getByRole('button',{name:/Em aberto/}).click();
+    await expect(painel.getByText(item.titulo)).toBeVisible();
+    await painel.getByRole('button',{name:/Notificações recentes/}).click();
+    await expect(painel.getByRole('link')).toHaveAttribute('href',item.rotaDestino);
+    expect(await painel.evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(painel).toBeHidden();
+  }
+});
