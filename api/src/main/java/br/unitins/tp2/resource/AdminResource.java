@@ -20,6 +20,19 @@ import jakarta.ws.rs.core.Response;
 public class AdminResource {
 
     @Inject br.unitins.tp2.service.ImagemPublicaService imagens;
+    @Inject br.unitins.tp2.service.EquipeService equipe;
+
+    @GET @Path("/equipe")
+    public Response listarEquipe() {
+        return Response.ok(equipe.listar()).header("Cache-Control", "no-store").build();
+    }
+
+    @PUT @Path("/equipe/{id}/permissoes")
+    public Response atualizarPermissoes(@PathParam("id") Long id,
+            @NotNull @Valid br.unitins.tp2.dto.AuthDTOs.AtualizarPermissoesDTO dto) {
+        return Response.ok(equipe.atualizar(id, dto.permissoes())).build();
+    }
+
 
     @GET @Path("/armas/{produto}/imagens/{imagem}/original")
     @Produces({"image/jpeg", "image/png", "image/webp"})
@@ -133,6 +146,12 @@ public class AdminResource {
         adminService.inativarMira(id);
         return Response.noContent().build();
     }
+
+    @GET @Path("/exemplares/opcoes")
+    public Response opcoesEstoque() { return Response.ok(adminService.opcoesEstoque()).build(); }
+
+    @GET @Path("/armas/opcoes")
+    public Response opcoesCatalogo() { return Response.ok(adminService.opcoesCatalogo()).build(); }
 
     @GET @Path("/armas") public Response armas() { return Response.ok(adminService.listarTodasArmasAdmin()).build(); }
     @GET @Path("/armas/pagina") public Response armasPagina(

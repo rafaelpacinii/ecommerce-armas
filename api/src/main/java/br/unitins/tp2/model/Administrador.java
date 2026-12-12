@@ -1,6 +1,10 @@
 package br.unitins.tp2.model;
 
 import java.time.LocalDate;
+import java.util.EnumSet;
+import java.util.Set;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
@@ -12,6 +16,17 @@ import jakarta.persistence.Table;
 @Table(name = "administrador")
 @PrimaryKeyJoinColumn(name = "id")
 public class Administrador extends Pessoa {
+    @ElementCollection
+    @CollectionTable(name = "administrador_permissao", joinColumns = @JoinColumn(name = "administrador_id"))
+    @Column(name = "permissao", nullable = false)
+    private Set<PermissaoAdministrativa> permissoes = EnumSet.noneOf(PermissaoAdministrativa.class);
+
+    public Set<PermissaoAdministrativa> getPermissoes() { return permissoes; }
+
+    public boolean isAdministradorGeral() {
+        return permissoes.containsAll(EnumSet.allOf(PermissaoAdministrativa.class));
+    }
+
     @ManyToOne
     @JoinColumn(name = "unidade_retirada_id")
     private UnidadeRetirada unidadeRetirada;

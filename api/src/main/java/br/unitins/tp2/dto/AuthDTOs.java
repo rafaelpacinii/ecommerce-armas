@@ -2,6 +2,8 @@ package br.unitins.tp2.dto;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
+import br.unitins.tp2.model.PermissaoAdministrativa;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -23,7 +25,11 @@ public final class AuthDTOs {
     public record AtualizarNomeDTO(@NotBlank @Size(min = 3, max = 150) String nomeCompleto) {}
 
     public record EmailDTO(@NotBlank @Size(max = 254) String email) {}
-    public record ConvidarDTO(@NotBlank @Email @Size(max = 254) String email) {}
+    public record ConvidarDTO(@NotBlank @Email @Size(max = 254) String email,
+            Set<@NotNull PermissaoAdministrativa> permissoes) {}
+    public record AtualizarPermissoesDTO(@NotNull Set<@NotNull PermissaoAdministrativa> permissoes) {}
+    public record IntegranteDTO(Long id, String nomeCompleto, String email, String matricula, String cargo,
+            boolean ativo, boolean administradorGeral, Set<PermissaoAdministrativa> permissoes) {}
     public record AtivarConviteDTO(@NotBlank @Email @Size(max = 254) String email,
             @NotBlank @jakarta.validation.constraints.Pattern(regexp="[0-9]{6}") String codigo,
             @NotBlank @Size(min=12,max=128) String senha, @NotBlank @Size(min=3,max=150) String nomeCompleto,
@@ -58,7 +64,9 @@ public final class AuthDTOs {
             List<String> perfis,
             EnumItemDTO categoriaAdquirente,
             String matriculaAdmin,
-            boolean emailVerificado) {}
+            boolean emailVerificado,
+            Set<PermissaoAdministrativa> permissoes,
+            boolean administradorGeral) {}
 
     public record SessaoResponseDTO(
             String accessToken,

@@ -15,6 +15,11 @@ public final class CatalogoDTOs {
 
     public record PaisDTO(@NotBlank String nome, @NotBlank @Pattern(regexp = "[A-Za-z]{2}") String siglaIso,
             @Pattern(regexp = "[0-9]+") String codigoBacen) {}
+    public record OpcaoEstoqueDTO(Long id, String nome, String sku) {}
+    public record OpcoesCatalogoDTO(List<MarcaResponseDTO> marcas, List<CategoriaArmaResponseDTO> categorias,
+            List<CalibreResponseDTO> calibres, List<PaisResponseDTO> paises, List<MaterialResponseDTO> materiais,
+            List<AcabamentoResponseDTO> acabamentos, List<SistemaMiraResponseDTO> miras) {}
+
     public record PaisResponseDTO(Long id, String nome, String siglaIso, String codigoBacen) {}
 
     public record MarcaDTO(

@@ -2,7 +2,7 @@
     .admin-layout {
       min-height: 100vh;
       display: grid;
-      grid-template-columns: 260px minmax(0, 1fr);
+      grid-template-columns: 288px minmax(0, 1fr);
       background: var(--bg-stone);
     }
     .admin-sidebar {
@@ -37,6 +37,7 @@
       flex: 1;
     }
     .nav-group {
+      grid-template-columns: minmax(0, 1fr);
       display: grid;
       gap: 2px;
     }
@@ -57,11 +58,17 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 9px 12px;
+      padding: 9px 8px;
+      white-space: nowrap;
+      min-width: 0;
       border-radius: var(--radius-xs);
       font-size: 13.5px;
       color: #d7d3cb;
       transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .side-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .side-link:focus-visible,
     .admin-menu-close:focus-visible {
@@ -133,7 +140,7 @@
       margin: 0;
       border: 0;
       padding: 0;
-      width: min(20rem, calc(100% - 2rem));
+      width: min(320px, calc(100% - 1rem));
       max-width: none;
       height: 100dvh;
       max-height: none;

@@ -1,0 +1,26 @@
+:host {
+  display: block;
+  width: 100%;
+}
+.modulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.65rem;
+  border-top: 1px solid var(--border-subtle);
+}
+.mestre {
+  color: var(--brand-forest);
+}
+small,
+p {
+  display: block;
+  margin: 0.25rem 0;
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

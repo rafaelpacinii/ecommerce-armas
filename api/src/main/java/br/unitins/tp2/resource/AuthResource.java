@@ -37,9 +37,9 @@ public class AuthResource {
                 .header(HttpHeaders.CACHE_CONTROL, "no-store").build();
     }
 
-    @POST @Path("/convites") @RolesAllowed("ADMINISTRADOR")
+    @POST @Path("/convites") @RolesAllowed({"ADMINISTRADOR", "ARMEIRO_COMPLIANCE"})
     public Response emitir(@Valid @NotNull ConvidarDTO dto) {
-        return Response.ok(convites.emitir(dto.email()))
+        return Response.ok(convites.emitir(dto.email(), dto.permissoes()))
                 .header(HttpHeaders.CACHE_CONTROL, "no-store").build();
     }
 

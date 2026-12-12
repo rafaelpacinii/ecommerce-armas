@@ -1056,6 +1056,7 @@ public class PedidoComplianceService {
                 || usuario.getPerfis().contains(PerfilUsuario.ARMEIRO_COMPLIANCE);
         boolean ehTitular = pedido.getCliente() != null
                 && pedido.getCliente().getId().equals(usuario.getPessoa().getId());
+        if (ehAdminOuArmeiro) authService.exigir(PermissaoAdministrativa.PEDIDOS_COMPLIANCE);
         if (!ehAdminOuArmeiro && !ehTitular) {
             throw new jakarta.ws.rs.ForbiddenException("Acesso negado ao documento de compliance deste pedido.");
         }

@@ -307,8 +307,17 @@ export class AdminApiService {
     );
   }
 
-  listarArmas(): Promise<ArmaResponseDTO[]> {
-    return firstValueFrom(this.http.get<ArmaResponseDTO[]>(this.config.buildApiUrl('/admin/armas')));
+  opcoesCatalogo() {
+    return firstValueFrom(this.http.get<{
+      marcas: MarcaResponseDTO[]; categorias: CategoriaArmaResponseDTO[];
+      calibres: CalibreResponseDTO[]; paises: PaisResponseDTO[]; materiais: MaterialResponseDTO[];
+      acabamentos: AcabamentoResponseDTO[]; miras: SistemaMiraResponseDTO[];
+    }>(this.config.buildApiUrl('/admin/armas/opcoes')));
+  }
+
+  opcoesEstoque() {
+    return firstValueFrom(this.http.get<Pick<ArmaResponseDTO, 'id' | 'nome' | 'sku'>[]>(
+      this.config.buildApiUrl('/admin/exemplares/opcoes')));
   }
   buscarArma(id: number): Promise<ArmaResponseDTO> {
     return firstValueFrom(

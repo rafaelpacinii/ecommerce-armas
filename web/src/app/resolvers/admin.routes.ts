@@ -1,5 +1,6 @@
+import type { Permissao } from '../models/auth.model';
 import { Routes } from '@angular/router';
-import { administradorGuard } from '../guards/auth.guard';
+import { permissaoAdminGuard } from '../guards/auth.guard';
 import { carregarPedidoCatalogo, pedidoCatalogo } from './pedido.routes';
 import { redirecionamentosAdmin } from './rotas-compatibilidade';
 
@@ -22,7 +23,7 @@ function rotasCadastro(
   });
 }
 
-export const adminRoutes: Routes = [
+const rotas: Routes = [
   {
     path: '',
     loadComponent: () =>
@@ -147,7 +148,6 @@ export const adminRoutes: Routes = [
   ...['equipe', 'equipe/novo'].map((path) => ({
     path,
     data: { novo: path.endsWith('/novo') },
-    canActivate: [administradorGuard],
     loadComponent: () => import('../components/equipe/admin-equipe/admin-equipe')
       .then((m) => m.AdminEquipePageComponent),
   })),
@@ -162,3 +162,26 @@ export const adminRoutes: Routes = [
       .then((m) => m.AdminClientesPageComponent),
   })),
 ];
+
+const modulosPorRota: Record<string, Permissao> = {
+  pedidos: 'PEDIDOS_COMPLIANCE',
+  clientes: 'CLIENTES_CREDENCIAIS',
+  armas: 'CATALOGO_ARMAS',
+  exemplares: 'COFRE_EXEMPLARES',
+  marcas: 'TABELAS_REFERENCIA',
+  categorias: 'TABELAS_REFERENCIA',
+  paises: 'TABELAS_REFERENCIA',
+  calibres: 'TABELAS_REFERENCIA',
+  materiais: 'TABELAS_REFERENCIA',
+  acabamentos: 'TABELAS_REFERENCIA',
+  miras: 'TABELAS_REFERENCIA',
+  logistica: 'LOGISTICA',
+  cupons: 'COMERCIAL_CUPONS',
+  equipe: 'EQUIPE_ACESSOS',
+};
+
+export const adminRoutes: Routes = rotas.map(rota => {
+  if (rota.redirectTo || rota.path === '' || rota.path === 'perfil') return rota;
+  const grupo = rota.matcher ? 'pedidos' : rota.path!.split('/')[0];
+  return { ...rota, canActivate: [permissaoAdminGuard(modulosPorRota[grupo])] };
+});

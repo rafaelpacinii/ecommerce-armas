@@ -152,7 +152,7 @@ public class ArmazenamentoArquivoService {
     @Transactional
     public UploadArquivoResponseDTO receber(String destino, Long pedidoId, String nome, byte[] bytes) {
         if (!"documentos".equals(destino)) {
-            auth.obterAdministradorAutenticado();
+            auth.exigir(br.unitins.tp2.model.PermissaoAdministrativa.CATALOGO_ARMAS);
             return salvarArquivoValidado(destino, nome, bytes);
         }
         var usuario = auth.obterUsuarioAutenticado();

@@ -187,6 +187,8 @@ public class PedidoConsultaServiceImpl implements PedidoConsultaService {
         return new AdminDashboardResumoResponseDTO(
                 todos.size(), aguardandoPagamento, emCompliance, aguardandoCrafGt,
                 sla48hCritico, entregues, receita.setScale(2, RoundingMode.HALF_UP),
-                armasAtivas, exemplaresDisponiveis, clientesCadastrados, prioritarios);
+                armasAtivas, exemplaresDisponiveis, clientesCadastrados,
+                authService.obterAdministradorAutenticado().getPermissoes().contains(
+                        br.unitins.tp2.model.PermissaoAdministrativa.PEDIDOS_COMPLIANCE) ? prioritarios : java.util.List.of());
     }
 }

@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360" role="img" aria-labelledby="title-reserva desc-reserva">
+  <title id="title-reserva">Etapa 1: Reserva</title>
+  <desc id="desc-reserva">Ilustração vetorial flat de uma pessoa em uma mesa com notebook registrando a reserva do pedido com confirmação inicial.</desc>
+
+  <!-- Fundo editorial suave -->
+  <rect width="480" height="360" rx="24" fill="#F7EFE4"/>
+
+  <!-- Elementos de fundo em baixo contraste -->
+  <g id="bg-props" fill="none" stroke="#DFCBB0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Halo circular central -->
+    <circle cx="240" cy="176" r="78" fill="#F2E4D1" stroke="#E2CFB6" stroke-width="2"/>
+    <!-- Relógio na parede -->
+    <circle cx="96" cy="84" r="22" fill="#F2E4D1" stroke="#D8C2A6" stroke-width="2"/>
+    <circle cx="96" cy="84" r="18" stroke="#E2CFB6" stroke-width="1.2"/>
+    <path d="M96 72 V84 L104 90" stroke="#CBB293" stroke-width="2"/>
+    <!-- Prateleira com quadro e livros -->
+    <rect x="174" y="68" width="128" height="6" rx="3" fill="#DEC9AE" stroke="none"/>
+    <rect x="188" y="34" width="34" height="34" rx="2" fill="#F2E4D1" stroke="#D8C2A6" stroke-width="2"/>
+    <circle cx="200" cy="46" r="4" fill="#DEC9AE" stroke="none"/>
+    <path d="M191 66 L201 54 L208 61 L214 55 L220 66 Z" fill="#DEC9AE" stroke="none"/>
+    <rect x="234" y="59" width="46" height="9" rx="2" fill="#E6D5BE" stroke="#D8C2A6" stroke-width="1.5"/>
+    <rect x="238" y="50" width="40" height="9" rx="2" fill="#F2E4D1" stroke="#D8C2A6" stroke-width="1.5"/>
+    <!-- Janela / painel vertical à direita -->
+    <rect x="336" y="42" width="62" height="170" rx="4" fill="#F2E4D1" stroke="#DEC9AE" stroke-width="2.5"/>
+    <line x1="336" y1="98" x2="398" y2="98" stroke="#DEC9AE" stroke-width="2"/>
+    <line x1="336" y1="154" x2="398" y2="154" stroke="#DEC9AE" stroke-width="2"/>
+    <!-- Tijolinhos sutis -->
+    <g fill="#E7D6C0" stroke="none">
+      <rect x="74" y="132" width="22" height="9" rx="1.5"/>
+      <rect x="100" y="132" width="22" height="9" rx="1.5"/>
+      <rect x="86" y="144" width="24" height="9" rx="1.5"/>
+      <rect x="384" y="182" width="22" height="9" rx="1.5"/>
+      <rect x="410" y="182" width="20" height="9" rx="1.5"/>
+      <rect x="396" y="194" width="24" height="9" rx="1.5"/>
+    </g>
+    <!-- Círculos decorativos -->
+    <circle cx="138" cy="118" r="6" stroke="#D8C2A6" stroke-width="1.8"/>
+    <circle cx="418" cy="144" r="6" stroke="#D8C2A6" stroke-width="1.8"/>
+  </g>
+
+  <!-- Folhagens de fundo na base -->
+  <g id="bg-leaves" fill="#E6D3BA">
+    <path d="M62 316 C52 292 44 274 52 256 C62 270 68 292 66 316 Z"/>
+    <path d="M68 316 C56 300 40 292 32 284 C46 286 60 296 72 316 Z"/>
+    <path d="M418 316 C428 292 436 274 428 256 C418 270 412 292 414 316 Z"/>
+    <path d="M412 316 C424 300 440 292 448 284 C434 286 420 296 408 316 Z"/>
+  </g>
+
+  <!-- Sombra de piso -->
+  <ellipse cx="240" cy="318" rx="196" ry="7" fill="#DEC8AC"/>
+
+  <!-- Cadeira giratória (base atrás da mesa) -->
+  <g id="chair">
+    <rect x="174" y="216" width="132" height="44" rx="14" fill="#1C2420"/>
+    <rect x="236" y="260" width="8" height="48" fill="#2F3A35"/>
+    <rect x="233" y="274" width="14" height="22" rx="4" fill="#5A6660"/>
+    <path d="M208 308 H272" stroke="#1C2420" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="212" cy="313" r="6" fill="#1C2420"/>
+    <circle cx="212" cy="313" r="2.2" fill="#8C9992"/>
+    <circle cx="240" cy="313" r="6" fill="#1C2420"/>
+    <circle cx="240" cy="313" r="2.2" fill="#8C9992"/>
+    <circle cx="268" cy="313" r="6" fill="#1C2420"/>
+    <circle cx="268" cy="313" r="2.2" fill="#8C9992"/>
+  </g>
+
+  <!-- Personagem sentada registrando a reserva -->
+  <g id="character">
+    <!-- Cabelo traseiro e coque -->
+    <circle cx="222" cy="108" r="14" fill="#1C2420"/>
+    <path d="M214 114 C194 118 186 144 176 164 C168 180 184 198 206 196 L266 196 C284 194 286 172 272 156 C262 144 260 116 238 112 Z" fill="#1C2420"/>
+
+    <!-- Tronco / suéter âmbar-mostarda -->
+    <path d="M202 168 C206 156 218 152 240 152 C262 152 272 158 278 172 L288 214 H192 Z" fill="#E8A034"/>
+    <!-- Detalhe de gola e sombra sutil -->
+    <path d="M224 152 L240 168 L256 152" fill="#F2B854"/>
+    <path d="M216 176 L210 212 M264 176 L270 212" stroke="#C98320" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Braços digitando / gesticulando no notebook -->
+    <path d="M204 166 L176 198 L206 206 L212 194 L194 190 L214 172 Z" fill="#E8A034"/>
+    <path d="M276 166 L302 196 L274 206 L268 194 L284 188 L266 172 Z" fill="#E8A034"/>
+    <!-- Mãos em coral-pêssego -->
+    <path d="M204 196 C210 194 218 196 220 202 C221 206 214 208 206 206 Z" fill="#F49070"/>
+    <path d="M274 196 C268 194 260 196 258 202 C257 206 264 208 272 206 Z" fill="#F49070"/>
+
+    <!-- Pescoço e cabeça -->
+    <path d="M232 142 V156 C232 161 248 161 248 156 V142 Z" fill="#F49070"/>
+    <path d="M232 146 C236 151 244 151 248 146" fill="#E07B5B"/>
+    <ellipse cx="240" cy="132" rx="15" ry="18" fill="#F49070"/>
+    <!-- Franja -->
+    <path d="M224 128 C225 114 242 110 254 118 C256 122 256 128 254 132 C249 124 242 120 232 124 C228 126 226 129 224 128 Z" fill="#1C2420"/>
+    <!-- Bochechas coradas -->
+    <ellipse cx="231" cy="136" rx="3.2" ry="1.8" fill="#E07254" opacity="0.7"/>
+    <ellipse cx="249" cy="136" rx="3.2" ry="1.8" fill="#E07254" opacity="0.7"/>
+    <!-- Olhos, nariz e sorriso -->
+    <circle cx="234" cy="131" r="1.6" fill="#1C2420"/>
+    <circle cx="246" cy="131" r="1.6" fill="#1C2420"/>
+    <path d="M240 131 L241 136 L239 136" fill="none" stroke="#1C2420" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M236 141 Q240 144 244 141" fill="none" stroke="#1C2420" stroke-width="1.5" stroke-linecap="round"/>
+
+    <!-- Pernas em verde-floresta sob o tampo -->
+    <path d="M188 228 L224 252 L236 244 L204 224 Z" fill="#1F3A2E"/>
+    <path d="M292 228 L256 252 L244 244 L276 224 Z" fill="#1F3A2E"/>
+  </g>
+
+  <!-- Mesa de trabalho -->
+  <g id="desk">
+    <!-- Pernas metálicas em X -->
+    <path d="M118 224 L82 316 M96 224 L132 316" stroke="#4A5550" stroke-width="5" stroke-linecap="round"/>
+    <line x1="94" y1="278" x2="120" y2="278" stroke="#1C2420" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M362 224 L398 316 M384 224 L348 316" stroke="#4A5550" stroke-width="5" stroke-linecap="round"/>
+    <line x1="360" y1="278" x2="386" y2="278" stroke="#1C2420" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- Tampo -->
+    <rect x="74" y="212" width="332" height="14" rx="5" fill="#1C2420"/>
+    <rect x="78" y="221" width="324" height="3" rx="1.5" fill="#34403B"/>
+  </g>
+
+  <!-- Objetos sobre a mesa -->
+  <g id="desk-objects">
+    <!-- Caneca terracota à esquerda -->
+    <path d="M118 190 H138 L136 212 H120 Z" fill="#B55835"/>
+    <path d="M118 195 H114 C110 195 110 205 114 205 H119" fill="none" stroke="#B55835" stroke-width="3.2" stroke-linecap="round"/>
+    <line x1="121" y1="194" x2="135" y2="194" stroke="#D17652" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Notebook / Monitor central -->
+    <path d="M206 164 H278 L270 206 H198 Z" fill="#1C2420"/>
+    <path d="M210 164 H284 L276 206 H202 Z" fill="#FFFFFF" stroke="#1C2420" stroke-width="1.5"/>
+    <circle cx="243" cy="185" r="6" fill="#1F3A2E"/>
+    <rect x="192" y="206" width="84" height="6" rx="3" fill="#FFFFFF" stroke="#1C2420" stroke-width="1.2"/>
+
+    <!-- Vaso com planta à direita -->
+    <path d="M352 186 C352 174 344 166 334 166 C332 176 338 184 352 186 Z" fill="#7D9448"/>
+    <path d="M354 186 C356 170 368 164 378 168 C378 178 368 186 354 186 Z" fill="#8FA354"/>
+    <path d="M353 194 V172" stroke="#4D6130" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M338 194 H368 L364 212 H342 Z" fill="#B55835"/>
+    <rect x="336" y="191" width="34" height="5" rx="2.5" fill="#C96A45"/>
+    <path d="M340 202 Q353 198 366 202" fill="none" stroke="#E09474" stroke-width="1.6"/>
+  </g>
+
+  <!-- Card flutuante de reserva registrada -->
+  <g id="reservation-card" transform="translate(298, 92)">
+    <rect x="0" y="0" width="96" height="62" rx="10" fill="#FFFFFF" stroke="#1C2420" stroke-width="2"/>
+    <rect x="12" y="12" width="44" height="6" rx="3" fill="#1F3A2E"/>
+    <rect x="12" y="24" width="64" height="4" rx="2" fill="#D5C8B8"/>
+    <rect x="12" y="34" width="52" height="4" rx="2" fill="#D5C8B8"/>
+    <rect x="12" y="44" width="36" height="6" rx="3" fill="#EAF1ED"/>
+    <!-- Selo de confirmação -->
+    <circle cx="84" cy="10" r="14" fill="#1F6E4A" stroke="#F7EFE4" stroke-width="3"/>
+    <path d="M78 10 L82 14 L90 6" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

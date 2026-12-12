@@ -35,22 +35,32 @@ const ATOS = [
 
 const ETAPAS = [
   {
+    ilustracao: '01-reserva',
+    alt: 'Pessoa confirma a reserva do pedido no notebook.',
     titulo: 'Reserva',
     texto: 'A reserva registra o pedido e seu estado inicial. O histórico distingue a confirmação do pagamento da análise documental e da liberação para entrega.',
   },
   {
+    ilustracao: '02-autorizacao',
+    alt: 'Especialista examina a autorização com uma lupa.',
     titulo: 'Autorização',
     texto: 'A equipe confere a autorização emitida pelo órgão competente. O histórico registra o resultado da análise e indica quando há uma pendência documental.',
   },
   {
+    ilustracao: '03-nfe-e-serie',
+    alt: 'Nota fiscal e etiqueta de série vinculadas ao estojo.',
     titulo: 'NF-e e série',
     texto: 'O registro fiscal vincula o pedido ao número de série do exemplar, permitindo rastrear a unidade. No ambiente de teste, o comprovante interno não tem validade fiscal.',
   },
   {
+    ilustracao: '04-craf-e-gt',
+    alt: 'CRAF e Guia de Tráfego lado a lado para conferência.',
     titulo: 'CRAF e GT',
     texto: 'O Certificado de Registro de Arma de Fogo (CRAF) identifica o vínculo com o titular. A Guia de Tráfego (GT) registra a autorização de deslocamento, e a equipe confere a correspondência entre os registros.',
   },
   {
+    ilustracao: '05-entrega-pce',
+    alt: 'Entrega do estojo lacrado após a confirmação da identidade.',
     titulo: 'Entrega PCE',
     texto: 'A liberação depende da conclusão da análise documental. A confirmação da identidade do titular e o registro da entrega encerram o acompanhamento.',
   },
@@ -180,7 +190,8 @@ export class HomePageComponent {
 
     const cenaCabeNaTela = '(prefers-reduced-motion: no-preference) and (min-height: 680px)';
     preferencia.add({
-      telaLarga: cenaCabeNaTela + ' and (min-width: 921px)',
+      telaLarga: cenaCabeNaTela + ' and (min-width: 1025px)',
+      telaMedia: cenaCabeNaTela + ' and (921px <= width <= 1024px)',
       tablet: cenaCabeNaTela + ' and (561px <= width <= 920px)',
       celular: cenaCabeNaTela + ' and (max-width: 560px)',
     }, () => {

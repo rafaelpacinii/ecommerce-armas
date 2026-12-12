@@ -22,7 +22,7 @@ export class AdminExemplarFormPageComponent {
 
   readonly idEdicao = signal<number | null>(null);
   private versaoEdicao: number | null = null;
-  readonly armas = signal<ArmaResponseDTO[]>([]);
+  readonly armas = signal<Pick<ArmaResponseDTO, 'id' | 'nome' | 'sku'>[]>([]);
   readonly carregando = signal(true);
   readonly salvando = signal(false);
   readonly erro = signal("");
@@ -51,7 +51,7 @@ export class AdminExemplarFormPageComponent {
     this.erro.set("");
     try {
       const [armas, exemplares] = await Promise.all([
-        this.api.listarArmas(),
+        this.api.opcoesEstoque(),
         this.idEdicao() ? this.api.listarExemplares() : Promise.resolve([]),
       ]);
       this.armas.set(armas);

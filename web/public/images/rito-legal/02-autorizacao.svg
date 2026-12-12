@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360" role="img" aria-labelledby="title-autorizacao desc-autorizacao">
+  <title id="title-autorizacao">Etapa 2: Autorização</title>
+  <desc id="desc-autorizacao">Ilustração vetorial flat de uma especialista analisando com lupa a autorização emitida pelo órgão competente.</desc>
+
+  <!-- Fundo editorial suave -->
+  <rect width="480" height="360" rx="24" fill="#F7EFE4"/>
+
+  <!-- Elementos de fundo em baixo contraste -->
+  <g id="bg-props" fill="none" stroke="#DFCBB0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="242" cy="176" r="82" fill="#F2E4D1" stroke="#E2CFB6" stroke-width="2"/>
+    <!-- Prateleira de arquivos à esquerda -->
+    <rect x="64" y="96" width="96" height="6" rx="3" fill="#DEC9AE" stroke="none"/>
+    <rect x="74" y="60" width="14" height="36" rx="2" fill="#E6D5BE" stroke="#D8C2A6" stroke-width="1.5"/>
+    <rect x="92" y="66" width="14" height="30" rx="2" fill="#F2E4D1" stroke="#D8C2A6" stroke-width="1.5"/>
+    <rect x="110" y="58" width="16" height="38" rx="2" fill="#E6D5BE" stroke="#D8C2A6" stroke-width="1.5"/>
+    <!-- Painel arquitetônico à direita -->
+    <rect x="352" y="48" width="58" height="164" rx="4" fill="#F2E4D1" stroke="#DEC9AE" stroke-width="2.5"/>
+    <line x1="352" y1="104" x2="410" y2="104" stroke="#DEC9AE" stroke-width="2"/>
+    <line x1="352" y1="158" x2="410" y2="158" stroke="#DEC9AE" stroke-width="2"/>
+    <!-- Tijolinhos e círculos sutis -->
+    <g fill="#E7D6C0" stroke="none">
+      <rect x="72" y="146" width="22" height="8" rx="1.5"/>
+      <rect x="98" y="146" width="20" height="8" rx="1.5"/>
+      <rect x="84" y="157" width="22" height="8" rx="1.5"/>
+    </g>
+    <circle cx="324" cy="76" r="7" stroke="#D8C2A6" stroke-width="1.8"/>
+    <circle cx="138" cy="134" r="5" stroke="#D8C2A6" stroke-width="1.8"/>
+  </g>
+
+  <!-- Folhagens na base -->
+  <g id="bg-leaves" fill="#E6D3BA">
+    <path d="M68 316 C58 290 52 272 60 254 C70 270 76 292 72 316 Z"/>
+    <path d="M416 316 C426 290 434 272 426 254 C416 270 410 292 412 316 Z"/>
+  </g>
+
+  <!-- Sombra de piso -->
+  <ellipse cx="240" cy="318" rx="194" ry="7" fill="#DEC8AC"/>
+
+  <!-- Personagem especialista conferindo a autorização -->
+  <g id="analyst">
+    <!-- Cabelo -->
+    <path d="M150 116 C150 96 184 94 192 114 C196 124 194 142 184 150 L152 146 C144 138 144 124 150 116 Z" fill="#1C2420"/>
+    <!-- Blazer verde-floresta -->
+    <path d="M130 166 C134 152 152 146 172 146 C194 146 208 156 212 174 L218 228 H122 Z" fill="#1F3A2E"/>
+    <!-- Camisa interna clara e lapela -->
+    <path d="M156 146 L172 180 L188 146 Z" fill="#FFFFFF"/>
+    <path d="M152 148 L166 178 L156 178 L146 156 Z" fill="#2A4D3E"/>
+    <path d="M192 148 L178 178 L188 178 L198 156 Z" fill="#2A4D3E"/>
+
+    <!-- Pescoço e cabeça -->
+    <rect x="164" y="136" width="16" height="16" rx="6" fill="#F49070"/>
+    <ellipse cx="172" cy="124" rx="15" ry="18" fill="#F49070"/>
+    <!-- Cabelo frontal -->
+    <path d="M156 122 C156 108 176 102 188 112 C182 114 174 114 166 118 C162 120 159 124 156 122 Z" fill="#1C2420"/>
+    <!-- Óculos editorial -->
+    <circle cx="166" cy="124" r="5" fill="none" stroke="#1C2420" stroke-width="1.6"/>
+    <circle cx="179" cy="124" r="5" fill="none" stroke="#1C2420" stroke-width="1.6"/>
+    <line x1="171" y1="124" x2="174" y2="124" stroke="#1C2420" stroke-width="1.5"/>
+    <!-- Olhos, bochecha e sorriso -->
+    <circle cx="166" cy="124" r="1.4" fill="#1C2420"/>
+    <circle cx="179" cy="124" r="1.4" fill="#1C2420"/>
+    <ellipse cx="162" cy="130" rx="2.8" ry="1.5" fill="#E07254" opacity="0.65"/>
+    <ellipse cx="182" cy="130" rx="2.8" ry="1.5" fill="#E07254" opacity="0.65"/>
+    <path d="M169 134 Q173 137 177 134" fill="none" stroke="#1C2420" stroke-width="1.4" stroke-linecap="round"/>
+
+    <!-- Braço direito segurando a lupa -->
+    <path d="M196 164 L236 184 L228 198 L188 182 Z" fill="#1F3A2E"/>
+    <circle cx="236" cy="190" r="8" fill="#F49070"/>
+  </g>
+
+  <!-- Documento oficial de autorização em destaque -->
+  <g id="authorization-doc" transform="translate(238, 92)">
+    <!-- Folha sombra -->
+    <rect x="8" y="8" width="120" height="148" rx="10" fill="#E2CFB6"/>
+    <!-- Folha principal -->
+    <rect x="0" y="0" width="120" height="148" rx="10" fill="#FFFFFF" stroke="#1C2420" stroke-width="2.2"/>
+    <!-- Cabeçalho do órgão -->
+    <rect x="0" y="0" width="120" height="26" rx="10" fill="#1F3A2E"/>
+    <rect x="0" y="16" width="120" height="10" fill="#1F3A2E"/>
+    <circle cx="20" cy="13" r="5" fill="#E8A034"/>
+    <rect x="32" y="10" width="68" height="6" rx="3" fill="#EAF1ED"/>
+    <!-- Linhas de texto do documento -->
+    <rect x="16" y="40" width="88" height="5" rx="2.5" fill="#C9BCAE"/>
+    <rect x="16" y="54" width="76" height="5" rx="2.5" fill="#DFD4C7"/>
+    <rect x="16" y="68" width="84" height="5" rx="2.5" fill="#DFD4C7"/>
+    <rect x="16" y="82" width="62" height="5" rx="2.5" fill="#DFD4C7"/>
+    <!-- Checklist de conferência -->
+    <rect x="16" y="102" width="10" height="10" rx="2" fill="#EAF1ED" stroke="#1F6E4A" stroke-width="1.5"/>
+    <path d="M18.5 107 L20.5 109 L24 105" fill="none" stroke="#1F6E4A" stroke-width="1.6" stroke-linecap="round"/>
+    <rect x="32" y="105" width="44" height="4" rx="2" fill="#C9BCAE"/>
+
+    <rect x="16" y="120" width="10" height="10" rx="2" fill="#EAF1ED" stroke="#1F6E4A" stroke-width="1.5"/>
+    <path d="M18.5 125 L20.5 127 L24 123" fill="none" stroke="#1F6E4A" stroke-width="1.6" stroke-linecap="round"/>
+    <rect x="32" y="123" width="36" height="4" rx="2" fill="#C9BCAE"/>
+
+    <!-- Selo oficial terracota/dourado -->
+    <circle cx="94" cy="116" r="15" fill="#B55835"/>
+    <circle cx="94" cy="116" r="10.5" fill="none" stroke="#F7EFE4" stroke-width="1.5" stroke-dasharray="2.5 2"/>
+    <path d="M89 116 L93 120 L100 112" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Lupa inspecionando o documento -->
+  <g id="magnifying-glass">
+    <line x1="234" y1="194" x2="256" y2="172" stroke="#1C2420" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="272" cy="156" r="24" fill="#EAF1ED" fill-opacity="0.72" stroke="#E8A034" stroke-width="6"/>
+    <circle cx="272" cy="156" r="21" fill="none" stroke="#1C2420" stroke-width="1.6"/>
+    <!-- Brilho na lente -->
+    <path d="M260 146 A14 14 0 0 1 274 140" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Mesa e objetos de auditoria -->
+  <g id="desk">
+    <path d="M116 240 L86 316 M96 240 L126 316" stroke="#4A5550" stroke-width="5" stroke-linecap="round"/>
+    <path d="M364 240 L394 316 M384 240 L354 316" stroke="#4A5550" stroke-width="5" stroke-linecap="round"/>
+    <rect x="76" y="228" width="328" height="14" rx="5" fill="#1C2420"/>
+    <rect x="80" y="237" width="320" height="3" rx="1.5" fill="#34403B"/>
+
+    <!-- Carimbo de aprovação à esquerda na mesa -->
+    <rect x="92" y="220" width="30" height="8" rx="2" fill="#2F3A35"/>
+    <path d="M102 220 C100 208 98 202 107 202 C116 202 114 208 112 220 Z" fill="#B55835"/>
+    <circle cx="107" cy="200" r="6" fill="#C96A45"/>
+
+    <!-- Pilha de pastas à direita -->
+    <rect x="366" y="218" width="32" height="10" rx="2" fill="#E8A034" stroke="#1C2420" stroke-width="1.5"/>
+    <rect x="370" y="208" width="28" height="10" rx="2" fill="#FFFFFF" stroke="#1C2420" stroke-width="1.5"/>
+  </g>
+</svg>

@@ -1,3 +1,4 @@
+import type { Permissao } from '../models/auth.model';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
@@ -31,7 +32,7 @@ export const adminGuard: CanActivateFn = (_route, state) => {
   return true;
 };
 
-export const administradorGuard: CanActivateFn = () => {
-  const auth = inject(AuthService);
-  return auth.usuario()?.perfis.includes('ADMINISTRADOR') || inject(Router).createUrlTree(['/admin']);
-};
+export function permissaoAdminGuard(permissao: Permissao): CanActivateFn {
+  return () => inject(AuthService).usuario()?.permissoes?.includes(permissao)
+    || inject(Router).createUrlTree(['/admin']);
+}

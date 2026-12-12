@@ -5,6 +5,7 @@ import {
   AlterarSenhaDTO,
   CadastroClienteDTO,
   LoginDTO,
+  Integrante, Permissao,
   SessaoResponseDTO,
   UsuarioLogadoResponseDTO,
 } from '../models/auth.model';
@@ -49,8 +50,20 @@ export class AuthService {
     return firstValueFrom(this.http.post<{convite: boolean}>(this.config.buildApiUrl('/auth/etapa'), {email}));
   }
 
-  emitirConvite(email: string) {
-    return firstValueFrom(this.http.post<{codigo: string | null; emailEnviado: boolean}>(this.config.buildApiUrl('/auth/convites'), {email}));
+  listarEquipe() {
+    return firstValueFrom(this.http.get<Integrante[]>(this.config.buildApiUrl('/admin/equipe')));
+  }
+
+  async atualizarPermissoes(id: number, permissoes: Permissao[]) {
+    const salvo = await firstValueFrom(this.http.put<Integrante>(
+      this.config.buildApiUrl(`/admin/equipe/${id}/permissoes`), { permissoes }));
+    this.usuarioState.update(u => u?.pessoaId === id
+      ? { ...u, permissoes: salvo.permissoes, administradorGeral: salvo.administradorGeral } : u);
+    return salvo;
+  }
+
+  emitirConvite(email: string, permissoes: Permissao[] = []) {
+    return firstValueFrom(this.http.post<{codigo: string | null; emailEnviado: boolean}>(this.config.buildApiUrl('/auth/convites'), {email, permissoes}));
   }
 
   ativarConvite(dados: {email: string; codigo: string; senha: string; nomeCompleto: string; cpf: string; dataNascimento: string}) {

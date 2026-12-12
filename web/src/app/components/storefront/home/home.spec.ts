@@ -30,6 +30,14 @@ async function renderizarHome(listarDestaques = vi.fn().mockResolvedValue(destaq
 }
 
 describe('Página inicial', () => {
+  it('associa cada etapa à sua ilustração e descrição', async () => {
+    const { tela } = await renderizarHome();
+    const imagens = [...tela.querySelectorAll<HTMLImageElement>('.legal-stage img')];
+    expect(imagens.map(img => img.getAttribute('src'))).toEqual(
+      ['01-reserva', '02-autorizacao', '03-nfe-e-serie', '04-craf-e-gt', '05-entrega-pce'].map(nome => `/images/rito-legal/${nome}.svg`));
+    expect(imagens.every(img => img.alt.trim())).toBe(true);
+  });
+
   it('exibe todos os destaques da API e o link para o catálogo completo', async () => {
     const { tela } = await renderizarHome();
     const secao = tela.querySelector('#catalogo')!;

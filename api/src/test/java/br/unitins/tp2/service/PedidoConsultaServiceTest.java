@@ -3,6 +3,8 @@ package br.unitins.tp2.service;
 import br.unitins.tp2.exception.ResourceNotFoundException;
 import br.unitins.tp2.exception.ValidationException;
 import br.unitins.tp2.model.Cliente;
+import br.unitins.tp2.model.Administrador;
+import br.unitins.tp2.model.PermissaoAdministrativa;
 import br.unitins.tp2.model.Pedido;
 import br.unitins.tp2.model.ProcessoConformidade;
 import br.unitins.tp2.model.StatusPedido;
@@ -87,6 +89,13 @@ class PedidoConsultaServiceTest {
             }
         };
 
+        var admin = new Administrador();
+        service.authService = new AuthService() {
+            @Override
+            public Administrador obterAdministradorAutenticado() { return admin; }
+        };
+        assertEquals(List.of(), service.obterResumoDashboardAdmin().filaPrioritaria());
+        admin.getPermissoes().add(PermissaoAdministrativa.PEDIDOS_COMPLIANCE);
         var resumo = service.obterResumoDashboardAdmin();
 
         assertEquals(3, resumo.totalPedidos());
