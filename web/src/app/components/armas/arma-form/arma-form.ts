@@ -98,17 +98,8 @@ export class AdminArmaFormPageComponent {
     this.carregando.set(true);
     this.erro.set("");
     try {
-      const [marcas, categorias, calibres, paises, materiais, acabamentos, miras, dominios] =
-        await Promise.all([
-          this.api.listarMarcas(),
-          this.api.listarCategorias(),
-          this.api.listarCalibres(),
-          this.api.listarPaises(),
-          this.api.listarMateriais(),
-          this.api.listarAcabamentos(),
-          this.api.listarMiras(),
-          this.catalogo.obterDominios(),
-        ]);
+      const [{ marcas, categorias, calibres, paises, materiais, acabamentos, miras }, dominios] =
+        await Promise.all([this.api.opcoesCatalogo(), this.catalogo.obterDominios()]);
       this.marcas.set(marcas);
       this.categorias.set(categorias);
       this.calibres.set(calibres);

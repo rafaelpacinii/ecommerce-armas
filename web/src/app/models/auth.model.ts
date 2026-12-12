@@ -44,6 +44,8 @@ export interface UsuarioLogadoResponseDTO {
   perfis: string[];
   categoriaAdquirente: EnumItemDTO | null;
   matriculaAdmin: string | null;
+  permissoes?: Permissao[];
+  administradorGeral?: boolean;
   emailVerificado?: boolean;
 }
 
@@ -53,4 +55,28 @@ export interface SessaoResponseDTO {
   expiresIn: number;
   trocaSenhaObrigatoria: boolean;
   usuario: UsuarioLogadoResponseDTO;
+}
+
+export const modulos = [
+  { id: 'PEDIDOS_COMPLIANCE', titulo: 'Pedidos e dossiês', descricao: 'Acompanhar pedidos e analisar documentos.' },
+  { id: 'CLIENTES_CREDENCIAIS', titulo: 'Clientes e credenciais', descricao: 'Consultar cadastros e validar credenciais.' },
+  { id: 'CATALOGO_ARMAS', titulo: 'Armas do catálogo', descricao: 'Gerenciar modelos e imagens.' },
+  { id: 'COFRE_EXEMPLARES', titulo: 'Cofre de exemplares', descricao: 'Gerenciar os registros de estoque.' },
+  { id: 'TABELAS_REFERENCIA', titulo: 'Tabelas de referência', descricao: 'Editar marcas, categorias, países, calibres e engenharia.' },
+  { id: 'LOGISTICA', titulo: 'Logística', descricao: 'Cadastrar transportadoras e locais de retirada.' },
+  { id: 'COMERCIAL_CUPONS', titulo: 'Cupons', descricao: 'Gerenciar descontos e validade.' },
+  { id: 'EQUIPE_ACESSOS', titulo: 'Equipe e acessos', descricao: 'Convidar integrantes e definir permissões.' },
+] as const;
+
+export type Permissao = typeof modulos[number]['id'];
+
+export interface Integrante {
+  id: number;
+  nomeCompleto: string;
+  email: string;
+  matricula: string;
+  cargo: string;
+  ativo: boolean;
+  administradorGeral: boolean;
+  permissoes: Permissao[];
 }

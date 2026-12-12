@@ -1,148 +1,225 @@
+<div class="admin-layout">
+  <ng-template #navegacao>
+    <div class="sidebar-brand">
+      <a routerLink="/admin">
+        <img src="/images/brand/logo-inverted.svg" alt="Arsenal Legal Admin" height="32" />
+      </a>
+      <span class="sidebar-role">Mesa do Armeiro &amp; Gestão</span>
+    </div>
 
-    <div class="admin-layout">
-      <ng-template #navegacao>
-        <div class="sidebar-brand">
-          <a routerLink="/admin">
-            <img src="/images/brand/logo-inverted.svg" alt="Arsenal Legal Admin" height="32" />
-          </a>
-          <span class="sidebar-role">Mesa do Armeiro &amp; Gestão</span>
-        </div>
+    <nav class="sidebar-nav" aria-label="Navegação administrativa">
+      <a
+        routerLink="/admin"
+        [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }"
+        routerLinkActive="nav-active"
+        ariaCurrentWhenActive="page"
+        class="side-link"
+      >
+        <span class="material-icons" aria-hidden="true">dashboard</span>
+        <span class="side-label">Visão geral</span>
+      </a>
 
-        <nav class="sidebar-nav" aria-label="Navegação administrativa">
-          <a
-            routerLink="/admin"
-            [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }"
-            routerLinkActive="nav-active"
-            ariaCurrentWhenActive="page"
-            class="side-link"
-          >
-            <span class="material-icons" aria-hidden="true">dashboard</span>
-            Visão geral
-          </a>
-
-          <div class="nav-group" role="group" aria-labelledby="admin-nav-operacao">
-            <h2 class="nav-group-label" id="admin-nav-operacao">Operação</h2>
-            <a routerLink="/admin/pedidos" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
-              <span class="material-icons" aria-hidden="true">fact_check</span>
-              Pedidos e dossiês
-            </a>
-            <a routerLink="/admin/clientes" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
-              <span class="material-icons" aria-hidden="true">badge</span>
-              Clientes e credenciais
-            </a>
-          </div>
-
-          <div class="nav-group" role="group" aria-labelledby="admin-nav-catalogo">
-            <h2 class="nav-group-label" id="admin-nav-catalogo">Catálogo e estoque</h2>
-            <a routerLink="/admin/armas" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
-              <span class="material-icons" aria-hidden="true">inventory_2</span>
-              Armas do catálogo
-            </a>
-            <a routerLink="/admin/exemplares" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
-              <span class="material-icons" aria-hidden="true">qr_code_2</span>
-              Cofre de exemplares
-            </a>
-            <a routerLink="/admin/marcas" [class.nav-active]="referenciasAtivas()"
-              [attr.aria-current]="referenciasAtivas() ? 'true' : null" class="side-link">
-              <span class="material-icons" aria-hidden="true">factory</span>
-              Marcas, categorias e países
-            </a>
-            <a routerLink="/admin/calibres" [class.nav-active]="engenhariaAtiva()"
-              [attr.aria-current]="engenhariaAtiva() ? 'true' : null" class="side-link">
-              <span class="material-icons" aria-hidden="true">tune</span>
-              Calibres e engenharia
-            </a>
-          </div>
-
-          <div class="nav-group" role="group" aria-labelledby="admin-nav-logistica">
-            <h2 class="nav-group-label" id="admin-nav-logistica">Logística</h2>
-            <a routerLink="/admin/logistica" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
-              <span class="material-icons" aria-hidden="true">local_shipping</span>
-              Transportadoras e retiradas
-            </a>
-          </div>
-
-          <div class="nav-group" role="group" aria-labelledby="admin-nav-comercial">
-            <h2 class="nav-group-label" id="admin-nav-comercial">Comercial</h2>
-            <a routerLink="/admin/cupons" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
-              <span class="material-icons" aria-hidden="true">confirmation_number</span>
-              Cupons
-            </a>
-          </div>
-
-          <div class="nav-group nav-settings" role="group" aria-labelledby="admin-nav-configuracoes">
-            <h2 class="nav-group-label" id="admin-nav-configuracoes">Configurações</h2>
-            <a routerLink="/admin/perfil" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
-              <span class="material-icons" aria-hidden="true">manage_accounts</span>
-              Perfil
-            </a>
-            @if (auth.usuario()?.perfis?.includes('ADMINISTRADOR')) {
-              <a routerLink="/admin/equipe" routerLinkActive="nav-active" ariaCurrentWhenActive="page" class="side-link">
-                <span class="material-icons" aria-hidden="true">admin_panel_settings</span>
-                Equipe e convites
-              </a>
-            }
-          </div>
-        </nav>
-
-        <div class="sidebar-footer">
-          <a routerLink="/" class="side-link">
-            <span class="material-icons" aria-hidden="true">storefront</span>
-            Voltar para a Loja
-          </a>
-        </div>
-      </ng-template>
-
-      @if (!telaCompacta()) {
-        <aside class="admin-sidebar">
-          <ng-container [ngTemplateOutlet]="navegacao" />
-        </aside>
+      @if (pode('PEDIDOS_COMPLIANCE') || pode('CLIENTES_CREDENCIAIS')) {
+      <div class="nav-group" role="group" aria-labelledby="admin-nav-operacao">
+        <h2 class="nav-group-label" id="admin-nav-operacao">Operação</h2>
+        @if (pode('PEDIDOS_COMPLIANCE')) {
+        <a
+          routerLink="/admin/pedidos"
+          routerLinkActive="nav-active"
+          ariaCurrentWhenActive="page"
+          class="side-link"
+        >
+          <span class="material-icons" aria-hidden="true">fact_check</span>
+          <span class="side-label">Pedidos e dossiês</span>
+        </a>
+        } @if (pode('CLIENTES_CREDENCIAIS')) {
+        <a
+          routerLink="/admin/clientes"
+          routerLinkActive="nav-active"
+          ariaCurrentWhenActive="page"
+          class="side-link"
+        >
+          <span class="material-icons" aria-hidden="true">badge</span>
+          <span class="side-label">Clientes e credenciais</span>
+        </a>
+        }
+      </div>
+      } @if (pode('CATALOGO_ARMAS') || pode('COFRE_EXEMPLARES') || pode('TABELAS_REFERENCIA')) {
+      <div class="nav-group" role="group" aria-labelledby="admin-nav-catalogo">
+        <h2 class="nav-group-label" id="admin-nav-catalogo">Catálogo e estoque</h2>
+        @if (pode('CATALOGO_ARMAS')) {
+        <a
+          routerLink="/admin/armas"
+          routerLinkActive="nav-active"
+          ariaCurrentWhenActive="page"
+          class="side-link"
+        >
+          <span class="material-icons" aria-hidden="true">inventory_2</span>
+          <span class="side-label">Armas do catálogo</span>
+        </a>
+        } @if (pode('COFRE_EXEMPLARES')) {
+        <a
+          routerLink="/admin/exemplares"
+          routerLinkActive="nav-active"
+          ariaCurrentWhenActive="page"
+          class="side-link"
+        >
+          <span class="material-icons" aria-hidden="true">qr_code_2</span>
+          <span class="side-label">Cofre de exemplares</span>
+        </a>
+        } @if (pode('TABELAS_REFERENCIA')) {
+        <a
+          routerLink="/admin/marcas"
+          [class.nav-active]="referenciasAtivas()"
+          [attr.aria-current]="referenciasAtivas() ? 'true' : null"
+          class="side-link"
+        >
+          <span class="material-icons" aria-hidden="true">factory</span>
+          <span class="side-label">Marcas, categorias e países</span>
+        </a>
+        } @if (pode('TABELAS_REFERENCIA')) {
+        <a
+          routerLink="/admin/calibres"
+          [class.nav-active]="engenhariaAtiva()"
+          [attr.aria-current]="engenhariaAtiva() ? 'true' : null"
+          class="side-link"
+        >
+          <span class="material-icons" aria-hidden="true">tune</span>
+          <span class="side-label">Calibres e engenharia</span>
+        </a>
+        }
+      </div>
+      } @if (pode('LOGISTICA')) {
+      <div class="nav-group" role="group" aria-labelledby="admin-nav-logistica">
+        <h2 class="nav-group-label" id="admin-nav-logistica">Logística</h2>
+        @if (pode('LOGISTICA')) {
+        <a
+          routerLink="/admin/logistica"
+          routerLinkActive="nav-active"
+          ariaCurrentWhenActive="page"
+          class="side-link"
+        >
+          <span class="material-icons" aria-hidden="true">local_shipping</span>
+          <span class="side-label">Transportadoras e retiradas</span>
+        </a>
+        }
+      </div>
+      } @if (pode('COMERCIAL_CUPONS')) {
+      <div class="nav-group" role="group" aria-labelledby="admin-nav-comercial">
+        <h2 class="nav-group-label" id="admin-nav-comercial">Comercial</h2>
+        @if (pode('COMERCIAL_CUPONS')) {
+        <a
+          routerLink="/admin/cupons"
+          routerLinkActive="nav-active"
+          ariaCurrentWhenActive="page"
+          class="side-link"
+        >
+          <span class="material-icons" aria-hidden="true">confirmation_number</span>
+          <span class="side-label">Cupons</span>
+        </a>
+        }
+      </div>
       }
 
-      <dialog #menu id="menu-administrativo" class="admin-menu-dialog" aria-labelledby="menu-admin-titulo"
-        (close)="menuAberto.set(false)" (click)="$event.target === menu && fecharMenu()">
-        @if (telaCompacta()) {
-          <div class="admin-menu-panel">
-            <div class="admin-menu-heading">
-              <h2 id="menu-admin-titulo">Menu administrativo</h2>
-              <button class="ed-btn admin-menu-close" type="button" autofocus
-                aria-label="Fechar menu administrativo" (click)="fecharMenu()">
-                <span class="material-icons" aria-hidden="true">close</span>
-              </button>
-            </div>
-            <ng-container [ngTemplateOutlet]="navegacao" />
-          </div>
+      <div class="nav-group nav-settings" role="group" aria-labelledby="admin-nav-configuracoes">
+        <h2 class="nav-group-label" id="admin-nav-configuracoes">Configurações</h2>
+        <a
+          routerLink="/admin/perfil"
+          routerLinkActive="nav-active"
+          ariaCurrentWhenActive="page"
+          class="side-link"
+        >
+          <span class="material-icons" aria-hidden="true">manage_accounts</span>
+          <span class="side-label">Perfil</span>
+        </a>
+        @if (pode('EQUIPE_ACESSOS')) {
+        <a
+          routerLink="/admin/equipe"
+          routerLinkActive="nav-active"
+          ariaCurrentWhenActive="page"
+          class="side-link"
+        >
+          <span class="material-icons" aria-hidden="true">admin_panel_settings</span>
+          <span class="side-label">Equipe e convites</span>
+        </a>
         }
-      </dialog>
-
-      <div class="admin-main">
-        <header class="admin-topbar">
-          <div class="topbar-left">
-            @if (telaCompacta()) {
-              <button #menuToggle class="ed-btn admin-menu-toggle" type="button" aria-label="Abrir menu administrativo"
-                aria-haspopup="dialog" aria-controls="menu-administrativo" [attr.aria-expanded]="menuAberto()"
-                (click)="abrirMenu()">
-                <span class="material-icons" aria-hidden="true">menu</span>
-              </button>
-            }
-            <span class="ed-badge ed-badge-forest">Ambiente Regulamentado SINARM/SIGMA</span>
-          </div>
-          <div class="topbar-right">
-            <div class="user-chip">
-              <span class="material-icons" aria-hidden="true">verified_user</span>
-              <div>
-                <strong>{{ auth.usuario()?.nomeCompleto }}</strong>
-                <small>{{ auth.usuario()?.matriculaAdmin ?? 'Armeiro / Admin' }}</small>
-              </div>
-            </div>
-            <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" (click)="sair()">
-              Sair
-            </button>
-          </div>
-        </header>
-
-        <section class="admin-content">
-          <router-outlet />
-        </section>
       </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a routerLink="/" class="side-link">
+        <span class="material-icons" aria-hidden="true">storefront</span>
+        <span class="side-label">Voltar para a Loja</span>
+      </a>
     </div>
+  </ng-template>
+
+  @if (!telaCompacta()) {
+  <aside class="admin-sidebar">
+    <ng-container [ngTemplateOutlet]="navegacao" />
+  </aside>
+  }
+
+  <dialog
+    #menu
+    id="menu-administrativo"
+    class="admin-menu-dialog"
+    aria-labelledby="menu-admin-titulo"
+    (close)="menuAberto.set(false)"
+    (click)="$event.target === menu && fecharMenu()"
+  >
+    @if (telaCompacta()) {
+    <div class="admin-menu-panel">
+      <div class="admin-menu-heading">
+        <h2 id="menu-admin-titulo">Menu administrativo</h2>
+        <button
+          class="ed-btn admin-menu-close"
+          type="button"
+          autofocus
+          aria-label="Fechar menu administrativo"
+          (click)="fecharMenu()"
+        >
+          <span class="material-icons" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <ng-container [ngTemplateOutlet]="navegacao" />
+    </div>
+    }
+  </dialog>
+
+  <div class="admin-main">
+    <header class="admin-topbar">
+      <div class="topbar-left">
+        @if (telaCompacta()) {
+        <button
+          #menuToggle
+          class="ed-btn admin-menu-toggle"
+          type="button"
+          aria-label="Abrir menu administrativo"
+          aria-haspopup="dialog"
+          aria-controls="menu-administrativo"
+          [attr.aria-expanded]="menuAberto()"
+          (click)="abrirMenu()"
+        >
+          <span class="material-icons" aria-hidden="true">menu</span>
+        </button>
+        }
+        <span class="ed-badge ed-badge-forest">Ambiente Regulamentado SINARM/SIGMA</span>
+      </div>
+      <div class="topbar-right">
+        <div class="user-chip">
+          <span class="material-icons" aria-hidden="true">verified_user</span>
+          <div>
+            <strong>{{ auth.usuario()?.nomeCompleto }}</strong>
+            <small>{{ auth.usuario()?.matriculaAdmin ?? 'Armeiro / Admin' }}</small>
+          </div>
+        </div>
+        <button type="button" class="ed-btn ed-btn-outline ed-btn-sm" (click)="sair()">Sair</button>
+      </div>
+    </header>
+
+    <section class="admin-content">
+      <router-outlet />
+    </section>
+  </div>
+</div>

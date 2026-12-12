@@ -44,6 +44,7 @@ describe('Detalhes do pedido', () => {
         ]),
         { provide: ComprasApiService, useValue: { pedido: consultar } },
         { provide: AuthService, useValue: {
+          usuario: () => ({ permissoes: equipe ? ["PEDIDOS_COMPLIANCE"] : [] }),
           isAuthenticated: () => true, isAdmin: () => equipe, trocaSenhaObrigatoria: () => false,
         } },
       ],
@@ -91,6 +92,7 @@ describe('Detalhes do pedido', () => {
         } },
         { provide: AdminApiService, useValue: { buscarPedido: consultar } },
         { provide: AuthService, useValue: {
+          usuario: () => ({ permissoes: equipe ? ["PEDIDOS_COMPLIANCE"] : [] }),
           isAuthenticated: () => true, isAdmin: () => equipe, trocaSenhaObrigatoria: () => false,
         } },
       ],

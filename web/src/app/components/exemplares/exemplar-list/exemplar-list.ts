@@ -17,7 +17,7 @@ import { AdminPaginationComponent } from "../../shared/admin-pagination/admin-pa
 })
 export class AdminExemplaresPageComponent {
   private readonly api = inject(AdminApiService);
-  readonly armas = signal<ArmaResponseDTO[]>([]);
+  readonly armas = signal<Pick<ArmaResponseDTO, 'id' | 'nome' | 'sku'>[]>([]);
   readonly exemplares = signal<ExemplarArmaResponseDTO[]>([]);
   readonly armaId = signal<number | null>(null);
   readonly busca = signal("");
@@ -36,7 +36,7 @@ export class AdminExemplaresPageComponent {
   private consulta = 0;
 
   constructor() {
-    void this.api.listarArmas().then((lista) => this.armas.set(lista)).catch(() => {});
+    void this.api.opcoesEstoque().then((lista) => this.armas.set(lista)).catch(() => {});
     this.urlLista.observar((params, pagina, tamanho) => {
       this.modelo.set(params.get("modelo") ?? "");
       this.armaId.set(idDeSlugAdmin(this.modelo()));

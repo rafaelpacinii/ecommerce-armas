@@ -1,0 +1,34 @@
+<div class="modulo mestre">
+  <strong>Administrador Geral (Acesso total)</strong>
+  <button
+    type="button"
+    class="ativo-toggle"
+    role="switch"
+    aria-label="Administrador Geral (Acesso total)"
+    [attr.aria-checked]="geral()"
+    [disabled]="bloqueado() || !podeTudo()"
+    (click)="alternar()"
+  >
+    <span class="trilho" aria-hidden="true"><span></span></span>
+  </button>
+</div>
+<p role="status">
+  {{ selecionadas().length }} de {{ modulos.length }} módulos selecionados. Visão geral e perfil estão sempre
+  disponíveis.
+</p>
+@for (modulo of modulos; track modulo.id) {
+<div class="modulo">
+  <div>{{ modulo.titulo }}<small>{{ modulo.descricao }}</small></div>
+  <button
+    type="button"
+    class="ativo-toggle"
+    role="switch"
+    [attr.aria-label]="modulo.titulo"
+    [attr.aria-checked]="selecionadas().includes(modulo.id)"
+    [disabled]="bloqueado() || !disponiveis().includes(modulo.id)"
+    (click)="alternar(modulo.id)"
+  >
+    <span class="trilho" aria-hidden="true"><span></span></span>
+  </button>
+</div>
+}

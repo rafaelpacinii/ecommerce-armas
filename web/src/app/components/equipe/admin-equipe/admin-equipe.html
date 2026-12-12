@@ -1,49 +1,76 @@
+<app-admin-page-header
+  eyebrow="Governança · Controle de Acesso"
+  [title]="novo ? 'Convidar administrador' : 'Equipe administrativa'"
+>
+  @if (novo) {
+  <a routerLink="/admin/equipe" class="ed-btn ed-btn-outline">Voltar à equipe</a>
+  } @else {
+  <a routerLink="/admin/equipe/novo" class="ed-btn ed-btn-primary">Novo administrador</a>
+  }
+</app-admin-page-header>
 
-    <app-admin-page-header
-      eyebrow="Governança · Controle de Acesso"
-      [title]="novo ? 'Convidar administrador' : 'Equipe administrativa'"
-    >
-      @if (novo) {
-        <a routerLink="/admin/equipe" class="ed-btn ed-btn-outline">Voltar à equipe</a>
-      } @else {
-        <a routerLink="/admin/equipe/novo" class="ed-btn ed-btn-primary">Novo administrador</a>
-      }
-    </app-admin-page-header>
-
-    @if (novo) {
-      <section class="ed-card" aria-labelledby="convite-titulo">
-        <h2 id="convite-titulo">Convidar novo administrador</h2>
-        <p class="descricao">
-          O convidado deverá ativar o acesso na página de login com o código temporário e definir sua própria senha.
-        </p>
-        <form class="form-convite" (submit)="$event.preventDefault(); convidar(email.value)">
-          <label class="ed-field">
-            E-mail do novo administrador
-            <input
-              #email
-              class="ed-input"
-              type="email"
-              placeholder="nome@empresa.com"
-              required
-              maxlength="254"
-            />
-          </label>
-          <button type="submit" class="ed-btn ed-btn-primary" [disabled]="emitindo()">
-            {{ emitindo() ? "Gerando…" : "Gerar convite" }}
-          </button>
-        </form>
-        @if (erro()) {
-          <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
-        }
-        @if (convite()) {
-          <div class="ed-alert ed-alert-success" role="status">
-            <strong>Convite emitido:</strong> {{ convite() }}
-          </div>
-        }
-      </section>
-    } @else {
-      <section class="ed-card">
-        <h2>Acesso administrativo</h2>
-        <p class="descricao">Convide novos integrantes com um código de uso único, válido por 15 minutos.</p>
-      </section>
-    }
+@if (novo) {
+<section class="ed-card" aria-labelledby="convite-titulo">
+  <h2 id="convite-titulo">Convidar novo administrador</h2>
+  <p class="descricao">
+    O convidado deverá ativar o acesso na página de login com o código temporário e definir sua própria senha.
+  </p>
+  <form class="form-convite" (submit)="$event.preventDefault(); convidar(email.value)">
+    <label class="ed-field">
+      E-mail do novo administrador
+      <input #email class="ed-input" type="email" placeholder="nome@empresa.com" required maxlength="254" />
+    </label>
+    <app-permissoes [(selecionadas)]="selecao" [disponiveis]="disponiveis()" [bloqueado]="emitindo()" />
+    <button type="submit" class="ed-btn ed-btn-primary" [disabled]="emitindo()">
+      {{ emitindo() ? "Gerando…" : "Gerar convite" }}
+    </button>
+  </form>
+  @if (erro()) {
+  <p class="ed-alert ed-alert-danger" role="alert">{{ erro() }}</p>
+  } @if (convite()) {
+  <div class="ed-alert ed-alert-success" role="status"><strong>Convite emitido:</strong> {{ convite() }}</div>
+  }
+</section>
+} @else { @if (carregando()) {
+<p role="status">Carregando equipe…</p>
+} @if (sucesso()) {
+<p class="ed-alert ed-alert-success" role="status">{{ sucesso() }}</p>
+} @if (erro() && !editando()) {
+<p role="alert">{{ erro() }}</p>
+<button class="ed-btn ed-btn-outline" (click)="carregar()">Tentar novamente</button>
+} @for (a of equipe(); track a.id) {
+<article class="ed-card">
+  <h2>{{ a.nomeCompleto }}</h2>
+  <p class="descricao">{{ a.email }} · {{ a.matricula }} · {{ a.ativo ? 'Ativo' : 'Inativo' }}</p>
+  @if (a.administradorGeral) {
+  <span class="ed-badge ed-badge-forest">Administrador Geral</span>
+  } @else {
+  <p>{{ resumo(a) }}</p>
+  }
+  <button
+    class="ed-btn ed-btn-outline"
+    [disabled]="emitindo()"
+    [attr.aria-expanded]="editando() === a.id"
+    (click)="editar(a)"
+  >
+    {{ editando() === a.id ? 'Cancelar' : 'Ver permissões' }}
+  </button>
+  @if (editando() === a.id) { @if (aviso(a)) {
+  <p class="ed-alert" role="status">{{ aviso(a) }}</p>
+  }
+  <app-permissoes
+    [(selecionadas)]="selecao"
+    [disponiveis]="disponiveis()"
+    [bloqueado]="emitindo() || !!aviso(a)"
+  />
+  @if (erro()) {
+  <p role="alert">{{ erro() }}</p>
+  }
+  <button class="ed-btn ed-btn-primary" [disabled]="emitindo() || !!aviso(a)" (click)="salvar(a)">
+    {{ emitindo() ? 'Salvando…' : 'Salvar permissões' }}
+  </button>
+  }
+</article>
+} @empty { @if (!carregando() && !erro()) {
+<p>Nenhum integrante cadastrado.</p>
+} } }

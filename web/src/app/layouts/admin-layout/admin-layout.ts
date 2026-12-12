@@ -1,3 +1,4 @@
+import type { Permissao } from '../../models/auth.model';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
@@ -25,6 +26,10 @@ export class AdminShellComponent {
   protected readonly menuAberto = signal(false);
   protected readonly referenciasAtivas = this.ativarGrupo('marcas', 'categorias', 'paises');
   protected readonly engenhariaAtiva = this.ativarGrupo('calibres', 'materiais', 'acabamentos', 'miras');
+
+  protected pode(modulo: Permissao) {
+    return this.auth.usuario()?.permissoes?.includes(modulo) ?? false;
+  }
 
   constructor() {
     this.router.events.pipe(

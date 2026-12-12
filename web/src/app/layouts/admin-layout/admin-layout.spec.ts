@@ -27,12 +27,14 @@ describe('Administrative navigation', () => {
           canActivateChild: [adminGuard],
           children: [
             { path: '', component: AdminPageFixture },
+            { path: 'cupons', component: AdminPageFixture, canActivate: adminRoutes.find(r => r.path === 'cupons')!.canActivate },
             { path: 'categorias/:slug', component: AdminPageFixture },
             perfil,
           ],
         }, { path: 'minha-conta', canActivate: [clienteGuard], component: AdminPageFixture }]),
         { provide: AuthService, useValue: {
-          usuario: signal({ nomeCompleto: 'Conta de teste', email: 'staff@example.invalid', perfis }),
+          usuario: signal({ nomeCompleto: 'Conta de teste', email: 'staff@example.invalid', perfis,
+            permissoes: perfis.includes('ADMINISTRADOR') ? ['TABELAS_REFERENCIA', 'EQUIPE_ACESSOS'] : [] }),
           isAuthenticated: () => true,
           isAdmin: () => true,
           trocaSenhaObrigatoria,
@@ -46,6 +48,11 @@ describe('Administrative navigation', () => {
     return { harness, shell: harness.routeNativeElement!, alterarSenha };
   }
 
+  it('redirects direct access to a module absent from the session', async () => {
+    await abrir(['ADMINISTRADOR'], '/admin/cupons');
+    expect(TestBed.inject(Router).url).toBe('/admin');
+  });
+
   it('places maintenance links in settings and highlights the catalog from a category editor', async () => {
     const { shell } = await abrir(['ADMINISTRADOR'], '/admin/categorias/exemplo-12?itens=5');
     const grupo = shell.querySelector('[aria-labelledby="admin-nav-configuracoes"]');
@@ -54,6 +61,8 @@ describe('Administrative navigation', () => {
       .toEqual(['/admin/perfil', '/admin/equipe']);
     expect(adminRoutes.some(({ path }) => path === 'midia')).toBe(false);
     expect(shell.querySelector('a[href="/admin/marcas"]')?.getAttribute('aria-current')).toBe('true');
+    expect(shell.querySelector('#admin-nav-operacao')).toBeNull();
+    expect(shell.querySelector('a[href="/admin/armas"]')).toBeNull();
     expect(shell.querySelector('header a[href="/admin/alterar-senha"]')).toBeNull();
   });
 

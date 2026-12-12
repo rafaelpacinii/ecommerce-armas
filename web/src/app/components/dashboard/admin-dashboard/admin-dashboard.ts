@@ -1,3 +1,4 @@
+import type { Permissao } from '../../../models/auth.model';
 import { AuthService } from "../../../services/auth.service";
 import { AdminPageHeaderComponent } from "../../shared/admin-page-header/admin-page-header";
 import {
@@ -59,6 +60,10 @@ export class AdminDashboardPageComponent {
         ]
       : [];
   });
+
+  protected pode(modulo: Permissao) {
+    return this.auth.usuario()?.permissoes?.includes(modulo) ?? false;
+  }
 
   constructor() {
     void this.carregar();
