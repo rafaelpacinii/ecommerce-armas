@@ -258,3 +258,16 @@ Branch `feat/account-media-parity` from `main`.
 - [x] Made the password card full width and allowed fields to wrap and fill each row. Chromium fixtures confirmed fit without horizontal overflow at 320, 375, 768, 1024, 1440 and 1920 px. Scoped Axe scans passed at 320 and 1440 px.
 - [x] Passed the web typecheck, 81 Vitest tests and the production build.
 - [x] Rebuilt the local web container. Health, API readiness, OpenAPI and Swagger UI returned HTTP 200.
+
+## API maintainability — order reads
+
+- [x] Extract numeric-order reads from `PedidoComplianceService` and keep
+  query construction in `PedidoRepository`, preserving endpoint contracts.
+- [x] Passed 28 JUnit tests via `python3 scripts/ai_checks.py verify --scope api`
+  and packaged the API with Java 17 and `./mvnw -B -Prelease clean package -DskipTests`.
+  Focused tests covered authenticated order lookup, pagination validation, and
+  dashboard totals. Compared REST annotations and response construction with the baseline.
+- [x] Synchronized the local API with `sh deploy/scripts/sync-vps.sh auto`. Health,
+  readiness, OpenAPI, and Swagger UI returned HTTP 200. The full OpenAPI document
+  matched the baseline across 125 paths, and four protected reads returned HTTP 401
+  without credentials.

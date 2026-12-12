@@ -1,3 +1,8 @@
+# Portable installation and public assets (2026-12-12)
+
+- [x] Clean Git export on isolated Compose ports 18089/25679 passed. Seven services healthy, readiness UP, first admin login HTTP 200. Gallery and logo bindings matched the original database. All 37 HTTP images matched both installations.
+- [x] Added first-run guide, SHA-256 verifier and missing ZIP icons. All 17 Python tests and governance passed. Temporary ZIP with a mock configuration template passed all 37 image checks after extraction.
+
 # Customer account sections (2026-12-12)
 
 - [x] Angular typecheck and 110 tests passed, including account aliases, cover fallback, masks, dates, order history and checkout return. Production build passed.
@@ -143,16 +148,3 @@ historical checks and the modeling audit.
   The checkout URL column is nullable, so existing payment records need no backfill.
 - [x] Rebuilt and recreated the local API and web containers. Flyway applied
   V14, and health, readiness, OpenAPI, and Swagger UI returned HTTP 200.
-
-## API maintainability — order reads
-
-- [x] Extract numeric-order reads from `PedidoComplianceService` and keep
-  query construction in `PedidoRepository`, preserving endpoint contracts.
-- [x] Passed 28 JUnit tests via `python3 scripts/ai_checks.py verify --scope api`
-  and packaged the API with Java 17 and `./mvnw -B -Prelease clean package -DskipTests`.
-  Focused tests covered authenticated order lookup, pagination validation, and
-  dashboard totals. Compared REST annotations and response construction with the baseline.
-- [x] Synchronized the local API with `sh deploy/scripts/sync-vps.sh auto`. Health,
-  readiness, OpenAPI, and Swagger UI returned HTTP 200. The full OpenAPI document
-  matched the baseline across 125 paths, and four protected reads returned HTTP 401
-  without credentials.
