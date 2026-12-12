@@ -6,4 +6,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 
 @ApplicationScoped
 public class AdministradorRepository implements PanacheRepository<Administrador> {
+    public void bloquearEquipe() {
+        getEntityManager().createNativeQuery("SELECT id FROM administrador ORDER BY id FOR UPDATE").getResultList();
+    }
 }

@@ -47,8 +47,10 @@ public class ConviteAdministradorService {
     }
 
     @Transactional
-    public ConviteEmitido emitir(String endereco) {
-        Administrador emissor = auth.obterAdministradorAutenticado();
+    public ConviteEmitido emitir(String endereco, Set<PermissaoAdministrativa> permissoes) {
+        var emissor = auth.exigir(PermissaoAdministrativa.EQUIPE_ACESSOS);
+        var selecionadas = permissoes == null ? Set.<PermissaoAdministrativa>of() : permissoes;
+        EquipeService.validarDelegacao(emissor, selecionadas);
         String email = endereco.strip().toLowerCase(Locale.ROOT);
         if (usuarios.findByEmailNormalizado(email).isPresent())
             throw new ConflitoNegocioException("Já existe uma conta para este e-mail.");
@@ -61,6 +63,12 @@ public class ConviteAdministradorService {
                 tentativas=5, emissor_id=excluded.emissor_id, enviado_por_email=excluded.enviado_por_email
             """).setParameter("email",email).setParameter("hash",hash(email,codigo))
                 .setParameter("emissor",emissor.getId()).setParameter("enviado", enviarEmail).executeUpdate();
+        em.createNativeQuery("DELETE FROM convite_permissao WHERE email=:email")
+                .setParameter("email", email).executeUpdate();
+        for (var permissao : selecionadas) {
+            em.createNativeQuery("INSERT INTO convite_permissao(email, permissao) VALUES (:email, :id)")
+                    .setParameter("email", email).setParameter("id", permissao.getId()).executeUpdate();
+        }
         if (enviarEmail) {
             emailTransacional.enviar(email, "Convite para a equipe do Arsenal Legal",
                     "Seu código de convite é " + codigo + ". Acesse a página de login com este endereço e informe"
@@ -105,6 +113,9 @@ public class ConviteAdministradorService {
         admin.setDataAdmissao(LocalDate.now());
         admin.setAlcadaEstornoFinanceiro(false);
         admin.setMatriculaInterna("ADM-" + UUID.randomUUID().toString().substring(0,18));
+        var ids = em.createNativeQuery("SELECT permissao FROM convite_permissao WHERE email=:email", Integer.class)
+                .setParameter("email", email).getResultList();
+        for (Object id : ids) admin.getPermissoes().add(PermissaoAdministrativa.valueOf((Integer) id));
         administradores.persist(admin);
         Usuario u = new Usuario();
         u.setPessoa(admin);

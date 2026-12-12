@@ -162,6 +162,15 @@ public class AuthService {
                         "Esta operação exige um administrador ou armeiro credenciado."));
     }
 
+    @Transactional
+    public Administrador exigir(PermissaoAdministrativa permissao) {
+        Administrador admin = obterAdministradorAutenticado();
+        if (!admin.getPermissoes().contains(permissao))
+            throw new AutenticacaoException(403, "Acesso negado", "Módulo não autorizado para sua conta.");
+        return admin;
+    }
+
+    @Transactional
     public UsuarioLogadoResponseDTO dadosUsuarioAtual() {
         return mapearUsuarioLogado(obterUsuarioAutenticado());
     }
@@ -243,7 +252,9 @@ public class AuthService {
                 u.getPerfis().stream().map(PerfilUsuario::name).sorted().toList(),
                 catDto,
                 adm != null ? adm.getMatriculaInterna() : null,
-                Boolean.TRUE.equals(u.getEmailVerificado()));
+                Boolean.TRUE.equals(u.getEmailVerificado()),
+                adm == null ? Set.of() : Set.copyOf(adm.getPermissoes()),
+                adm != null && adm.isAdministradorGeral());
     }
 
     static String normalizarEmail(String email) {

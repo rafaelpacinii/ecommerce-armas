@@ -211,6 +211,16 @@ public class AdminDominioService {
         return ResponseMappers.toMira(s);
     }
 
+    public List<OpcaoEstoqueDTO> opcoesEstoque() {
+        return armaRepository.find("ORDER BY nome").list().stream()
+                .map(a -> new OpcaoEstoqueDTO(a.getId(), a.getNome(), a.getSku())).toList();
+    }
+
+    public OpcoesCatalogoDTO opcoesCatalogo() {
+        return new OpcoesCatalogoDTO(listarMarcas(), listarCategorias(), listarCalibres(), listarPaises(),
+                listarMateriais(), listarAcabamentos(), listarMiras());
+    }
+
     public List<ArmaResponseDTO> listarTodasArmasAdmin() {
         return armaRepository.find("ORDER BY id DESC").list().stream().map(ResponseMappers::toArma).toList();
     }
