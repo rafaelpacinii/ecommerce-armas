@@ -1,6 +1,6 @@
 
     <app-admin-page-header
-      eyebrow="Catálogo Bélico 3NF · Cofre"
+      eyebrow="Catálogo · Cofre"
       [title]="idEdicao() ? 'Editar exemplar' : 'Novo exemplar'"
       subtitle="Registre ou atualize o número de série, lote, localização e situação do exemplar."
     >
@@ -38,17 +38,37 @@
           Status do exemplar
           <select class="ed-select" formControlName="statusExemplarId">
             <option [ngValue]="1">Disponível</option>
-            <option [ngValue]="2">Reservado</option>
-            <option [ngValue]="3">Faturado</option>
-            <option [ngValue]="4">Entregue</option>
+            <option [ngValue]="2" disabled>Reservado</option>
+            <option [ngValue]="3" disabled>Faturado</option>
+            <option [ngValue]="4" disabled>Entregue</option>
             <option [ngValue]="5">Bloqueado</option>
           </select>
         </label>
+        @if (form.controls.statusExemplarId.value !== inicial) {
+          <label class="ed-field wide">Motivo da alteração
+            <input class="ed-input" formControlName="motivo" required />
+          </label>
+        }
         <div class="acoes wide">
-          <button type="submit" class="ed-btn ed-btn-primary" [disabled]="salvando()">
+          <button type="submit" class="ed-btn ed-btn-primary" [disabled]="salvando() || !!erro()">
             {{ salvando() ? "Salvando…" : idEdicao() ? "Salvar alterações" : "Registrar exemplar" }}
           </button>
           <a routerLink="/admin/exemplares" queryParamsHandling="preserve" class="ed-btn ed-btn-outline">Cancelar</a>
         </div>
       </form>
+      @if (idEdicao() && !erro()) {
+        <section class="ed-card mt-20">
+          <h2>Movimentações do exemplar</h2>
+          <ol class="historico">
+            @for (m of historico(); track $index) {
+              <li>
+                <strong>{{ m.statusAnterior ? status[m.statusAnterior] : 'Entrada' }} → {{ status[m.statusNovo] }}</strong>
+                <p>{{ m.ocorridoEm | date:'dd/MM/yyyy HH:mm:ss' }} · {{ m.motivo }}</p>
+                @if (m.pedidoId) { Pedido #{{ m.pedidoId }} }
+                @if (m.adminId) { · Administrador #{{ m.adminId }} }
+              </li>
+            } @empty { <li>Sem movimentações.</li> }
+          </ol>
+        </section>
+      }
     }

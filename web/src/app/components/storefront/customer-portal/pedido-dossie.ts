@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { InputMaskDirective, TipoMascara } from '../../../directives/input-mask.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs';
 import { codigoOuIdPedido, rotaPagamento } from '../../../utils/rotas-cliente';
@@ -28,6 +29,7 @@ import {
   styleUrl: './pedido-dossie.css',
 })
 export class PedidoDossiePageComponent implements OnInit {
+  private readonly feedback = inject(FeedbackModalService);
   private readonly route = inject(ActivatedRoute);
   private readonly pedidoApi = inject(PedidoApiService);
 
@@ -56,7 +58,6 @@ export class PedidoDossiePageComponent implements OnInit {
   protected readonly enviandoDoc = signal(false);
   protected readonly enviandoGuia = signal(false);
   protected readonly erro = signal<string | null>(null);
-  protected readonly sucesso = signal<string | null>(null);
 
   protected arquivoSelecionado: File | null = null;
   protected arquivoGuiaSelecionado: File | null = null;
@@ -164,11 +165,10 @@ export class PedidoDossiePageComponent implements OnInit {
     };
     const formato = formatos[this.docForm.tipoDocumentoId];
     if (!numero || (formato && !formato.test(numero))) {
-      this.erro.set(`Confira o número do documento. Formato esperado: ${this.exemploDocumento()}.`);
+      this.feedback.erro(`Confira o número do documento. Formato esperado: ${this.exemploDocumento()}.`);
       return;
     }
     this.erro.set(null);
-    this.sucesso.set(null);
     this.enviandoDoc.set(true);
     try {
       let arquivoUrl: string | null = null;
@@ -194,9 +194,9 @@ export class PedidoDossiePageComponent implements OnInit {
       this.docForm.numeroDocumento = '';
       this.arquivoSelecionado = null;
       if (this.arquivoDocInput) this.arquivoDocInput.value = '';
-      this.sucesso.set('Documento enviado com segurança para análise do Armeiro.');
+      this.feedback.sucesso('Documento enviado com segurança para análise do Armeiro.');
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Não foi possível enviar o documento.'));
+      this.feedback.erro(extrairMensagemErro(e, 'Não foi possível enviar o documento.'));
     } finally {
       this.enviandoDoc.set(false);
     }
@@ -208,7 +208,7 @@ export class PedidoDossiePageComponent implements OnInit {
       const url = URL.createObjectURL(blob);
       window.open(url, '_blank', 'noopener');
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Não foi possível abrir o arquivo privado.'));
+      this.feedback.erro(extrairMensagemErro(e, 'Não foi possível abrir o arquivo privado.'));
     }
   }
 
@@ -216,20 +216,19 @@ export class PedidoDossiePageComponent implements OnInit {
     if (this.enviandoGuia()) return;
     const numeroGuia = this.guiaForm.numeroGuia.trim();
     if (!FORMATO_GUIA.test(numeroGuia)) {
-      this.erro.set("Confira o número da guia. Use o formato GT-PF-AAAA-NNNNNN.");
+      this.feedback.erro("Confira o número da guia. Use o formato GT-PF-AAAA-NNNNNN.");
       return;
     }
     if (!this.arquivoGuiaSelecionado) {
-      this.erro.set("Anexe o arquivo digitalizado da Guia de Tráfego (PDF, PNG ou JPEG).");
+      this.feedback.erro("Anexe o arquivo digitalizado da Guia de Tráfego (PDF, PNG ou JPEG).");
       return;
     }
     const hojeIso = new Date().toISOString().slice(0, 10);
     if (!this.guiaForm.validaDe || !this.guiaForm.validaAte || this.guiaForm.validaAte < this.guiaForm.validaDe || this.guiaForm.validaAte < hojeIso) {
-      this.erro.set("Informe um período de validade vigente para a Guia de Tráfego.");
+      this.feedback.erro("Informe um período de validade vigente para a Guia de Tráfego.");
       return;
     }
     this.erro.set(null);
-    this.sucesso.set(null);
     this.enviandoGuia.set(true);
     try {
       const up = await this.pedidoApi.uploadArquivo('documentos', this.arquivoGuiaSelecionado, pedidoId);
@@ -252,9 +251,9 @@ export class PedidoDossiePageComponent implements OnInit {
       this.pedido.set(atualizado);
       this.arquivoGuiaSelecionado = null;
       if (this.arquivoGuiaInput) this.arquivoGuiaInput.value = '';
-      this.sucesso.set('Guia de Tráfego e documento oficial registrados para conferência do Armeiro.');
+      this.feedback.sucesso('Guia de Tráfego e documento oficial registrados para conferência do Armeiro.');
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Falha ao registrar Guia de Tráfego.'));
+      this.feedback.erro(extrairMensagemErro(e, 'Falha ao registrar Guia de Tráfego.'));
     } finally {
       this.enviandoGuia.set(false);
     }
@@ -265,9 +264,9 @@ export class PedidoDossiePageComponent implements OnInit {
     try {
       const atualizado = await this.pedidoApi.cancelarPedido(pedidoId);
       this.pedido.set(atualizado);
-      this.sucesso.set('Pedido cancelado.');
+      this.feedback.sucesso('Pedido cancelado.');
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Não foi possível cancelar o pedido.'));
+      this.feedback.erro(extrairMensagemErro(e, 'Não foi possível cancelar o pedido.'));
     }
   }
 

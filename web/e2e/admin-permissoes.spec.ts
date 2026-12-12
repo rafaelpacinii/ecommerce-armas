@@ -103,3 +103,43 @@ test('mantém a altura da etapa com movimento reduzido', async ({ page }) => {
     expect(await detalhe.evaluate(el => el.getAnimations({ subtree: true }).length)).toEqual(0);
   }
 });
+
+for (const width of [320, 375, 768, 1024, 1440]) {
+  test(`feedback de convite em ${width}px`, async ({page}) => {
+    await page.setViewportSize({width, height: 740});
+    await page.emulateMedia({ reducedMotion: width === 375 ? 'reduce' : 'no-preference' });
+    await page.route('**/api/auth/convites', route => route.fulfill({json: {emailEnviado: true}}));
+    await page.goto(origem + '/admin/equipe/novo');
+    await page.locator('input[type=email]').fill('teste@example.org');
+    const enviar = page.getByRole('button', {name: 'Gerar convite'});
+    await enviar.click();
+    const dialog = page.getByRole('dialog', {name: 'Operação concluída'});
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'OK' })).toBeFocused();
+    await expect(dialog.locator('form')).toHaveCSS('transform-origin', /px/);
+    const animacao = await dialog.locator('form').evaluate(el => getComputedStyle(el).animationName);
+    if (width === 375) expect(animacao).toBe('none');
+    else expect(animacao).toContain('modal-pop');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    if (width === 320) await page.keyboard.press('Escape');
+    else if (width === 768) await page.keyboard.press('Enter');
+    else await dialog.getByRole('button').click();
+    await expect(dialog).toBeHidden();
+    await expect(enviar).toBeFocused();
+  });
+}
+
+test('erro de convite mantém os dados e devolve o foco', async ({ page }) => {
+  await page.route('**/api/auth/convites', route =>
+    route.fulfill({status: 409, json: { detail: 'Convite já emitido.' }}));
+  await page.goto(origem + '/admin/equipe/novo');
+  const email = page.locator('input[type=email]');
+  await email.fill('teste@example.org');
+  const enviar = page.getByRole('button', {name: 'Gerar convite'});
+  await enviar.click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toHaveAccessibleDescription('Convite já emitido.');
+  await dialog.getByRole('button', {name: 'OK'}).click();
+  await expect(enviar).toBeFocused();
+  await expect(email).toHaveValue('teste@example.org');
+});

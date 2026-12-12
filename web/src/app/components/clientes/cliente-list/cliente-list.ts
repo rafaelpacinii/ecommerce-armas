@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { filtroAdmin, idDeSlugAdmin, usarUrlListaAdmin } from "../../../utils/admin-list-url";
 import { AdminActiveToggleComponent } from "../../shared/admin-active-toggle/admin-active-toggle";
 import { AdminEditLinkComponent } from "../../shared/admin-edit-link/admin-edit-link";
@@ -37,6 +38,7 @@ const FORMATO_CONFERIDO = 3;
   styleUrl: './cliente-list.css',
 })
 export class AdminClientesPageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   private readonly api = inject(AdminApiService);
   readonly clientes = signal<ClienteResumoDTO[]>([]);
   readonly detalhe = signal<ClienteResponseDTO | null>(null);
@@ -55,7 +57,6 @@ export class AdminClientesPageComponent {
   readonly salvando = signal(false);
   readonly busca = signal("");
   readonly erro = signal("");
-  readonly aviso = signal("");
   readonly idCliente = signal<number | null>(null);
   readonly confirmacao = signal<number | null>(null);
   readonly recusado = RECUSADO;
@@ -101,7 +102,6 @@ export class AdminClientesPageComponent {
     this.detalhe.set(null);
     this.confirmacao.set(null);
     this.erro.set("");
-    this.aviso.set("");
     try {
       const ficha = await this.api.detalheCliente(id);
       if (consulta === this.consultaDetalhe) this.detalhe.set(ficha);
@@ -120,7 +120,6 @@ export class AdminClientesPageComponent {
     this.detalhe.set(null);
     this.clientes.set([]);
     this.erro.set("");
-    this.aviso.set("");
     this.pagina.set(page);
     try {
       const res = await this.api.pesquisarClientes(this.busca(), this.ordem(), page, this.tamanhoPagina());
@@ -141,12 +140,11 @@ export class AdminClientesPageComponent {
     if (this.salvando() || this.detalhe()?.id !== id) return;
     this.salvando.set(true);
     this.erro.set("");
-    this.aviso.set("");
     try {
       this.detalhe.set(await this.api.atualizarContatos(id, dto));
-      this.aviso.set("Contatos atualizados.");
+      this.feedback.sucesso("Contatos atualizados.");
     } catch (erro) {
-      this.erro.set(extrairMensagemErro(erro));
+      this.feedback.erro(extrairMensagemErro(erro));
     } finally {
       this.salvando.set(false);
     }
@@ -157,7 +155,6 @@ export class AdminClientesPageComponent {
       return;
     this.salvando.set(true);
     this.erro.set("");
-    this.aviso.set("");
     try {
       const atualizada = await this.api.validarCredencial(clienteId, credId, {
         statusValidacaoId: aprovado ? FORMATO_CONFERIDO : RECUSADO,
@@ -166,9 +163,9 @@ export class AdminClientesPageComponent {
         credenciais: ficha.credenciais.map(cred => cred.id === credId ? atualizada : cred),
       }));
       this.confirmacao.set(null);
-      this.aviso.set(aprovado ? "Credencial aprovada." : "Credencial reprovada.");
+      this.feedback.sucesso(aprovado ? "Credencial aprovada." : "Credencial reprovada.");
     } catch (erro) {
-      this.erro.set(
+      this.feedback.erro(
         extrairMensagemErro(erro, "Não foi possível registrar a conferência."),
       );
     } finally {

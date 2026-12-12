@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../services/feedback-modal.service';
 import { codigoOuIdPedido } from '../../utils/rotas-cliente';
 import { idDeSlugAdmin } from "../../utils/admin-list-url";
 import { referenciaFiscalPedido, chaveNfeValida, cpfValido, FORMATO_GUIA } from "../../utils/field-formats";
@@ -27,6 +28,7 @@ import { ORGAO_REGULADOR, PedidoResponseDTO } from '../../models/pedido.model';
   styleUrl: './admin-pedido-detalhe.css',
 })
 export class AdminPedidoDetalhePageComponent implements OnInit {
+  private readonly feedback = inject(FeedbackModalService);
   private readonly route = inject(ActivatedRoute);
   private readonly adminApi = inject(AdminApiService);
   private readonly pedidoApi = inject(PedidoApiService);
@@ -42,7 +44,6 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
   protected readonly pedido = signal<PedidoResponseDTO | null>(null);
   protected readonly ocupado = signal(false);
   protected readonly erro = signal<string | null>(null);
-  protected readonly sucesso = signal<string | null>(null);
 
   protected readonly autorizacaoAprovada = computed(() =>
     this.pedido()?.conformidade?.documentos.some(
@@ -61,6 +62,23 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
   );
 
   protected motivoEstorno = '';
+  protected seriesFisicas = '';
+  protected tipoFiscal = 'protocolo';
+  protected referenciaFiscal = '';
+  protected motivoFiscal = '';
+  protected async devolver(id: number): Promise<void> {
+    const referencia = this.referenciaFiscal.trim();
+    const motivo = this.motivoFiscal.trim();
+    if (!referencia || !motivo || (this.tipoFiscal === 'chave' && !chaveNfeValida(referencia))) {
+      this.feedback.erro('Confira o comprovante fiscal e informe o motivo.');
+      return;
+    }
+    await this.executar(async () => {
+      this.sincronizarPedido(await this.adminApi.cancelarNf(id, this.tipoFiscal === 'chave'
+        ? { chaveDevolucao: referencia, motivo } : { protocoloCancelamento: referencia, motivo }));
+      this.feedback.sucesso('Evento fiscal registrado. Exemplares bloqueados para inspeção.');
+    });
+  }
 
   protected nfForm = {
     numeroNota: '',
@@ -110,7 +128,7 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
       const blob = await this.pedidoApi.baixarDocumentoPrivado(pedidoId, docId);
       window.open(URL.createObjectURL(blob), '_blank', 'noopener');
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Falha ao baixar o documento do pedido.'));
+      this.feedback.erro(extrairMensagemErro(e, 'Falha ao baixar o documento do pedido.'));
     }
   }
 
@@ -121,7 +139,7 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
         parecerGeral: 'Documento validado pelo armeiro responsável.',
       });
       this.sincronizarPedido(atualizado);
-      this.sucesso.set('Documento aprovado com sucesso.');
+      this.feedback.sucesso('Documento aprovado com sucesso.');
     });
   }
 
@@ -134,32 +152,39 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
         motivoRejeicao: motivo,
       });
       this.sincronizarPedido(atualizado);
-      this.sucesso.set('Documento rejeitado e notificado ao adquirente.');
+      this.feedback.sucesso('Documento rejeitado e notificado ao adquirente.');
     });
   }
 
   protected async faturarEAlocar(pedidoId: number): Promise<void> {
     if (this.ocupado()) return;
     if (!(chaveNfeValida(this.nfForm.chaveAcessoNfe) && /^[0-9]{4}$/.test(this.nfForm.cfop))) {
-      this.erro.set("Confira a chave da NF-e e o CFOP.");
+      this.feedback.erro("Confira a chave da NF-e e o CFOP.");
+      return;
+    }
+    const numerosSerie = this.seriesFisicas.split(',').map(s => s.trim());
+    if (numerosSerie.some(s => !s) || numerosSerie.length !== this.pedido()?.itens.reduce((n, i) => n + i.quantidade, 0)) {
+      this.feedback.erro('Informe uma série para cada unidade do pedido.');
       return;
     }
     await this.executar(async () => {
-      const atualizado = await this.adminApi.faturarEAlocar(pedidoId, this.nfForm);
+      const atualizado = await this.adminApi.faturarEAlocar(pedidoId, {
+        ...this.nfForm, numerosSerie,
+      });
       this.sincronizarPedido(atualizado);
-      this.sucesso.set('NF-e registrada, número de série alocado e protocolo 48h gravado.');
+      this.feedback.sucesso('NF-e registrada, número de série alocado e protocolo 48h gravado.');
     });
   }
 
   protected async registrarGuiaAdmin(pedidoId: number): Promise<void> {
     if (!FORMATO_GUIA.test(this.gtForm.numeroGuia.trim())) {
-      this.erro.set("Confira o número da guia.");
+      this.feedback.erro("Confira o número da guia.");
       return;
     }
     await this.executar(async () => {
       const atualizado = await this.adminApi.registrarGuiaAdmin(pedidoId, this.gtForm);
       this.sincronizarPedido(atualizado);
-      this.sucesso.set('Guia de Tráfego registrada pelo armeiro.');
+      this.feedback.sucesso('Guia de Tráfego registrada pelo armeiro.');
     });
   }
 
@@ -172,19 +197,19 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
         observacao: this.logForm.observacao.trim() || null,
       });
       this.sincronizarPedido(atualizado);
-      this.sucesso.set('Pedido liberado para retirada/expedição PCE.');
+      this.feedback.sucesso('Pedido liberado para retirada/expedição PCE.');
     });
   }
 
   protected async confirmarEntrega(pedidoId: number): Promise<void> {
     if (!(cpfValido(this.entregaForm.recebedorCpfVerificado))) {
-      this.erro.set("Confira o CPF do titular.");
+      this.feedback.erro("Confira o CPF do titular.");
       return;
     }
     await this.executar(async () => {
       const atualizado = await this.adminApi.confirmarEntrega(pedidoId, this.entregaForm);
       this.sincronizarPedido(atualizado);
-      this.sucesso.set('Entrega definitiva ao titular confirmada.');
+      this.feedback.sucesso('Entrega definitiva ao titular confirmada.');
     });
   }
 
@@ -193,7 +218,7 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
       const atualizado = await this.adminApi.estornarPedido(pedidoId, this.motivoEstorno.trim());
       this.sincronizarPedido(atualizado);
       this.motivoEstorno = '';
-      this.sucesso.set('Estorno registrado. A custódia de exemplares faturados foi preservada.');
+      this.feedback.sucesso('Estorno registrado. A custódia de exemplares faturados foi preservada.');
     });
   }
 
@@ -212,6 +237,7 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
 
   private sincronizarPedido(p: PedidoResponseDTO): void {
     this.pedido.set(p);
+    this.seriesFisicas = p.itens.flatMap(i => i.numerosSerieReservados ?? []).join(', ');
     this.gtForm.destinoAcervo = `${p.enderecoGuarda.municipio}/${p.enderecoGuarda.uf}`;
     this.entregaForm.recebedorNomeTitular = p.clienteNome;
     this.entregaForm.recebedorCpfVerificado = p.clienteCpf;
@@ -225,13 +251,13 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
   }
 
   private async executar(fn: () => Promise<void>): Promise<void> {
+    if (this.ocupado()) return;
     this.erro.set(null);
-    this.sucesso.set(null);
     this.ocupado.set(true);
     try {
       await fn();
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Erro ao executar operação do armeiro.'));
+      this.feedback.erro(extrairMensagemErro(e, 'Erro ao executar operação do armeiro.'));
     } finally {
       this.ocupado.set(false);
     }

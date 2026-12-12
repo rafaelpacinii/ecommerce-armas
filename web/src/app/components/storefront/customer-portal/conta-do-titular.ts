@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs';
 import { idDaReferenciaRota, referenciaRota } from '../../../utils/referencia-rota';
 import { rotaPagamento, urlPedidoCliente } from '../../../utils/rotas-cliente';
@@ -69,6 +70,7 @@ function paginarLocalmente<T>(lista: Signal<T[]>) {
   styleUrl: './conta-do-titular.css',
 })
 export class ContaDoTitularComponent {
+  private readonly feedback = inject(FeedbackModalService);
   protected readonly referenciaRota = referenciaRota;
   protected readonly urlPedidoCliente = urlPedidoCliente;
   protected readonly rotaPagamento = rotaPagamento;
@@ -116,7 +118,6 @@ export class ContaDoTitularComponent {
   readonly tiposEndereco = signal<EnumItemDTO[]>([]);
   readonly carregando = signal(new Set<Secao>());
   readonly erros = signal<Partial<Record<Secao, string>>>({});
-  readonly sucesso = signal<{ secao: Secao; mensagem: string } | null>(null);
   readonly salvando = signal(false);
   readonly consultandoCep = signal(false);
   readonly mensagemCep = signal(
@@ -480,13 +481,12 @@ export class ContaDoTitularComponent {
   ): Promise<void> {
     if (this.salvando() || !this.auth.isAuthenticated()) return;
     this.salvando.set(true);
-    this.sucesso.set(null);
     this.informarErro(secao, "");
     try {
       await operacao();
-      this.sucesso.set({ secao, mensagem });
+      this.feedback.sucesso(mensagem);
     } catch (erro) {
-      this.informarErro(secao, extrairMensagemErro(erro));
+      this.feedback.erro(extrairMensagemErro(erro));
     } finally {
       this.salvando.set(false);
     }

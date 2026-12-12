@@ -107,13 +107,13 @@ public class PedidoConsultaServiceImpl implements PedidoConsultaService {
     public PedidoResponseDTO buscarPedidoAdmin(Long id) {
         Pedido p = pedidoRepository.findByIdOptional(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
-        return ResponseMappers.toPedido(p);
+        return ResponseMappers.toPedido(p, true);
     }
 
     @Override
     public PedidoResponseDTO buscarPedidoAdminPorCodigo(String codigo) {
         return pedidoRepository.buscarPorCodigo(codigo.toUpperCase(Locale.ROOT))
-                .map(ResponseMappers::toPedido)
+                .map(p -> ResponseMappers.toPedido(p, true))
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
     }
 

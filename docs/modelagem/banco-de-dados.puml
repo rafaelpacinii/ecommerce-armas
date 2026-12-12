@@ -267,7 +267,6 @@ entity arma {
   codigo_produto_pce : varchar(40)
   * codigo_ncm : varchar(12)
   * preco : numeric(12,2)
-  * quantidade_estoque : integer
   * garantia_meses : integer
   * destaque : boolean
   ordem_destaque : integer
@@ -285,7 +284,19 @@ entity arma_perfil_adquirente <<Collection>> {
   * categoria_adquirente : integer <<PK, enum>>
 }
 
+entity movimentacao_exemplar {
+  * id : bigint <<PK, identity>>
+  * exemplar_id : bigint <<FK>>
+  status_anterior : integer
+  * status_novo : integer
+  pedido_id : bigint <<FK>>
+  admin_id : bigint <<FK>>
+  * motivo : text
+  * ocorrido_em : timestamptz
+}
+
 entity exemplar_arma {
+  reserva_item_id : bigint <<FK>>
   * id : bigint <<PK, identity>>
   --
   * arma_id : bigint <<FK>>
@@ -463,12 +474,13 @@ entity alocacao_exemplar_pedido {
   --
   * item_pedido_id : bigint <<FK>>
   * exemplar_arma_id : bigint <<FK>>
-  conferido_por_admin_id : bigint <<FK>>
+  * arma_id : bigint <<FK>>
+  * alocado_por_admin_id : bigint <<FK>>
   * numero_serie_snapshot : varchar(60)
   * alocado_em : timestamptz
-  liberada_em : timestamptz
+  encerrado_em : timestamptz
   --
-  UNIQUE (exemplar_arma_id) WHERE liberada_em IS NULL
+  UNIQUE (exemplar_arma_id) WHERE encerrado_em IS NULL
 }
 
 entity processo_conformidade {
@@ -658,7 +670,11 @@ arma |o--o{ item_pedido : serializado
 acessorio |o--o{ item_pedido : simples
 item_pedido ||--o{ alocacao_exemplar_pedido : aloca
 exemplar_arma ||--o{ alocacao_exemplar_pedido : vincula
-administrador |o--o{ alocacao_exemplar_pedido : conferido_por
+administrador ||--o{ alocacao_exemplar_pedido : alocado_por
+item_pedido |o--o{ exemplar_arma : reserva
+exemplar_arma ||--o{ movimentacao_exemplar
+pedido |o--o{ movimentacao_exemplar
+administrador |o--o{ movimentacao_exemplar
 pedido ||--o| processo_conformidade : audita
 administrador |o--o{ processo_conformidade : analisa
 processo_conformidade ||--o{ documento_conformidade : anexa
@@ -683,9 +699,8 @@ legend left
   Todas as tabelas raiz herdam de DefaultEntity (data_cadastro, data_alteracao).
 endlegend
 note right of alocacao_exemplar_pedido
-  O pagamento confirmado cria a reserva na mesma transação
-  que atualiza o saldo. A nota de teste usa o vínculo existente.
-  O índice único parcial impede duas reservas ativas por unidade.
+  Checkout reserves units. Invoice allocations retain snapshots.
+  Only one allocation per unit can remain open.
 end note
 note right of documento_conformidade
   Um reenvio pertence ao mesmo processo e tipo do envio anterior.

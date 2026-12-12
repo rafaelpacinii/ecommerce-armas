@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../services/feedback-modal.service';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -106,7 +107,7 @@ describe('Administrative navigation', () => {
     expect(alterarSenha).toHaveBeenCalledExactlyOnceWith({ senhaAtual, novaSenha });
     expect(TestBed.inject(Router).url).toBe(obrigatoria ? '/admin' : '/admin/perfil');
     if (!obrigatoria) {
-      expect(shell.querySelector('app-alterar-senha-page [role="status"]')?.textContent).toContain('Senha atualizada');
+      expect(TestBed.inject(FeedbackModalService).atual()?.mensagem).toContain('Senha atualizada');
     }
   });
 

@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { usarAptidaoCarrinho } from '../../../services/aptidao-carrinho';
 import { idDaReferenciaRota, referenciaRota } from '../../../utils/referencia-rota';
 import {
@@ -52,6 +53,7 @@ const SLUG_PARAM: Record<FiltroCampo, string> = {
   styleUrl: './catalogo.css',
 })
 export class CatalogoPageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   protected readonly referenciaRota = referenciaRota;
   readonly auth = inject(AuthService);
   readonly cart = inject(CartService);
@@ -300,7 +302,7 @@ export class CatalogoPageComponent {
         return atualizados;
       });
     } catch (erro) {
-      this.erroFavoritos.set(
+      this.feedback.erro(
         extrairMensagemErro(erro, "Não foi possível atualizar o favorito."),
       );
     } finally {

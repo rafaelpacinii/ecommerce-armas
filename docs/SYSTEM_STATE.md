@@ -3,6 +3,13 @@
 Ground truth for `ecommerce-armas` (`v1.0.0`). Consult before modifying backend
 endpoints, migrations, VPS deployment or Angular screens.
 
+## Serialized inventory and feedback (V17)
+
+[ADR 0014](adr/0014-serialized-inventory.md) describes checkout reservations,
+the read-only inventory projection, fiscal reversal and movement history.
+The Angular shell queues action results in a native dialog. See the
+[HTTP and UI contracts](FRONTEND_HANDOFF.md#serialized-inventory-and-feedback-v17).
+
 ## December 2026 remediation
 
 V7 introduced order-bound private uploads and administrator invitations. Keycloak manages passwords. The Angular client implements two-step login and staff activation. Payment processing accepts Stripe test events, and recovery scripts cover both databases and both local storage volumes. See the [local deployment guide](DEPLOY_VPS_LOCAL.md) for first installation and upgrade instructions.

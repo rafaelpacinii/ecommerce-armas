@@ -35,6 +35,7 @@ public class AdminDominioService {
     @Inject AcabamentoSuperficialRepository acabamentoRepository;
     @Inject SistemaMiraRepository miraRepository;
     @Inject ArmaRepository armaRepository;
+    @Inject MovimentacaoExemplarRepository movimentos;
     @Inject ExemplarArmaRepository exemplarRepository;
     @Inject EstadoRepository estadoRepository;
     @Inject MunicipioRepository municipioRepository;
@@ -229,7 +230,7 @@ public class AdminDominioService {
     public ArmaResponseDTO salvarArma(Long id, ArmaDTO dto) {
         Arma a = id == null ? new Arma() : armaRepository.findByIdOptional(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Arma não encontrada."));
-        if (id != null && dto.versao() != null && !dto.versao().equals(a.getVersao())) {
+        if (id != null && !a.getVersao().equals(dto.versao())) {
             throw new ConflitoNegocioException("O modelo foi alterado por outro operador. Recarregue os dados antes de salvar.");
         }
         Marca marca = marcaRepository.findByIdOptional(dto.marcaId())
@@ -276,7 +277,6 @@ public class AdminDominioService {
         a.setCodigoProdutoPce(dto.codigoProdutoPce());
         a.setCodigoNcm(dto.codigoNcm().strip());
         a.setPreco(dto.preco());
-        a.setQuantidadeEstoque(dto.quantidadeEstoque());
         a.setGarantiaMeses(dto.garantiaMeses() != null ? dto.garantiaMeses() : marca.getGarantiaPadraoMeses());
         a.setDestaque(dto.destaque());
         a.setOrdemDestaque(dto.ordemDestaque());
@@ -304,6 +304,7 @@ public class AdminDominioService {
             }
         }
         if (id == null) armaRepository.persist(a);
+        armaRepository.flush();
         return ResponseMappers.toArma(a);
     }
 
@@ -314,25 +315,51 @@ public class AdminDominioService {
         return list.stream().map(ResponseMappers::toExemplar).toList();
     }
 
+    public List<MovimentoDTO> historico(Long id) {
+        if (exemplarRepository.findById(id) == null) throw new ResourceNotFoundException("Exemplar não encontrado.");
+        return movimentos.historico(id);
+    }
+
     @Transactional
     public ExemplarArmaResponseDTO salvarExemplar(Long id, ExemplarArmaDTO dto) {
-        ExemplarArma e = id == null ? new ExemplarArma() : exemplarRepository.findByIdOptional(id)
+        ExemplarArma e = id == null ? new ExemplarArma() : exemplarRepository.findByIdOptional(id, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
                 .orElseThrow(() -> new ResourceNotFoundException("Exemplar não encontrado."));
-        if (id != null && dto.versao() != null && !dto.versao().equals(e.getVersao())) {
+        if (id != null && !e.getVersao().equals(dto.versao())) {
             throw new ConflitoNegocioException("O exemplar foi alterado por outro operador. Recarregue os dados antes de salvar.");
+        }
+        StatusExemplarArma anterior = id == null ? null : e.getStatusExemplar();
+        StatusExemplarArma novo = StatusExemplarArma.valueOf(dto.statusExemplarId());
+        var manuais = Set.of(StatusExemplarArma.DISPONIVEL, StatusExemplarArma.BLOQUEADO_AUDITORIA);
+        if (novo != anterior && (!manuais.contains(novo) || anterior != null && !manuais.contains(anterior))) {
+            throw new ConflitoNegocioException("Esse status só pode ser alterado pelo pedido.");
+        }
+        if (novo != anterior && (id != null || novo == StatusExemplarArma.BLOQUEADO_AUDITORIA)
+                && (dto.motivo() == null || dto.motivo().isBlank())) {
+            throw new ValidationException("motivo", "Informe o motivo da mudança de status.");
+        }
+        String serie = dto.numeroSerie().strip().toUpperCase(Locale.ROOT);
+        if (id != null && (!dto.armaId().equals(e.getArma().getId()) || !serie.equals(e.getNumeroSerie())
+                || !dto.loteFabricacao().strip().equals(e.getLoteFabricacao())
+                || !dto.anoFabricacao().equals(e.getAnoFabricacao())) && movimentos.possuiVinculo(id)) {
+            throw new ConflitoNegocioException("Identificação imutável após a primeira reserva ou alocação.");
         }
         Arma arma = armaRepository.findByIdOptional(dto.armaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Arma não encontrada."));
         e.setArma(arma);
-        e.setNumeroSerie(dto.numeroSerie().strip().toUpperCase(Locale.ROOT));
+        e.setNumeroSerie(serie);
         e.setCodigoRastreioSinar(dto.codigoRastreioSinar());
         e.setLoteFabricacao(dto.loteFabricacao().strip());
         e.setAnoFabricacao(dto.anoFabricacao());
         e.setNotaFiscalEntrada(dto.notaFiscalEntrada());
         e.setLocalizacaoCofreLoja(dto.localizacaoCofreLoja());
-        e.setStatusExemplar(StatusExemplarArma.valueOf(dto.statusExemplarId()));
+        e.setStatusExemplar(novo);
         e.setDataEntradaEstoque(dto.dataEntradaEstoque());
         if (id == null) exemplarRepository.persist(e);
+        exemplarRepository.flush();
+        if (novo != anterior) {
+            movimentos.registrar(e, anterior, null, authService.obterAdministradorAutenticado(),
+                    dto.motivo() == null || dto.motivo().isBlank() ? "Cadastro" : dto.motivo().strip());
+        }
         return ResponseMappers.toExemplar(e);
     }
 

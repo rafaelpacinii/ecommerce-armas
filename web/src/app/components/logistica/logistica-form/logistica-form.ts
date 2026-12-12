@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { idDeSlugAdmin } from "../../../utils/admin-list-url";
 import { cnpjValido } from "../../../utils/field-formats";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
@@ -16,6 +17,7 @@ import { InputMaskDirective } from "../../../directives/input-mask.directive";
   styleUrl: './logistica-form.css',
 })
 export class AdminLogisticaFormPageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   private readonly api = inject(AdminApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -131,7 +133,7 @@ export class AdminLogisticaFormPageComponent {
   async salvarTransportadora(): Promise<void> {
     if (this.salvando()) return;
     if (this.formTransp.invalid) {
-      this.erro.set("Revise os campos da transportadora, incluindo o CNPJ.");
+      this.feedback.erro("Revise os campos da transportadora, incluindo o CNPJ.");
       return;
     }
     const raw = this.formTransp.getRawValue();
@@ -151,9 +153,10 @@ export class AdminLogisticaFormPageComponent {
         ufsAtendidas: raw.ufsCsv.split(",").map((u) => u.trim().toUpperCase()).filter(Boolean),
         ativo: Boolean(raw.ativo), versao: this.versaoEdicao,
       });
+      this.feedback.sucesso('Registro salvo.');
       await this.router.navigate(["/admin/logistica"], { queryParamsHandling: "preserve" });
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, "Não foi possível salvar a transportadora."));
+      this.feedback.erro(extrairMensagemErro(e, "Não foi possível salvar a transportadora."));
     } finally {
       this.salvando.set(false);
     }
@@ -162,7 +165,7 @@ export class AdminLogisticaFormPageComponent {
   async salvarUnidade(): Promise<void> {
     if (this.salvando()) return;
     if (this.formUnidade.invalid) {
-      this.erro.set("Revise os campos da unidade, incluindo CNPJ, telefone e CEP.");
+      this.feedback.erro("Revise os campos da unidade, incluindo CNPJ, telefone e CEP.");
       return;
     }
     const raw = this.formUnidade.getRawValue();
@@ -181,9 +184,10 @@ export class AdminLogisticaFormPageComponent {
         siglaIataAeroporto: raw.siglaIataAeroporto.trim().toUpperCase() || null,
         complemento: raw.complemento.trim() || null, versao: this.versaoEdicao,
       });
+      this.feedback.sucesso('Registro salvo.');
       await this.router.navigate(["/admin/logistica"], { queryParamsHandling: "preserve" });
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, "Não foi possível salvar a unidade."));
+      this.feedback.erro(extrairMensagemErro(e, "Não foi possível salvar a unidade."));
     } finally {
       this.salvando.set(false);
     }

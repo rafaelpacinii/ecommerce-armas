@@ -174,3 +174,11 @@ The customer switch requires `ADMINISTRADOR` and keeps the independent
 `Usuario.statusConta` flag. An outdated version returns 409. The vault and
 order lists keep their lifecycle statuses. Edit forms provide image preview
 and download for records with media.
+
+## Serialized inventory and feedback (V17)
+
+- Model requests omit `quantidadeEstoque`. Model and unit PUT requests require the version returned by GET. A manual status change requires `motivo`.
+- `GET /admin/exemplares/{id}/movimentacoes` returns newest-first state IDs, optional order and administrator IDs, reason and timestamp.
+- Staff order details include `itens[].numerosSerieReservados`. The invoice POST accepts `numerosSerie` as a list of distinct serials for all units. Omitting the list confirms the reservations. Customer responses omit the values until invoicing.
+- `POST /admin/pedidos/{id}/cancelar-nf-devolucao` accepts `motivo` and exactly one of `chaveDevolucao` or `protocoloCancelamento`. The response retains the invoice and reports `notaFiscal.alocacaoEncerrada`.
+- `FeedbackModalService.erro` and `.sucesso` queue action results across navigation. Each promise resolves on dismissal. Keep guidance, field errors and read retries next to their controls.

@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { InputMaskDirective } from '../../../directives/input-mask.directive';
 import { idDeSlugAdmin } from "../../../utils/admin-list-url";
 import { AdminImageActionsComponent } from "../../shared/admin-image-actions/admin-image-actions";
@@ -28,6 +29,7 @@ import { AdminPageHeaderComponent } from "../../shared/admin-page-header/admin-p
   styleUrl: './arma-form.css',
 })
 export class AdminArmaFormPageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   private readonly api = inject(AdminApiService);
   protected readonly catalogo = inject(CatalogoApiService);
   private readonly route = inject(ActivatedRoute);
@@ -80,7 +82,6 @@ export class AdminArmaFormPageComponent {
     possuiTrilhoPicatinny: [true],
     codigoNcm: ["9302.00.00", Validators.required],
     preco: [5000, [Validators.required, Validators.min(0.01)]],
-    quantidadeEstoque: [1, [Validators.required, Validators.min(0)]],
     garantiaMeses: [12 as number | null],
     destaque: [false],
     ativo: [true],
@@ -144,7 +145,6 @@ export class AdminArmaFormPageComponent {
           possuiTrilhoPicatinny: arma.possuiTrilhoPicatinny,
           codigoNcm: arma.codigoNcm,
           preco: arma.preco,
-          quantidadeEstoque: arma.quantidadeEstoque,
           garantiaMeses: arma.garantiaMeses,
           destaque: arma.destaque,
           ativo: arma.ativo,
@@ -160,7 +160,7 @@ export class AdminArmaFormPageComponent {
   async salvar(): Promise<void> {
     if (this.salvando()) return;
     if (this.form.invalid) {
-      this.erro.set("Preencha todos os campos obrigatórios do modelo.");
+      this.feedback.erro("Preencha todos os campos obrigatórios do modelo.");
       return;
     }
     const raw = this.form.getRawValue();
@@ -202,7 +202,6 @@ export class AdminArmaFormPageComponent {
         codigoProdutoPce: this.modeloAtual?.codigoProdutoPce ?? null,
         codigoNcm: raw.codigoNcm.trim(),
         preco: Number(raw.preco),
-        quantidadeEstoque: Number(raw.quantidadeEstoque),
         garantiaMeses: raw.garantiaMeses ? Number(raw.garantiaMeses) : null,
         destaque: Boolean(raw.destaque),
         ordemDestaque: this.modeloAtual?.ordemDestaque ?? null,
@@ -217,9 +216,10 @@ export class AdminArmaFormPageComponent {
           })) ?? [],
         versao: this.modeloAtual?.versao ?? null,
       });
+      this.feedback.sucesso('Registro salvo.');
       await this.router.navigate(["/admin/armas"], { queryParamsHandling: "preserve" });
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, "Não foi possível salvar o modelo."));
+      this.feedback.erro(extrairMensagemErro(e, "Não foi possível salvar o modelo."));
     } finally {
       this.salvando.set(false);
     }

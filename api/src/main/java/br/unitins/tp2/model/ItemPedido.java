@@ -55,6 +55,12 @@ public class ItemPedido extends DefaultEntity {
     @OrderBy("id ASC")
     private List<AlocacaoExemplarPedido> exemplaresAlocados = new ArrayList<>();
 
+    @OneToMany(mappedBy = "reserva")
+    @OrderBy("id ASC")
+    private List<ExemplarArma> reservas = new ArrayList<>();
+
+    public List<ExemplarArma> getReservas() { return reservas; }
+
     public BigDecimal getSubtotal() {
         return precoUnitario.multiply(BigDecimal.valueOf(quantidade)).setScale(2, RoundingMode.HALF_UP);
     }

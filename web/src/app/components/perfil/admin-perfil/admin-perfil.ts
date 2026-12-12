@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../../services/auth.service';
@@ -19,11 +20,10 @@ const PERFIS: Record<string, string> = {
   styleUrl: './admin-perfil.css',
 })
 export class AdminPerfilPageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   readonly auth = inject(AuthService);
   readonly formatarCpf = formatarCpf;
   readonly salvando = signal(false);
-  readonly erro = signal('');
-  readonly mensagem = signal('');
   readonly form = inject(FormBuilder).nonNullable.group({
     nomeCompleto: [this.auth.usuario()?.nomeCompleto ?? '', [Validators.required, Validators.maxLength(150)]],
   });
@@ -35,19 +35,17 @@ export class AdminPerfilPageComponent {
   async salvar(): Promise<void> {
     if (this.salvando()) return;
     const nome = this.form.controls.nomeCompleto.value.trim();
-    this.erro.set('');
-    this.mensagem.set('');
     if (this.form.invalid || nome.length < 3 || /[\u0000-\u001f\u007f-\u009f]/.test(nome)) {
-      this.erro.set('Informe um nome válido de 3 a 150 caracteres.');
+      this.feedback.erro('Informe um nome válido de 3 a 150 caracteres.');
       return;
     }
     this.salvando.set(true);
     try {
       await this.auth.atualizarNome(nome);
       this.form.controls.nomeCompleto.setValue(nome);
-      this.mensagem.set('Nome atualizado.');
+      this.feedback.sucesso('Nome atualizado.');
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, 'Não foi possível salvar o nome.'));
+      this.feedback.erro(extrairMensagemErro(e, 'Não foi possível salvar o nome.'));
     } finally {
       this.salvando.set(false);
     }

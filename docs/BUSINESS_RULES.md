@@ -45,7 +45,7 @@ This document is the **single authoritative catalog of business rules** for the 
 | ID | Rule & Enforcement |
 | :--- | :--- |
 | **`BR-CAT-01`** | **Normalized Engineering Entities:** `Marca`, `Pais`, `CategoriaArma`, `Calibre`, `MaterialConstrucao`, `AcabamentoSuperficial`, and `SistemaMira` are independent 3NF entities with `@Version` optimistic locking and case-insensitive uniqueness. |
-| **`BR-CAT-02`** | **Serialized Vault Inventory (`ExemplarArma`):** Every physical firearm in store custody is tracked individually in `exemplar_arma` (`numeroSerie UNIQUE`, `statusExemplar`). Public checkout reserves `Arma.quantidadeEstoque` atomically; invoicing (`CO03`) binds an exact `DISPONIVEL` `ExemplarArma` (`ALOCADO_NF_EMITIDA`) via `AlocacaoExemplarPedido`. |
+| **`BR-CAT-02`** | **Serialized inventory.** Only available units count toward stock. Checkout reserves specific units for each order item. Invoicing confirms or replaces them with available units of the same model and snapshots their unique serials. See [unit lifecycle](#unit-lifecycle). |
 | **`BR-CAT-03`** | **Deletion vs. Deactivation:** Catalog parents and any `Arma`/`ExemplarArma` referenced by commercial history use `ON DELETE RESTRICT` and must be deactivated (`ativo = false`), never hard-deleted. |
 | **`BR-CAT-04`** | **Safe File Uploads:** Images (`PNG`, `JPEG`, `WEBP`) and compliance documents (`PDF`, `PNG`, `JPEG`) `<= 8 MiB` are verified by binary magic bytes and persisted in the configured `uploads.diretorio` volume (or R2 when enabled). |
 
@@ -70,3 +70,19 @@ The catalog order workflow has its own seeded products and stock. Payment confir
 The account guide presents existing customer account checks and owner-scoped
 test-order status. Its checklist is informational. The authority for account
 access, order access and state transitions remains with the API.
+
+## Unit lifecycle
+
+Under BR-CAT-02, numeric checkout changes DISPONIVEL to RESERVADO_CHECKOUT
+atomically. A shortage rejects the entire order. Expiration, cancellation and
+refund before invoicing release reservations. At invoicing, the selected units
+become ALOCADO_NF_EMITIDA and replaced reservations become DISPONIVEL.
+Delivery records ENTREGUE_TITULAR. The existing compliance gates still apply.
+
+After invoicing and before delivery, a fiscal cancellation protocol or return
+invoice key plus a reason closes the allocation and records the event. Units
+enter BLOQUEADO_AUDITORIA for inspection. A financial refund alone leaves
+invoiced units in custody. Staff may switch only between DISPONIVEL and
+BLOQUEADO_AUDITORIA with a reason. Model, serial, batch and year remain fixed
+after the first reservation or allocation. All transitions enter the immutable
+movement history. See [ADR 0014](adr/0014-serialized-inventory.md).

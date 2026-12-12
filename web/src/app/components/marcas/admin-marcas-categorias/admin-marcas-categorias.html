@@ -108,11 +108,7 @@
           </h2>
           <a class="ed-btn ed-btn-outline ed-btn-sm" [routerLink]="['/admin', aba()]" queryParamsHandling="preserve">Voltar à lista</a>
         </div>
-        @if (erroEditor()) {
-          <p class="ed-alert ed-alert-danger" role="alert">
-            {{ erroEditor() }}
-          </p>
-        }
+
         @switch (aba()) {
           @case ("marcas") {
             <form [formGroup]="marca" class="grade" (ngSubmit)="salvar()">

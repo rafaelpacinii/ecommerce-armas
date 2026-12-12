@@ -115,7 +115,7 @@ class ItemPedido <<Entity>> {
 }
 
 class AlocacaoExemplarPedido <<Entity>> {
-  - liberadaEm : Instant [0..1]
+  - encerradoEm : Instant [0..1]
   - numeroSerieSnapshot : String
   - alocadoEm : Instant
 }
@@ -260,6 +260,7 @@ Desejo "0..*" --> "1" Arma : armaDesejada >
 Cupom "0..1" <-- "0..*" Pedido : aplicaDesconto
 ItemPedido "0..*" --> "0..1" Arma : item serializado
 ItemPedido "0..*" --> "0..1" Acessorio : item simples
+ItemPedido "0..1" -- "0..*" ExemplarArma : reserva
 AlocacaoExemplarPedido "0..*" --> "1" ExemplarArma : exemplarFisico >
 AlocacaoExemplarPedido "0..*" --> "0..1" Administrador : conferidoPor >
 EventoPedido "0..*" --> "0..1" Administrador : responsavelInterno >
@@ -296,14 +297,12 @@ note right of Pedido
 end note
 note right of AlocacaoExemplarPedido
   A confirmação de teste reserva todas as unidades do pedido de uma vez.
-  Cada exemplar admite uma única alocação ativa. O faturamento
-  usa a reserva existente. O reenvio mantém a mesma alocação.
+  One open allocation per unit. Fiscal reversal preserves its snapshot.
 end note
 
 note right of Arma
   quantidadeEstoque reflete a projeção de exemplares disponíveis.
-  Checkout apenas consulta. A confirmação atualiza a projeção e
-  a reserva na mesma transação; faturar não reduz o saldo novamente.
+  Checkout reserves units. The displayed count includes only available units.
 end note
 
 @enduml

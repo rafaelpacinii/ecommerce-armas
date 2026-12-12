@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { usarRetornoCatalogo } from '../../../utils/retorno-catalogo';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs';
 import { usarAptidaoCarrinho } from '../../../services/aptidao-carrinho';
@@ -37,6 +38,7 @@ import { AdminPaginationComponent } from "../../shared/admin-pagination/admin-pa
   styleUrl: './arma-detalhe.css',
 })
 export class ArmaDetalhePageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   protected readonly referenciaRota = referenciaRota;
   protected readonly retornoCatalogo = usarRetornoCatalogo();
   readonly auth = inject(AuthService);
@@ -169,7 +171,7 @@ export class ArmaDetalhePageComponent {
       else await this.cliente.favoritar(id);
       this.favorito.set(!salvo);
     } catch (erro) {
-      this.erroFavorito.set(extrairMensagemErro(erro, "Não foi possível atualizar o favorito."));
+      this.feedback.erro(extrairMensagemErro(erro, "Não foi possível atualizar o favorito."));
     } finally {
       this.pendenteFavorito.set(false);
     }
@@ -184,6 +186,7 @@ export class ArmaDetalhePageComponent {
     if (this.aptidaoCarrinho.situacao(ficha.id) !== 'apto' || ficha.quantidadeEstoque <= 0) return;
     this.cart.adicionar(ficha, this.quantidade());
     this.adicionadoCarrinho.set(true);
+    this.feedback.sucesso("Modelo adicionado ao carrinho.");
   }
 
   async comprarAgora(ficha: ArmaResponseDTO): Promise<void> {
@@ -246,6 +249,7 @@ export class ArmaDetalhePageComponent {
       });
       if (consulta !== this.consulta) return;
       this.form.reset();
+      this.feedback.sucesso("Avaliação enviada.");
       const slug = this.route.snapshot.paramMap.get("slug");
       const arma = this.arma();
       await this.router.navigate(["/armas", arma ? referenciaRota(arma.nome, arma.id) : slug], {
@@ -254,7 +258,7 @@ export class ArmaDetalhePageComponent {
       });
     } catch (erro) {
       if (consulta === this.consulta)
-        this.erroPublicacao.set(
+        this.feedback.erro(
           extrairMensagemErro(erro, "Não foi possível publicar a avaliação."),
         );
     } finally {

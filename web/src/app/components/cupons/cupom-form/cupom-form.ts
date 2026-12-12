@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { idDeSlugAdmin } from "../../../utils/admin-list-url";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
@@ -14,6 +15,7 @@ import { AdminPageHeaderComponent } from "../../shared/admin-page-header/admin-p
   styleUrl: './cupom-form.css',
 })
 export class AdminCupomFormPageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   private readonly api = inject(AdminApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -80,7 +82,7 @@ export class AdminCupomFormPageComponent {
   async salvar(): Promise<void> {
     if (this.salvando()) return;
     if (this.form.invalid) {
-      this.erro.set("Preencha os campos obrigatórios do cupom.");
+      this.feedback.erro("Preencha os campos obrigatórios do cupom.");
       return;
     }
     const raw = this.form.getRawValue();
@@ -100,9 +102,10 @@ export class AdminCupomFormPageComponent {
         ativo: Boolean(raw.ativo),
         versao: this.versaoEdicao,
       });
+      this.feedback.sucesso('Registro salvo.');
       await this.router.navigate(["/admin/cupons"], { queryParamsHandling: "preserve" });
     } catch (e) {
-      this.erro.set(extrairMensagemErro(e, "Não foi possível salvar o cupom."));
+      this.feedback.erro(extrairMensagemErro(e, "Não foi possível salvar o cupom."));
     } finally {
       this.salvando.set(false);
     }

@@ -67,6 +67,36 @@ public class GlobalExceptionMappers {
         return Problem.response(st, "Erro HTTP " + st, msg, path(uri), List.of());
     }
 
+    @ServerExceptionMapper
+    public Response handlePersistence(jakarta.persistence.PersistenceException ex, @Context UriInfo uri) {
+        return databaseError(ex, uri);
+    }
+
+    @ServerExceptionMapper
+    public Response handleSql(java.sql.SQLException ex, @Context UriInfo uri) {
+        return databaseError(ex, uri);
+    }
+
+    @ServerExceptionMapper
+    public Response handleRollback(jakarta.transaction.RollbackException ex, @Context UriInfo uri) {
+        return databaseError(ex, uri);
+    }
+
+    private Response databaseError(Throwable ex, UriInfo uri) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof OptimisticLockException lock) return handleOptimisticLock(lock, uri);
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException
+                    || cause instanceof java.sql.SQLException sql && "23505".equals(sql.getSQLState())) {
+                String name = cause instanceof org.hibernate.exception.ConstraintViolationException constraint
+                        ? constraint.getConstraintName() : cause.getMessage();
+                String message = name != null && name.contains("uk_exemplar_numero_serie")
+                        ? "Número de série já cadastrado." : "Conflito de integridade do registro.";
+                return Problem.response(409, "Conflito", message, path(uri), List.of());
+            }
+        }
+        return Problem.response(500, "Erro interno", "Falha ao gravar dados.", path(uri), List.of());
+    }
+
     private String path(UriInfo uri) {
         return uri != null && uri.getRequestUri() != null ? uri.getRequestUri().getPath() : "/";
     }

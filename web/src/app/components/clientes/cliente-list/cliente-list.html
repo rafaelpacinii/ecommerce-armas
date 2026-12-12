@@ -16,7 +16,7 @@
             <button type="button" class="ed-btn ed-btn-outline" (click)="carregarDetalhe(id)">Tentar novamente</button>
           }
         }
-        @if (aviso()) { <p class="ed-alert ed-alert-success" role="status">{{ aviso() }}</p> }
+
         @if (detalhe(); as ficha) {
           <p>{{ ficha.email }} · {{ formatarCpf(ficha.cpf) }} · {{ ficha.categoriaAdquirente.label }}</p>
           @if (podeEditar()) {
@@ -119,9 +119,7 @@
           Recarregar lista
         </button>
       }
-      @if (aviso()) {
-        <p class="ed-alert ed-alert-success" role="status">{{ aviso() }}</p>
-      }
+
       @if (clientes().length) {
         <div class="ed-table-wrap">
           <table class="ed-table" aria-label="Clientes cadastrados">

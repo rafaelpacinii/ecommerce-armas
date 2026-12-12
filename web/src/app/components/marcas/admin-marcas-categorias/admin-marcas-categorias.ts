@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { idDeSlugAdmin, slugAdmin, usarUrlListaAdmin } from "../../../utils/admin-list-url";
 import { AdminActiveToggleComponent } from "../../shared/admin-active-toggle/admin-active-toggle";
 import { AdminEditLinkComponent } from "../../shared/admin-edit-link/admin-edit-link";
@@ -46,6 +47,7 @@ type Aba = (typeof ABAS)[number]["id"];
   styleUrl: './admin-marcas-categorias.css',
 })
 export class AdminMarcasCategoriasPageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly rotaEdicao = signal(false);
@@ -73,7 +75,6 @@ export class AdminMarcasCategoriasPageComponent {
   readonly carregando = signal(false);
   readonly falhaCarga = signal(false);
   readonly erro = signal("");
-  readonly erroEditor = signal("");
   readonly linhas = computed(() => {
     switch (this.aba()) {
       case "marcas":
@@ -185,7 +186,6 @@ export class AdminMarcasCategoriasPageComponent {
 
   private editar(id: number | null): void {
     if (this.salvando() || this.carregando() || this.falhaCarga()) return;
-    this.erroEditor.set("");
     this.logo.set(null);
     const marca = this.marcas().find((item) => item.id === id);
     const categoria = this.categorias().find((item) => item.id === id);
@@ -245,7 +245,6 @@ export class AdminMarcasCategoriasPageComponent {
   selecionarLogo(evento: Event): void {
     const campo = evento.target as HTMLInputElement;
     const logo = campo.files?.[0];
-    this.erroEditor.set("");
     if (
       logo &&
       (!["image/webp", "image/png", "image/jpeg"].includes(logo.type) ||
@@ -254,7 +253,7 @@ export class AdminMarcasCategoriasPageComponent {
     ) {
       campo.value = "";
       this.logo.set(null);
-      this.erroEditor.set(
+      this.feedback.erro(
         "Selecione uma imagem WebP, PNG ou JPEG de até 8 MiB.",
       );
       return;
@@ -295,7 +294,6 @@ export class AdminMarcasCategoriasPageComponent {
     const editor = this.editor();
     if (!editor || this.salvando()) return;
     this.salvando.set(true);
-    this.erroEditor.set("");
     try {
       switch (this.aba()) {
         case "marcas": {
@@ -306,13 +304,13 @@ export class AdminMarcasCategoriasPageComponent {
             !dados.razaoSocial.trim() ||
             !this.paises().some(({ id }) => id === dados.paisOrigemId)
           ) {
-            this.erroEditor.set(
+            this.feedback.erro(
               "Revise o nome, a razão social e o país da marca.",
             );
             return;
           }
           if (dados.cnpj && !cnpjValido(dados.cnpj)) {
-            this.erroEditor.set("Informe um CNPJ válido.");
+            this.feedback.erro("Informe um CNPJ válido.");
             return;
           }
           const arquivo = this.logo();
@@ -345,7 +343,7 @@ export class AdminMarcasCategoriasPageComponent {
             !dados.nome.trim() ||
             !this.portes().some(({ id }) => id === dados.porteArmaId)
           ) {
-            this.erroEditor.set(
+            this.feedback.erro(
               "Revise o nome e o porte da categoria.",
             );
             return;
@@ -363,7 +361,7 @@ export class AdminMarcasCategoriasPageComponent {
         case "paises": {
           const dados = this.pais.getRawValue();
           if (this.pais.invalid || !dados.nome.trim()) {
-            this.erroEditor.set("Informe o nome e a sigla ISO de duas letras.");
+            this.feedback.erro("Informe o nome e a sigla ISO de duas letras.");
             return;
           }
           const registro = await this.api.salvarPais(editor.id, {
@@ -375,9 +373,10 @@ export class AdminMarcasCategoriasPageComponent {
           break;
         }
       }
+      this.feedback.sucesso('Registro salvo.');
       await this.router.navigate(["/admin", this.aba()], { queryParamsHandling: "preserve" });
     } catch (erro) {
-      this.erroEditor.set(
+      this.feedback.erro(
         extrairMensagemErro(erro, "Não foi possível salvar o registro."),
       );
     } finally {

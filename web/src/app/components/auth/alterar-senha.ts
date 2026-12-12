@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../services/feedback-modal.service';
 import { CampoSenhaComponent } from '../shared/campo-senha/campo-senha';
 import {
   ChangeDetectionStrategy,
@@ -19,12 +20,11 @@ import { extrairMensagemErro } from "../../utils/formatters";
   styleUrl: './alterar-senha.css',
 })
 export class AlterarSenhaPageComponent {
+  private readonly feedback = inject(FeedbackModalService);
   readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly enviando = signal(false);
-  readonly erro = signal("");
-  readonly sucesso = signal(false);
   readonly trocaObrigatoriaConcluida = output<void>();
   readonly form = inject(FormBuilder).nonNullable.group({
     senhaAtual: ["", [Validators.required, Validators.maxLength(128)]],
@@ -43,28 +43,26 @@ export class AlterarSenhaPageComponent {
       novaSenha !== confirmacao ||
       senhaAtual === novaSenha
     ) {
-      this.erro.set(
+      this.feedback.erro(
         "Informe a senha atual e confirme uma nova senha diferente, com pelo menos oito caracteres.",
       );
       return;
     }
-    this.sucesso.set(false);
     this.enviando.set(true);
-    this.erro.set("");
     try {
       const trocaObrigatoria = this.auth.trocaSenhaObrigatoria();
       await this.auth.alterarSenha({ senhaAtual, novaSenha });
+      this.feedback.sucesso('Senha atualizada.');
       this.form.reset();
       if (trocaObrigatoria && this.auth.isAdmin()) {
         await this.router.navigateByUrl("/admin");
       } else if (trocaObrigatoria && this.route.snapshot.queryParamMap.get("origem") === "cadastro") {
         await this.router.navigateByUrl("/como-funciona");
       } else {
-        this.sucesso.set(true);
         if (trocaObrigatoria) this.trocaObrigatoriaConcluida.emit();
       }
     } catch (erro) {
-      this.erro.set(
+      this.feedback.erro(
         extrairMensagemErro(erro, "Não foi possível alterar a senha."),
       );
     } finally {

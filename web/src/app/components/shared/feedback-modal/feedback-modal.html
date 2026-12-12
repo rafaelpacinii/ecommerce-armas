@@ -1,0 +1,12 @@
+<dialog #dialog [attr.role]="feedback.atual()?.tipo === 'erro' ? 'alertdialog' : 'dialog'"
+  aria-modal="true" aria-labelledby="feedback-titulo" aria-describedby="feedback-mensagem"
+  (close)="fechar()">
+  @if (feedback.atual(); as aviso) {
+    <form method="dialog" [class.erro]="aviso.tipo === 'erro'">
+      <span aria-hidden="true" class="material-icons">{{ aviso.tipo === 'erro' ? 'error_outline' : 'check_circle' }}</span>
+      <h2 id="feedback-titulo">{{ aviso.tipo === 'erro' ? 'Não foi possível concluir' : 'Operação concluída' }}</h2>
+      <p id="feedback-mensagem">{{ aviso.mensagem }}</p>
+      <button class="ed-btn ed-btn-primary" type="submit" autofocus>OK</button>
+    </form>
+  }
+</dialog>

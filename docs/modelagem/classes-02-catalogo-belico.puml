@@ -295,8 +295,7 @@ Arma ..> MecanismoSeguranca : arma_seguranca (1..6)
 ExemplarArma ..> StatusExemplarArma
 note right of Arma
   quantidadeEstoque reflete a projeção de exemplares disponíveis.
-  Checkout apenas consulta. A confirmação atualiza a projeção e
-  a reserva na mesma transação; faturar não reduz o saldo novamente.
+  Checkout reserves units. The displayed count includes only available units.
 end note
 
 @enduml

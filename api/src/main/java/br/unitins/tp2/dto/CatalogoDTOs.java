@@ -104,6 +104,11 @@ public final class CatalogoDTOs {
     public record ImagemArmaResponseDTO(
             Long id, String url, String textoAlternativo, Integer ordem, Boolean capa) {}
 
+    public interface Edicao extends jakarta.validation.groups.Default {}
+
+    public record MovimentoDTO(Integer statusAnterior, Integer statusNovo, Long pedidoId, Long adminId,
+            String motivo, java.time.Instant ocorridoEm) {}
+
     public record ArmaDTO(
             @NotNull Long marcaId, @NotNull Long categoriaId, @NotNull Long calibreId,
             @NotNull Long paisFabricacaoId, @NotNull Long materialArmacaoId,
@@ -121,10 +126,10 @@ public final class CatalogoDTOs {
             @NotNull @Positive BigDecimal pesoDesmuniciadaGramas, Integer pesoGatilhoGf,
             @NotNull Boolean possuiTrilhoPicatinny, @NotNull Integer destrezaId,
             String codigoProdutoPce, @NotBlank String codigoNcm,
-            @NotNull @Positive BigDecimal preco, @NotNull @PositiveOrZero Integer quantidadeEstoque,
+            @NotNull @Positive BigDecimal preco,
             @Positive Integer garantiaMeses, @NotNull Boolean destaque, Integer ordemDestaque,
             @NotNull Boolean ativo, List<Integer> mecanismosSegurancaIds,
-            List<Integer> perfisHabilitadosIds, List<ImagemArmaDTO> imagens, Long versao) {}
+            List<Integer> perfisHabilitadosIds, List<ImagemArmaDTO> imagens, @NotNull(groups = Edicao.class) Long versao) {}
 
     public record ArmaResponseDTO(
             Long id, String sku, String nome, String modeloComercial, String descricao,
@@ -152,7 +157,7 @@ public final class CatalogoDTOs {
             @NotNull Long armaId, @NotBlank String numeroSerie, String codigoRastreioSinar,
             @NotBlank String loteFabricacao, @NotNull Integer anoFabricacao,
             String notaFiscalEntrada, String localizacaoCofreLoja,
-            @NotNull Integer statusExemplarId, @NotNull LocalDate dataEntradaEstoque, Long versao) {}
+            @NotNull @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(5) Integer statusExemplarId, @NotNull LocalDate dataEntradaEstoque, String motivo, @NotNull(groups = Edicao.class) Long versao) {}
 
     public record ExemplarArmaResponseDTO(
             Long id, Long armaId, String armaSku, String armaNome, String numeroSerie,

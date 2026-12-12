@@ -1,3 +1,4 @@
+import { FeedbackModalService } from '../../services/feedback-modal.service';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
@@ -34,10 +35,10 @@ describe('Login em duas etapas', () => {
       await page.entrar();
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('input[type=password]')).toBeTruthy();
-      expect(page.erro()).toBe('');
+      expect(TestBed.inject(FeedbackModalService).atual()).toBeUndefined();
       page.form.controls.senha.setValue('senha-da-fixture');
       await page.entrar();
-      expect(page.erro()).toBe('Dados de acesso inválidos.');
+      expect(TestBed.inject(FeedbackModalService).atual()?.mensagem).toBe('Dados de acesso inválidos.');
     },
   );
 
