@@ -47,3 +47,8 @@ export function referenciaFiscalPedido(id: number) {
     protocoloComunicacaoVenda48h: "REF-" + id,
   };
 }
+
+export function hojeLocal(): string {
+  const agora = new Date();
+  return new Date(agora.getTime() - agora.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}

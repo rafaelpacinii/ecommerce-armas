@@ -1,3 +1,11 @@
+# Guided submissions and staff inbox (2026-12-12)
+
+- [x] Checked guided submission dates, duplicate conflicts, rejected guide resubmission and credential updates on PostgreSQL 16. All four NotificacoesIT scenarios passed, including simulated payment, module filtering, dashboard, read receipts and SSE after commit.
+- [x] Fresh Flyway and V17 to V18 SQL upgrade passed on disposable PostgreSQL 16. The upgrade retained the seeded administrator and created an empty inbox.
+- [x] Audited the 14 requested forms in docs/form-audit-v18.md. API verification and clean release verify passed with 41 unit tests. Angular typecheck, 122 tests and production build passed.
+- [x] Chromium passed all 21 fixture tests after sandbox launch denial, including the popover at 320, 375, 768, 1024 and 1440 pixels.
+- [x] Local database backup and sync-vps.sh auto passed. Flyway 18 confirmed. Health, readiness, OpenAPI and Swagger UI returned 200. All five routes appeared in OpenAPI. Anonymous inbox, queue and SSE requests returned 401 through Nginx.
+
 # Homepage brands (2026-12-12)
 
 - [x] Active brands, fallback names, retry and warranty validation. Angular typecheck, 113 unit tests and production build passed.

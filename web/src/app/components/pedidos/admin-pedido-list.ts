@@ -1,3 +1,4 @@
+import { aoAtualizarCentral } from '../../services/admin-notificacoes.service';
 import { ListaPedidosComponent } from './lista-pedidos';
 import { filtroAdmin, usarUrlListaAdmin } from "../../utils/admin-list-url";
 import { AdminEditLinkComponent } from "../shared/admin-edit-link/admin-edit-link";
@@ -56,6 +57,8 @@ export class AdminPedidosListPageComponent {
   protected readonly urlLista = usarUrlListaAdmin();
 
   constructor() {
+    aoAtualizarCentral(() => void this.carregar());
+
     this.urlLista.observar((params, pagina, tamanho) => {
       const status = params.get('status');
       this.statusFiltro.set(this.filtros.find((filtro) => slugify(filtro.label) === status)?.id ?? null);

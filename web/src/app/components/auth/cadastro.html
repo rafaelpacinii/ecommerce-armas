@@ -4,11 +4,11 @@
       <p>Preencha seus dados conforme o documento oficial.</p>
       <form [formGroup]="form" (ngSubmit)="cadastrar()">
         <div class="ed-field wide">
-          <label for="cadastro-nomeCompleto">Nome completo</label>
+          <label for="cadastro-nomeCompleto">Nome completo *</label>
           <input
             class="ed-input"
             id="cadastro-nomeCompleto"
-            formControlName="nomeCompleto"
+            formControlName="nomeCompleto" maxlength="150" minlength="3"
             [attr.aria-invalid]="errosCampos().nomeCompleto ? 'true' : null"
             [attr.aria-describedby]="errosCampos().nomeCompleto ? 'cadastro-erro-nome' : null"
             autocomplete="name"
@@ -19,7 +19,7 @@
           }
         </div>
         <div class="ed-field">
-          <label for="cadastro-cpf">CPF</label>
+          <label for="cadastro-cpf">CPF *</label>
           <input
             class="ed-input"
             id="cadastro-cpf"
@@ -36,12 +36,12 @@
           }
         </div>
         <div class="ed-field">
-          <label for="cadastro-dataNascimento">Data de nascimento</label>
+          <label for="cadastro-dataNascimento">Data de nascimento *</label>
           <input
             class="ed-input"
             type="date"
             id="cadastro-dataNascimento"
-            formControlName="dataNascimento"
+            formControlName="dataNascimento" [max]="hoje"
             [attr.aria-invalid]="errosCampos().dataNascimento ? 'true' : null"
             [attr.aria-describedby]="errosCampos().dataNascimento ? 'cadastro-erro-nascimento' : null"
             autocomplete="bday"
@@ -52,7 +52,7 @@
           }
         </div>
         <div class="ed-field wide">
-          <label for="cadastro-categoriaAdquirenteId">Perfil do cadastro</label>
+          <label for="cadastro-categoriaAdquirenteId">Perfil do cadastro *</label>
           <select
             class="ed-select"
             id="cadastro-categoriaAdquirenteId"
@@ -89,7 +89,7 @@
           <input
             class="ed-input"
             id="cadastro-ocupacaoLicita"
-            formControlName="ocupacaoLicita"
+            formControlName="ocupacaoLicita" maxlength="120"
             autocomplete="organization-title"
           />
         </div>
@@ -128,12 +128,12 @@
           }
         </div>
         <div class="ed-field wide">
-          <label for="cadastro-email">E-mail</label>
+          <label for="cadastro-email">E-mail *</label>
           <input
             class="ed-input"
             type="email"
             id="cadastro-email"
-            formControlName="email"
+            formControlName="email" maxlength="254"
             [attr.aria-invalid]="errosCampos().email ? 'true' : null"
             [attr.aria-describedby]="errosCampos().email ? 'cadastro-erro-email' : null"
             autocomplete="email"

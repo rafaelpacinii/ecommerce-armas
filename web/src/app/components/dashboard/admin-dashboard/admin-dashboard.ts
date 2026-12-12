@@ -1,3 +1,5 @@
+import { PendenciasComponent } from '../pendencias/pendencias';
+import { aoAtualizarCentral } from '../../../services/admin-notificacoes.service';
 import type { Permissao } from '../../../models/auth.model';
 import { AuthService } from "../../../services/auth.service";
 import { AdminPageHeaderComponent } from "../../shared/admin-page-header/admin-page-header";
@@ -20,7 +22,7 @@ import { AdminDashboardResumoResponseDTO } from '../../../models/admin.model';
 
 @Component({
   selector: "app-admin-dashboard-page",
-  imports: [RouterLink, AdminPageHeaderComponent],
+  imports: [PendenciasComponent, RouterLink, AdminPageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-dashboard.html',
   styleUrl: './admin-dashboard.css',
@@ -37,6 +39,7 @@ export class AdminDashboardPageComponent {
     const dados = this.resumo();
     return dados
       ? [
+          ...(this.pode('CLIENTES_CREDENCIAIS') ? [{ nome: 'Credenciais aguardando análise', valor: dados.credenciaisAguardandoAnalise }] : []),
           { nome: "Pedidos em conformidade", valor: dados.pedidosEmCompliance },
           {
             nome: "Aguardando CRAF / GT",
@@ -66,21 +69,25 @@ export class AdminDashboardPageComponent {
   }
 
   constructor() {
+    aoAtualizarCentral(() => void this.carregar());
+
     void this.carregar();
   }
 
+  private consulta = 0;
   async carregar(): Promise<void> {
-    if (this.carregando()) return;
+    const consulta = ++this.consulta;
     this.carregando.set(true);
     this.erro.set("");
     try {
-      this.resumo.set(await this.api.obterDashboardResumo());
+      const resumo = await this.api.obterDashboardResumo();
+      if (consulta === this.consulta) this.resumo.set(resumo);
     } catch (erro) {
-      this.erro.set(
+      if (consulta === this.consulta) this.erro.set(
         extrairMensagemErro(erro, "Não foi possível carregar o painel."),
       );
     } finally {
-      this.carregando.set(false);
+      if (consulta === this.consulta) this.carregando.set(false);
     }
   }
 }

@@ -1,4 +1,4 @@
-<label [attr.for]="campo()?.nativeElement?.id">{{ rotulo() }}</label>
+<label [attr.for]="campo()?.nativeElement?.id">{{ rotulo() }}@if (campo()?.nativeElement?.required) { * }</label>
 <div class="campo-senha-entrada">
   <ng-content />
   <button

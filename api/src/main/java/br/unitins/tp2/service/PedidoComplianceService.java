@@ -36,6 +36,7 @@ import com.stripe.model.checkout.Session;
 
 @ApplicationScoped
 public class PedidoComplianceService {
+    @Inject NotificacoesService notificacoes;
 
     @Inject
     AuthService authService;
@@ -298,6 +299,7 @@ public class PedidoComplianceService {
                 "Pedido criado", "Estoque reservado atomicamente; aguardando confirmação de pagamento.");
 
         pedidoRepository.persist(pedido);
+        notificacoes.registrar("NOVO_PEDIDO", "Novo pedido", pedido.getId());
         for (ItemPedido item : pedido.getItens()) reservar(item);
         if (pedidoCriadoEvent != null) {
             pedidoCriadoEvent.fire(PedidoEventoProducer.criarEvento(pedido, agora));
@@ -474,6 +476,24 @@ public class PedidoComplianceService {
         return ResponseMappers.toPedido(pedido);
     }
 
+    static TipoDocumentoLegal validarEnvio(Pedido pedido, Integer tipoId) {
+        var tipo = java.util.Arrays.stream(TipoDocumentoLegal.values())
+                .filter(t -> t.getId().equals(tipoId)).findFirst().orElse(null);
+        boolean permitido = switch (pedido.getStatus()) {
+            case PAGO_AGUARDANDO_DOCUMENTOS, EM_ANALISE_COMPLIANCE -> tipo == TipoDocumentoLegal.AUTORIZACAO_AQUISICAO;
+            case FATURADO_AGUARDANDO_CRAF_GT -> tipo == TipoDocumentoLegal.CERTIFICADO_REGISTRO_CRAF
+                    || tipo == TipoDocumentoLegal.GUIA_TRAFEGO_TRANSITO;
+            default -> false;
+        };
+        if (!permitido) throw new ConflitoNegocioException("Documento não permitido nesta etapa do pedido.");
+        if (pedido.getConformidade().getDocumentos().stream().anyMatch(d -> d.getTipoDocumento() == tipo
+                && (d.getStatusValidacao() == StatusValidacaoDocumento.APROVADO
+                || d.getStatusValidacao() == StatusValidacaoDocumento.EM_ANALISE))) {
+            throw new ConflitoNegocioException("Este documento já está em análise ou aprovado.");
+        }
+        return tipo;
+    }
+
     @Transactional
     public PedidoResponseDTO submeterDocumentoCliente(Long pedidoId, SubmeterDocumentoConformidadeDTO dto) {
         Cliente cliente = authService.obterClienteAutenticado();
@@ -481,28 +501,32 @@ public class PedidoComplianceService {
                 .filter(p -> p.getCliente().getId().equals(cliente.getId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
 
-        if (pedido.getStatus() != StatusPedido.PAGO_AGUARDANDO_DOCUMENTOS
-                && pedido.getStatus() != StatusPedido.EM_ANALISE_COMPLIANCE
-                && pedido.getStatus() != StatusPedido.FATURADO_AGUARDANDO_CRAF_GT) {
-            throw new ConflitoNegocioException("O pedido não está em fase de recebimento documental.");
+        if (TipoDocumentoLegal.GUIA_TRAFEGO_TRANSITO.getId().equals(dto.tipoDocumentoId())) {
+            throw new ConflitoNegocioException("Use o formulário específico da Guia de Tráfego.");
         }
+        incluirDocumento(pedido, dto);
+        return ResponseMappers.toPedido(pedido);
+    }
 
+    private void incluirDocumento(Pedido pedido, SubmeterDocumentoConformidadeDTO dto) {
+        Long pedidoId = pedido.getId();
         DocumentoConformidade doc = new DocumentoConformidade();
         doc.setProcessoConformidade(pedido.getConformidade());
-        doc.setTipoDocumento(TipoDocumentoLegal.valueOf(dto.tipoDocumentoId()));
+        doc.setTipoDocumento(validarEnvio(pedido, dto.tipoDocumentoId()));
         doc.setNumeroDocumento(dto.numeroDocumento());
         doc.setOrgaoEmissor(OrgaoRegulador.valueOf(dto.orgaoEmissorId()));
         doc.setUfEmissora(dto.ufEmissora());
         doc.setDataEmissao(dto.dataEmissao());
         doc.setDataValidade(dto.dataValidade());
+        validador.validarFormatoEVigencia(doc, LocalDate.now());
         doc.setArquivoUrl(armazenamentoArquivoService.confirmarVinculo(pedidoId, dto.arquivoUrl()));
         doc.setNomeArquivo(dto.nomeArquivo());
         doc.setMimeType(dto.mimeType());
         doc.setSubmetidoEm(Instant.now());
         doc.setStatusValidacao(StatusValidacaoDocumento.EM_ANALISE);
 
-        validador.validarFormatoEVigencia(doc, LocalDate.now());
         documentoRepository.persist(doc);
+        notificacoes.registrar("DOCUMENTO_PEDIDO_ENVIADO", doc.getTipoDocumento().getLabel(), pedidoId);
         pedido.getConformidade().getDocumentos().add(doc);
 
         if (pedido.getStatus() == StatusPedido.PAGO_AGUARDANDO_DOCUMENTOS
@@ -518,7 +542,6 @@ public class PedidoComplianceService {
                     "CRAF recebido", "Certificado de Registro de Arma de Fogo enviado pelo titular.");
         }
 
-        return ResponseMappers.toPedido(pedido);
     }
 
     @Transactional
@@ -534,6 +557,9 @@ public class PedidoComplianceService {
                 .firstResultOptional()
                 .orElseThrow(() -> new ResourceNotFoundException("Documento não encontrado neste pedido."));
 
+        if (doc.getStatusValidacao() != StatusValidacaoDocumento.EM_ANALISE) {
+            throw new ConflitoNegocioException("O documento já foi analisado.");
+        }
         doc.setAvaliadoPorAdmin(admin);
         doc.setAvaliadoEm(Instant.now());
         pedido.getConformidade().setAnalistaAdmin(admin);
@@ -696,7 +722,20 @@ public class PedidoComplianceService {
         String numGuia = validador.validarFormatoGuiaTrafego(dto.numeroGuia(), dto.validaDe(), dto.validaAte(),
                 LocalDate.now());
 
-        GuiaTrafegoLogistica gt = new GuiaTrafegoLogistica();
+        if (!porAdmin) {
+            if (dto.arquivoGuiaUrl() == null || dto.arquivoGuiaUrl().isBlank()) {
+                throw new ValidationException("arquivoGuiaUrl", "Anexe a Guia de Tráfego.");
+            }
+            incluirDocumento(pedido, new SubmeterDocumentoConformidadeDTO(
+                    TipoDocumentoLegal.GUIA_TRAFEGO_TRANSITO.getId(), numGuia, dto.orgaoEmissorId(), null,
+                    dto.validaDe().isAfter(LocalDate.now()) ? LocalDate.now() : dto.validaDe(),
+                    dto.validaAte(), dto.arquivoGuiaUrl(), null, null));
+        }
+        var gt = pedido.getGuiasTrafego().stream().filter(g -> numGuia.equals(g.getNumeroGuia()))
+                .findFirst().orElseGet(GuiaTrafegoLogistica::new);
+        if (gt.getId() != null && (porAdmin || gt.getConferidaEm() != null)) {
+            throw new ConflitoNegocioException("Guia já cadastrada.");
+        }
         gt.setPedido(pedido);
         gt.setNumeroGuia(numGuia);
         gt.setTipoGuia(TipoGuiaTransito.valueOf(dto.tipoGuiaId()));
@@ -711,8 +750,10 @@ public class PedidoComplianceService {
         if (dto.arquivoGuiaUrl() != null && !dto.arquivoGuiaUrl().isBlank()) {
             gt.setArquivoGuiaUrl(armazenamentoArquivoService.confirmarVinculo(pedidoId, dto.arquivoGuiaUrl()));
         }
-        guiaRepository.persist(gt);
-        pedido.getGuiasTrafego().add(gt);
+        if (gt.getId() == null) {
+            guiaRepository.persist(gt);
+            pedido.getGuiasTrafego().add(gt);
+        }
 
         registrarEvento(pedido, admin, pedido.getStatus(), "Guia de Tráfego vinculada",
                 "Guia " + numGuia + " aguardando conferência.");
@@ -881,6 +922,7 @@ public class PedidoComplianceService {
 
     private void confirmarPedidoPago(Pedido pedido, String detalhe) {
         pedido.setStatus(StatusPedido.PAGO_AGUARDANDO_DOCUMENTOS);
+        notificacoes.registrar("PAGAMENTO_CONFIRMADO", "Pagamento confirmado", pedido.getId());
         pedido.setPagoEm(Instant.now());
         registrarEvento(pedido, null, StatusPedido.PAGO_AGUARDANDO_DOCUMENTOS,
                 "Pagamento aprovado", detalhe + " Envie a Autorização Prévia de Aquisição para faturamento.");
@@ -1104,6 +1146,7 @@ public class PedidoComplianceService {
 
     private void registrarEvento(Pedido pedido, Administrador admin, StatusPedido status, String etapa,
             String descricao) {
+        if (admin != null) notificacoes.atualizar(false);
         EventoPedido ev = new EventoPedido();
         ev.setPedido(pedido);
         ev.setResponsavelAdmin(admin);

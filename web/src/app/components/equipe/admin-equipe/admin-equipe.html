@@ -17,7 +17,7 @@
   </p>
   <form class="form-convite" (submit)="$event.preventDefault(); convidar(email.value)">
     <label class="ed-field">
-      E-mail do novo administrador
+      E-mail do novo administrador *
       <input #email class="ed-input" type="email" placeholder="nome@empresa.com" required maxlength="254" />
     </label>
     <app-permissoes [(selecionadas)]="selecao" [disponiveis]="disponiveis()" [bloqueado]="emitindo()" />

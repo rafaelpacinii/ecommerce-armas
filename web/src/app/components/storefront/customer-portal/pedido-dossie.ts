@@ -2,7 +2,7 @@ import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { InputMaskDirective, TipoMascara } from '../../../directives/input-mask.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs';
 import { codigoOuIdPedido, rotaPagamento } from '../../../utils/rotas-cliente';
-import { FORMATO_AUTORIZACAO, FORMATO_CRAF, FORMATO_CREDENCIAL, FORMATO_GUIA } from "../../../utils/field-formats";
+import { FORMATO_AUTORIZACAO, FORMATO_CRAF, hojeLocal, FORMATO_GUIA } from "../../../utils/field-formats";
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -75,11 +75,10 @@ export class PedidoDossiePageComponent implements OnInit {
   );
 
   protected docForm = {
-    tipoDocumentoId: TIPO_DOCUMENTO_COMPLIANCE.AUTORIZACAO_AQUISICAO_PCE as number,
     orgaoEmissorId: ORGAO_REGULADOR.SINARM_CAC_PF as number,
     numeroDocumento: '',
     dataValidade: '',
-    dataEmissao: new Date().toISOString().slice(0, 10),
+    dataEmissao: this.hoje,
   };
 
   protected guiaForm = {
@@ -87,11 +86,11 @@ export class PedidoDossiePageComponent implements OnInit {
     tipoGuiaId: 1,
     orgaoEmissorId: ORGAO_REGULADOR.SINARM_CAC_PF as number,
     codigoVerificacao: '',
-    origemTrajeto: 'Cofre Central Palmas/TO',
+    origemTrajeto: '',
     destinoAcervo: '',
-    validaDe: new Date().toISOString().slice(0, 10),
-    validaAte: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
-    armaDesmuniciadaConfirmada: true,
+    validaDe: '',
+    validaAte: '',
+    armaDesmuniciadaConfirmada: false,
   };
 
   async ngOnInit(): Promise<void> {
@@ -104,16 +103,27 @@ export class PedidoDossiePageComponent implements OnInit {
     await this.carregarPedido(id);
   }
 
+  private arquivoValido(input: HTMLInputElement): File | null {
+    const arquivo = input.files?.[0];
+    if (!arquivo) return null;
+    if (arquivo.size > 8 * 1024 * 1024 || !/\.(pdf|jpe?g|png)$/i.test(arquivo.name)) {
+      input.value = '';
+      this.feedback.erro('Envie um arquivo PDF, PNG ou JPEG de até 8 MiB.');
+      return null;
+    }
+    return arquivo;
+  }
+
   protected selecionarArquivoDoc(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.arquivoDocInput = input;
-    this.arquivoSelecionado = input.files?.[0] ?? null;
+    this.arquivoSelecionado = this.arquivoValido(input);
   }
 
   protected selecionarArquivoGuia(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.arquivoGuiaInput = input;
-    this.arquivoGuiaSelecionado = input.files?.[0] ?? null;
+    this.arquivoGuiaSelecionado = this.arquivoValido(input);
   }
 
   protected statusDocumento(tipoId: number): number | null {
@@ -134,64 +144,57 @@ export class PedidoDossiePageComponent implements OnInit {
     }
   }
 
+  protected get hoje() { return hojeLocal(); }
+
+  protected readonly tipoAtual = computed(() => this.pedido()?.status.id === 4
+    ? this.TIPO_DOC.CERTIFICADO_REGISTRO_CRAF : this.TIPO_DOC.AUTORIZACAO_AQUISICAO_PCE);
+
+  protected disponivel(tipo: number): boolean {
+    return ![2, 3].includes(this.statusDocumento(tipo) ?? 0);
+  }
+
   protected mascaraDocumento(): TipoMascara {
-    switch (this.docForm.tipoDocumentoId) {
-      case this.TIPO_DOC.CERTIFICADO_REGISTRO_CRAF: return "craf";
-      case this.TIPO_DOC.GUIA_TRAFEGO_TRANSITO: return "guia";
-      case this.TIPO_DOC.AUTORIZACAO_AQUISICAO_PCE: return "autorizacao";
-      case this.TIPO_DOC.CREDENCIAL_CR_OU_FUNCIONAL: return "credencial";
-      default: return "livre";
-    }
+    return this.pedido()?.status.id === 4 ? 'craf' : 'autorizacao';
   }
 
   protected exemploDocumento(): string {
-    switch (this.docForm.tipoDocumentoId) {
-      case this.TIPO_DOC.CERTIFICADO_REGISTRO_CRAF: return "CRAF-NNNNNNNN";
-      case this.TIPO_DOC.GUIA_TRAFEGO_TRANSITO: return "GT-PF-AAAA-NNNNNN";
-      case this.TIPO_DOC.AUTORIZACAO_AQUISICAO_PCE: return "SINARM-AAAA-NNNNNN";
-      case this.TIPO_DOC.CREDENCIAL_CR_OU_FUNCIONAL: return "Número da credencial";
-      default: return "Número do documento";
-    }
+    return this.pedido()?.status.id === 4 ? 'CRAF-NNNNNNNN' : 'SINARM-AAAA-NNNNNN';
   }
 
   protected async submeterDocumento(pedidoId: number): Promise<void> {
-    if (this.enviandoDoc()) return;
+    if (this.enviandoDoc() || !this.disponivel(this.tipoAtual())) return;
+    if (!this.docForm.dataEmissao || this.docForm.dataEmissao > this.hoje ||
+        !this.docForm.dataValidade || this.docForm.dataValidade < this.hoje) {
+      this.feedback.erro('Informe a emissão até hoje e uma validade igual ou posterior a hoje.');
+      return;
+    }
+    if (!this.arquivoSelecionado) {
+      this.feedback.erro('Anexe o documento digitalizado.');
+      return;
+    }
     const numero = this.docForm.numeroDocumento.trim();
-    const formatos: Record<number, RegExp> = {
-      [this.TIPO_DOC.AUTORIZACAO_AQUISICAO_PCE]: FORMATO_AUTORIZACAO,
-      [this.TIPO_DOC.CREDENCIAL_CR_OU_FUNCIONAL]: FORMATO_CREDENCIAL,
-      [this.TIPO_DOC.CERTIFICADO_REGISTRO_CRAF]: FORMATO_CRAF,
-      [this.TIPO_DOC.GUIA_TRAFEGO_TRANSITO]: FORMATO_GUIA,
-    };
-    const formato = formatos[this.docForm.tipoDocumentoId];
-    if (!numero || (formato && !formato.test(numero))) {
+    const formato = this.pedido()?.status.id === 4 ? FORMATO_CRAF : FORMATO_AUTORIZACAO;
+    if (!formato.test(numero)) {
       this.feedback.erro(`Confira o número do documento. Formato esperado: ${this.exemploDocumento()}.`);
       return;
     }
     this.erro.set(null);
     this.enviandoDoc.set(true);
     try {
-      let arquivoUrl: string | null = null;
-      let nomeArquivo: string | null = null;
-      let mimeType: string | null = null;
-      if (this.arquivoSelecionado) {
-        const up = await this.pedidoApi.uploadArquivo('documentos', this.arquivoSelecionado, pedidoId);
-        arquivoUrl = up.url;
-        nomeArquivo = up.nomeOriginal;
-        mimeType = up.mimeType;
-      }
+      const up = await this.pedidoApi.uploadArquivo('documentos', this.arquivoSelecionado, pedidoId);
       const atualizado = await this.pedidoApi.enviarDocumento(pedidoId, {
-        tipoDocumentoId: this.docForm.tipoDocumentoId,
+        tipoDocumentoId: this.tipoAtual(),
         numeroDocumento: this.docForm.numeroDocumento,
         orgaoEmissorId: this.docForm.orgaoEmissorId,
         dataEmissao: this.docForm.dataEmissao,
         dataValidade: this.docForm.dataValidade,
-        arquivoUrl,
-        nomeArquivo,
-        mimeType,
+        arquivoUrl: up.url,
+        nomeArquivo: up.nomeOriginal,
+        mimeType: up.mimeType,
       });
       this.pedido.set(atualizado);
       this.docForm.numeroDocumento = '';
+      this.docForm.dataValidade = '';
       this.arquivoSelecionado = null;
       if (this.arquivoDocInput) this.arquivoDocInput.value = '';
       this.feedback.sucesso('Documento enviado com segurança para análise do Armeiro.');
@@ -213,7 +216,13 @@ export class PedidoDossiePageComponent implements OnInit {
   }
 
   protected async enviarGuia(pedidoId: number): Promise<void> {
-    if (this.enviandoGuia()) return;
+    if (this.enviandoGuia() || !this.disponivel(this.TIPO_DOC.GUIA_TRAFEGO_TRANSITO)) return;
+    const gt = this.guiaForm;
+    if (!gt.codigoVerificacao.trim() || !gt.origemTrajeto.trim() || !gt.destinoAcervo.trim() ||
+        !gt.armaDesmuniciadaConfirmada) {
+      this.feedback.erro('Preencha o código, a origem e o destino e confirme a declaração.');
+      return;
+    }
     const numeroGuia = this.guiaForm.numeroGuia.trim();
     if (!FORMATO_GUIA.test(numeroGuia)) {
       this.feedback.erro("Confira o número da guia. Use o formato GT-PF-AAAA-NNNNNN.");
@@ -223,7 +232,7 @@ export class PedidoDossiePageComponent implements OnInit {
       this.feedback.erro("Anexe o arquivo digitalizado da Guia de Tráfego (PDF, PNG ou JPEG).");
       return;
     }
-    const hojeIso = new Date().toISOString().slice(0, 10);
+    const hojeIso = this.hoje;
     if (!this.guiaForm.validaDe || !this.guiaForm.validaAte || this.guiaForm.validaAte < this.guiaForm.validaDe || this.guiaForm.validaAte < hojeIso) {
       this.feedback.erro("Informe um período de validade vigente para a Guia de Tráfego.");
       return;
@@ -232,17 +241,6 @@ export class PedidoDossiePageComponent implements OnInit {
     this.enviandoGuia.set(true);
     try {
       const up = await this.pedidoApi.uploadArquivo('documentos', this.arquivoGuiaSelecionado, pedidoId);
-      const dataEmissaoGuia = this.guiaForm.validaDe <= hojeIso ? this.guiaForm.validaDe : hojeIso;
-      await this.pedidoApi.enviarDocumento(pedidoId, {
-        tipoDocumentoId: this.TIPO_DOC.GUIA_TRAFEGO_TRANSITO,
-        numeroDocumento: numeroGuia,
-        orgaoEmissorId: this.guiaForm.orgaoEmissorId,
-        dataEmissao: dataEmissaoGuia,
-        dataValidade: this.guiaForm.validaAte,
-        arquivoUrl: up.url,
-        nomeArquivo: up.nomeOriginal,
-        mimeType: up.mimeType,
-      });
       const atualizado = await this.pedidoApi.enviarGuiaTrafego(pedidoId, {
         ...this.guiaForm,
         numeroGuia,
@@ -276,9 +274,6 @@ export class PedidoDossiePageComponent implements OnInit {
       const p = await this.pedidoApi.buscarMeuPedido(id);
       this.pedido.set(p);
       this.guiaForm.destinoAcervo = `${p.enderecoGuarda.municipio}/${p.enderecoGuarda.uf}`;
-      if (p.status.id === 4 && this.docForm.tipoDocumentoId === TIPO_DOCUMENTO_COMPLIANCE.AUTORIZACAO_AQUISICAO_PCE) {
-        this.docForm.tipoDocumentoId = TIPO_DOCUMENTO_COMPLIANCE.CERTIFICADO_REGISTRO_CRAF;
-      }
     } catch (e) {
       this.erro.set(extrairMensagemErro(e, 'Falha ao carregar pedido.'));
     } finally {

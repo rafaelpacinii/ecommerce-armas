@@ -33,6 +33,7 @@ describe('Account data and saved items', () => {
     });
     const cliente = {
       obterPerfil: vi.fn().mockResolvedValue(null),
+      atualizarCredencial: vi.fn().mockResolvedValue({}),
       adicionarCredencial: vi.fn().mockResolvedValue({}),
       listarCredenciais: vi.fn().mockResolvedValue([]),
       listarEnderecos: vi.fn().mockResolvedValue([{
@@ -261,6 +262,23 @@ describe('Account data and saved items', () => {
     }
   });
 
+  it('returns the same credential to review after an edit', async () => {
+    const { fixture, cliente, harness } = await setup();
+    cliente.listarCredenciais.mockResolvedValue([{
+      id: 11, tipoCredencial: {id: 2}, orgaoEmissor: {id: 1}, numeroCredencial: 'CAC-123456',
+      ufOuRegiaoMilitar: 'TO', dataEmissao: '2020-01-01', dataValidade: null,
+    }]);
+    await harness.navigateByUrl('/minha-conta/credenciais/credencial-11/editar');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const editor = fixture.debugElement.query(By.directive(CredencialFormPageComponent)).componentInstance;
+    expect(editor.form.controls.numeroCredencial.disabled).toBe(true);
+    editor.form.controls.dataValidade.setValue(editor.hoje);
+    await editor.salvar();
+    expect(cliente.atualizarCredencial).toHaveBeenCalledWith(11, expect.objectContaining({dataValidade: editor.hoje}));
+    expect(cliente.adicionarCredencial).not.toHaveBeenCalled();
+  });
+
   it('uses the account shell, masks the credential and rejects inverted dates', async () => {
     const { fixture, cliente } = await setup([], '/minhas-compras/credenciais/novo');
     expect(cliente.listarCredenciais).not.toHaveBeenCalled();
@@ -276,8 +294,11 @@ describe('Account data and saved items', () => {
     expect(cliente.adicionarCredencial).not.toHaveBeenCalled();
     editor.form.controls.dataValidade.setValue('');
     await editor.salvar();
+    expect(cliente.adicionarCredencial).not.toHaveBeenCalled();
+    editor.form.controls.dataValidade.setValue(editor.hoje);
+    await editor.salvar();
     expect(cliente.adicionarCredencial).toHaveBeenCalledWith(expect.objectContaining({
-      numeroCredencial: 'CAC-123456', dataValidade: null,
+      numeroCredencial: 'CAC-123456', dataValidade: editor.hoje,
     }));
     expect(TestBed.inject(Router).url).toBe('/minha-conta/credenciais');
   });

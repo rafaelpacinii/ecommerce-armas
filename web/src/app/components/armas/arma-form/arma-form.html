@@ -20,46 +20,46 @@
           </div>
         }
 
-        <label class="ed-field">SKU <input class="ed-input" formControlName="sku" required /></label>
-        <label class="ed-field">Nome <input class="ed-input" formControlName="nome" required /></label>
-        <label class="ed-field">Modelo comercial <input class="ed-input" formControlName="modeloComercial" required /></label>
-        <label class="ed-field">Marca
+        <label class="ed-field">SKU * <input class="ed-input" formControlName="sku" maxlength="50" required /></label>
+        <label class="ed-field">Nome * <input class="ed-input" formControlName="nome" maxlength="160" required /></label>
+        <label class="ed-field">Modelo comercial * <input class="ed-input" formControlName="modeloComercial" maxlength="100" required /></label>
+        <label class="ed-field">Marca *
           <select class="ed-select" formControlName="marcaId" required>
             <option [ngValue]="0">Selecione</option>
             @for (m of marcas(); track m.id) { <option [ngValue]="m.id">{{ m.nome }}</option> }
           </select>
         </label>
-        <label class="ed-field">Categoria
+        <label class="ed-field">Categoria *
           <select class="ed-select" formControlName="categoriaId" required>
             <option [ngValue]="0">Selecione</option>
             @for (c of categorias(); track c.id) { <option [ngValue]="c.id">{{ c.nome }}</option> }
           </select>
         </label>
-        <label class="ed-field">Calibre
+        <label class="ed-field">Calibre *
           <select class="ed-select" formControlName="calibreId" required>
             <option [ngValue]="0">Selecione</option>
             @for (cal of calibres(); track cal.id) { <option [ngValue]="cal.id">{{ cal.codigoNominal }}</option> }
           </select>
         </label>
-        <label class="ed-field">País de fabricação
+        <label class="ed-field">País de fabricação *
           <select class="ed-select" formControlName="paisFabricacaoId" required>
             <option [ngValue]="0">Selecione</option>
             @for (p of paises(); track p.id) { <option [ngValue]="p.id">{{ p.nome }}</option> }
           </select>
         </label>
-        <label class="ed-field">Material da armação
+        <label class="ed-field">Material da armação *
           <select class="ed-select" formControlName="materialArmacaoId" required>
             <option [ngValue]="0">Selecione</option>
             @for (m of materiais(); track m.id) { <option [ngValue]="m.id">{{ m.nome }}</option> }
           </select>
         </label>
-        <label class="ed-field">Material do cano/ferrolho
+        <label class="ed-field">Material do cano/ferrolho *
           <select class="ed-select" formControlName="materialCanoFerrolhoId" required>
             <option [ngValue]="0">Selecione</option>
             @for (m of materiais(); track m.id) { <option [ngValue]="m.id">{{ m.nome }}</option> }
           </select>
         </label>
-        <label class="ed-field">Acabamento
+        <label class="ed-field">Acabamento *
           <select class="ed-select" formControlName="acabamentoId" required>
             <option [ngValue]="0">Selecione</option>
             @for (a of acabamentos(); track a.id) { <option [ngValue]="a.id">{{ a.nome }}</option> }
@@ -72,57 +72,57 @@
           </select>
         </label>
 
-        <label class="ed-field">Espécie
+        <label class="ed-field">Espécie *
           <select class="ed-select" formControlName="especieId" required>
             @for (e of dominios()?.['especies'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
           </select>
         </label>
-        <label class="ed-field">Classificação legal
+        <label class="ed-field">Classificação legal *
           <select class="ed-select" formControlName="classificacaoLegalId" required>
             @for (e of dominios()?.['classificacoesLegais'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
           </select>
         </label>
-        <label class="ed-field">Regime de funcionamento
+        <label class="ed-field">Regime de funcionamento *
           <select class="ed-select" formControlName="regimeFuncionamentoId" required>
             @for (e of dominios()?.['regimesFuncionamento'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
           </select>
         </label>
-        <label class="ed-field">Sistema de ação
+        <label class="ed-field">Sistema de ação *
           <select class="ed-select" formControlName="sistemaAcaoId" required>
             @for (e of dominios()?.['sistemasAcao'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
           </select>
         </label>
-        <label class="ed-field">Alimentação
+        <label class="ed-field">Alimentação *
           <select class="ed-select" formControlName="tipoAlimentacaoId" required>
             @for (e of dominios()?.['tiposAlimentacao'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
           </select>
         </label>
-        <label class="ed-field">Alma do cano
+        <label class="ed-field">Alma do cano *
           <select class="ed-select" formControlName="tipoAlmaId" required>
             @for (e of dominios()?.['tiposAlma'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
           </select>
         </label>
-        <label class="ed-field">Sentido das raias
+        <label class="ed-field">Sentido das raias *
           <select class="ed-select" formControlName="sentidoRaiasId" required>
             @for (e of dominios()?.['sentidosRaias'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
           </select>
         </label>
-        <label class="ed-field">Destreza
+        <label class="ed-field">Destreza *
           <select class="ed-select" formControlName="destrezaId" required>
             @for (e of dominios()?.['destrezas'] ?? []; track e.id) { <option [ngValue]="e.id">{{ e.label }}</option> }
           </select>
         </label>
 
-        <label class="ed-field">Preço (R$) <input class="ed-input" type="number" step="0.01" min="0.01" formControlName="preco" required /></label>
-        <label class="ed-field">Capacidade de tiros <input class="ed-input" type="number" min="1" formControlName="capacidadeTiros" required /></label>
-        <label class="ed-field">Carregadores inclusos <input class="ed-input" type="number" min="0" formControlName="quantidadeCarregadoresInclusos" required /></label>
-        <label class="ed-field">Cano (mm) <input class="ed-input" type="number" step="0.1" min="1" formControlName="comprimentoCanoMm" required /></label>
-        <label class="ed-field">Cano (pol) <input class="ed-input" formControlName="comprimentoCanoPol" required /></label>
-        <label class="ed-field">Comprimento total (mm) <input class="ed-input" type="number" step="0.1" min="1" formControlName="comprimentoTotalMm" required /></label>
-        <label class="ed-field">Peso desmuniciada (g) <input class="ed-input" type="number" step="1" min="1" formControlName="pesoDesmuniciadaGramas" required /></label>
-        <label class="ed-field">Código NCM <input class="ed-input" formControlName="codigoNcm" appMask="ncm" inputmode="numeric" required /></label>
-        <label class="ed-field">Garantia (meses) <input class="ed-input" type="number" min="1" formControlName="garantiaMeses" /></label>
-        <label class="ed-field wide">Descrição <textarea class="ed-input" rows="3" formControlName="descricao" required></textarea></label>
+        <label class="ed-field">Preço (R$) * <input class="ed-input" type="number" step="0.01" min="0.01" formControlName="preco" required /></label>
+        <label class="ed-field">Capacidade de tiros * <input class="ed-input" type="number" min="1" formControlName="capacidadeTiros" required /></label>
+        <label class="ed-field">Carregadores inclusos * <input class="ed-input" type="number" min="0" formControlName="quantidadeCarregadoresInclusos" required /></label>
+        <label class="ed-field">Cano (mm) * <input class="ed-input" type="number" step="0.1" min="1" formControlName="comprimentoCanoMm" required /></label>
+        <label class="ed-field">Cano (pol) * <input class="ed-input" formControlName="comprimentoCanoPol" maxlength="20" required /></label>
+        <label class="ed-field">Comprimento total (mm) * <input class="ed-input" type="number" step="0.1" min="1" formControlName="comprimentoTotalMm" required /></label>
+        <label class="ed-field">Peso desmuniciada (g) * <input class="ed-input" type="number" step="1" min="1" formControlName="pesoDesmuniciadaGramas" required /></label>
+        <label class="ed-field">Código NCM * <input class="ed-input" formControlName="codigoNcm" maxlength="12" appMask="ncm" inputmode="numeric" required /></label>
+        <label class="ed-field">Garantia (meses) <input class="ed-input" type="number" min="1" formControlName="garantiaMeses" max="120" /></label>
+        <label class="ed-field wide">Descrição * <textarea class="ed-input" rows="3" formControlName="descricao" required></textarea></label>
 
         @let ocupado = enviando() || salvando() || !!erro();
         <section class="wide galeria-admin" aria-labelledby="titulo-galeria">

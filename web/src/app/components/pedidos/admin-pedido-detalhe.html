@@ -65,7 +65,7 @@
                           Visualizar Documento
                         </button>
                       }
-                      @if (p.status.id < 7 && doc.statusValidacao.id !== 3) {
+                      @if (p.status.id < 7 && doc.statusValidacao.id === 2) {
                         <button
                           type="button"
                           class="ed-btn ed-btn-primary ed-btn-sm"
@@ -102,14 +102,14 @@
                 </p>
               }
               <p class="muted">Os dados pré-preenchidos são referências internas, sem validade fiscal ou oficial.</p>
-              <form class="form-grid-2 mt-12" (ngSubmit)="faturarEAlocar(p.id)">
+              <form ngNativeValidate class="form-grid-2 mt-12" (ngSubmit)="faturarEAlocar(p.id)">
                 <div class="ed-field">
-                  <label>Número da NF-e *</label>
-                  <input class="ed-input" name="numNf" appMask="nota" inputmode="numeric" [(ngModel)]="nfForm.numeroNota" required />
+                  <label for="numNf">Número da NF-e *</label>
+                  <input id="numNf" class="ed-input" name="numNf" maxlength="20" appMask="nota" inputmode="numeric" [(ngModel)]="nfForm.numeroNota" required />
                 </div>
                 <div class="ed-field">
-                  <label>Série *</label>
-                  <input class="ed-input" name="serieNf" appMask="serie" inputmode="numeric" [(ngModel)]="nfForm.serieNota" required />
+                  <label for="serieNf">Série *</label>
+                  <input id="serieNf" class="ed-input" name="serieNf" maxlength="10" appMask="serie" inputmode="numeric" [(ngModel)]="nfForm.serieNota" required />
                 </div>
                 <div class="ed-field span-2">
                   <label>Chave de Acesso NF-e (44 dígitos com DV Mod-11) *</label>
@@ -121,20 +121,20 @@
                   />
                 </div>
                 <div class="ed-field">
-                  <label>CFOP *</label>
-                  <input class="ed-input" name="cfop" [(ngModel)]="nfForm.cfop" appMask="cfop" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required />
+                  <label for="cfop">CFOP *</label>
+                  <input id="cfop" class="ed-input" name="cfop" [(ngModel)]="nfForm.cfop" appMask="cfop" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required />
                 </div>
                 <div class="ed-field">
                   <label>Protocolo Comunicação 48h (SINARM/SIGMA) *</label>
                   <input
                     class="ed-input"
-                    name="prot48"
+                    name="prot48" maxlength="50"
                     [(ngModel)]="nfForm.protocoloComunicacaoVenda48h"
                     required
                   />
                 </div>
                 <div class="span-2">
-                  <label class="ed-field">Séries conferidas no cofre, separadas por vírgula
+                  <label class="ed-field">Séries conferidas no cofre, separadas por vírgula *
                     <input class="ed-input" name="seriesFisicas" [(ngModel)]="seriesFisicas" required />
                   </label>
                   <button type="submit" class="ed-btn ed-btn-primary" [disabled]="ocupado()">
@@ -165,31 +165,35 @@
               </div>
 
               @if (p.guiasTrafego.length === 0) {
-                <form class="form-grid-2 mt-12" (ngSubmit)="registrarGuiaAdmin(p.id)">
+                <form ngNativeValidate class="form-grid-2 mt-12" (ngSubmit)="registrarGuiaAdmin(p.id)">
                   <div class="ed-field">
-                    <label>Número da GT *</label>
-                    <input class="ed-input" name="gtNum" appMask="guia" maxlength="22" placeholder="GT-PF-AAAA-NNNNNN" [(ngModel)]="gtForm.numeroGuia" required />
+                    <label for="gtNum">Número da GT *</label>
+                    <input id="gtNum" class="ed-input" name="gtNum" appMask="guia" maxlength="22" placeholder="GT-PF-AAAA-NNNNNN" [(ngModel)]="gtForm.numeroGuia" required />
                   </div>
                   <div class="ed-field">
-                    <label>Código de Verificação *</label>
-                    <input class="ed-input" name="gtCod" [(ngModel)]="gtForm.codigoVerificacao" required />
+                    <label for="gtCod">Código de Verificação *</label>
+                    <input id="gtCod" class="ed-input" name="gtCod" maxlength="60" [(ngModel)]="gtForm.codigoVerificacao" required />
                   </div>
                   <div class="ed-field">
-                    <label>Origem *</label>
-                    <input class="ed-input" name="gtOrig" [(ngModel)]="gtForm.origemTrajeto" required />
+                    <label for="gtOrig">Origem *</label>
+                    <input id="gtOrig" class="ed-input" name="gtOrig" maxlength="255" [(ngModel)]="gtForm.origemTrajeto" required />
                   </div>
                   <div class="ed-field">
-                    <label>Destino *</label>
-                    <input class="ed-input" name="gtDest" [(ngModel)]="gtForm.destinoAcervo" required />
+                    <label for="gtDest">Destino *</label>
+                    <input id="gtDest" class="ed-input" name="gtDest" maxlength="255" [(ngModel)]="gtForm.destinoAcervo" required />
                   </div>
                   <div class="ed-field">
-                    <label>Válida de *</label>
-                    <input type="date" class="ed-input" name="gtDe" [(ngModel)]="gtForm.validaDe" required />
+                    <label for="gtDe">Válida de *</label>
+                    <input id="gtDe" type="date" class="ed-input" name="gtDe" [max]="gtForm.validaAte" [(ngModel)]="gtForm.validaDe" required />
                   </div>
                   <div class="ed-field">
-                    <label>Válida até *</label>
-                    <input type="date" class="ed-input" name="gtAte" [(ngModel)]="gtForm.validaAte" required />
+                    <label for="gtAte">Válida até *</label>
+                    <input id="gtAte" type="date" class="ed-input" name="gtAte" [min]="gtForm.validaDe > hoje ? gtForm.validaDe : hoje" [(ngModel)]="gtForm.validaAte" required />
                   </div>
+                  <label class="span-2">
+                    <input type="checkbox" name="declaracaoGt" [(ngModel)]="gtForm.armaDesmuniciadaConfirmada" required />
+                    Confirmo a declaração de transporte desmuniciado. *
+                  </label>
                   <div class="span-2">
                     <button type="submit" class="ed-btn ed-btn-outline" [disabled]="ocupado()">
                       Registrar Guia de Tráfego pelo Armeiro
@@ -198,25 +202,25 @@
                 </form>
               }
 
-              <form class="form-grid-2 mt-20 pt-16 border-top" (ngSubmit)="liberarLogistica(p.id)">
-                <label>Guia de tráfego conferida <select name="guiaId" [(ngModel)]="logForm.guiaId" required>
+              <form ngNativeValidate class="form-grid-2 mt-20 pt-16 border-top" (ngSubmit)="liberarLogistica(p.id)">
+                <label>Guia de tráfego conferida * <select name="guiaId" [(ngModel)]="logForm.guiaId" required>
                   @for (g of p.guiasTrafego; track g.id) { <option [ngValue]="g.id">{{ g.numeroGuia }}</option> }
                 </select></label>
-                <label>Séries informadas na guia (separadas por vírgula)
+                <label>Séries informadas na guia (separadas por vírgula) *
                   <input name="series" [(ngModel)]="logForm.series" required>
                 </label>
                 <div class="ed-field">
                   <label>Código de Rastreio PCE (se transportadora)</label>
                   <input
                     class="ed-input ed-mono"
-                    name="rastreio"
+                    name="rastreio" maxlength="80"
                     [(ngModel)]="logForm.codigoRastreio"
                     placeholder="PCE-BR-2026-88412"
                   />
                 </div>
                 <div class="ed-field">
-                  <label>Observação Operacional</label>
-                  <input class="ed-input" name="obsLog" [(ngModel)]="logForm.observacao" />
+                  <label for="obsLog">Observação Operacional</label>
+                  <input id="obsLog" class="ed-input" name="obsLog" [(ngModel)]="logForm.observacao" />
                 </div>
                 <div class="span-2">
                   <button type="submit" class="ed-btn ed-btn-primary" [disabled]="ocupado()">
@@ -231,12 +235,12 @@
           @if (p.status.id === 5 || p.status.id === 6) {
             <section class="ed-card">
               <h2>4. Confirmação de Entrega Física ao Titular do CPF</h2>
-              <form class="form-grid-2 mt-12" (ngSubmit)="confirmarEntrega(p.id)">
+              <form ngNativeValidate class="form-grid-2 mt-12" (ngSubmit)="confirmarEntrega(p.id)">
                 <div class="ed-field">
                   <label>Nome Completo do Recebedor Titular *</label>
                   <input
                     class="ed-input"
-                    name="recNome"
+                    name="recNome" maxlength="150"
                     [(ngModel)]="entregaForm.recebedorNomeTitular"
                     required
                   />
@@ -251,8 +255,8 @@
                   />
                 </div>
                 <div class="ed-field span-2">
-                  <label>Observação do Termo de Entrega</label>
-                  <input class="ed-input" name="recObs" [(ngModel)]="entregaForm.observacao" />
+                  <label for="recObs">Observação do Termo de Entrega</label>
+                  <input id="recObs" class="ed-input" name="recObs" [(ngModel)]="entregaForm.observacao" />
                 </div>
                 <div class="span-2">
                   <button type="submit" class="ed-btn ed-btn-primary" [disabled]="ocupado()">
@@ -290,7 +294,7 @@
             </p>
 
             @if (p.notaFiscal && !p.entregueEm && !p.notaFiscal.alocacaoEncerrada) {
-              <form class="mt-20 pt-16 border-top" (ngSubmit)="devolver(p.id)">
+              <form ngNativeValidate class="mt-20 pt-16 border-top" (ngSubmit)="devolver(p.id)">
                 <h3>Cancelamento fiscal ou devolução</h3>
                 <p>Encerra a alocação e bloqueia os exemplares para inspeção. O estorno financeiro é separado.</p>
                 <label class="ed-field">Comprovante
@@ -299,10 +303,10 @@
                     <option value="chave">Chave da NF-e de devolução</option>
                   </select>
                 </label>
-                <label class="ed-field">Número do comprovante
+                <label class="ed-field">Número do comprovante *
                   <input class="ed-input" name="referenciaFiscal" [(ngModel)]="referenciaFiscal" required maxlength="60" />
                 </label>
-                <label class="ed-field">Motivo
+                <label class="ed-field">Motivo *
                   <textarea class="ed-input" name="motivoFiscal" [(ngModel)]="motivoFiscal" required maxlength="200"></textarea>
                 </label>
                 <button class="ed-btn ed-btn-danger mt-10" [disabled]="ocupado()">Registrar evento fiscal</button>
@@ -311,9 +315,10 @@
             @if (p.status.id < 7 || (p.status.id === 8 && p.notaFiscal)) {
               <div class="mt-20 pt-16 border-top">
                 <h3>Estorno / Reprovação</h3>
-                <input
+                <label for="motEstorno">Motivo do estorno *</label>
+                <input id="motEstorno"
                   class="ed-input mt-6"
-                  name="motEstorno"
+                  name="motEstorno" maxlength="300" required
                   [(ngModel)]="motivoEstorno"
                   placeholder="Motivo legal do estorno..."
                 />

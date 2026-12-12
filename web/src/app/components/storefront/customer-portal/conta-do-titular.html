@@ -274,6 +274,8 @@
                         {{ credencial.ufOuRegiaoMilitar }}
                       </p>
                       <p>Validade {{ credencial.dataValidade ? formatarDataBr(credencial.dataValidade + 'T00:00:00') : 'não informada' }}</p>
+                      <a [routerLink]="['/minha-conta/credenciais', 'credencial-' + credencial.id, 'editar']"
+                         class="ed-btn ed-btn-outline ed-btn-sm">Atualizar credencial</a>
                       @if (credencial.statusValidacao.id === 1) {
                         <div class="acoes">
                           @if (remocao() === credencial.id) {
@@ -419,10 +421,10 @@
                     <fieldset>
                       <legend>Dados do endereço</legend>
                       <div class="campos">
-                        <label class="ed-field">Identificação
-                          <input class="ed-input" formControlName="apelido" placeholder="Ex.: residência principal" required />
+                        <label class="ed-field">Identificação *
+                          <input class="ed-input" formControlName="apelido" maxlength="60" placeholder="Ex.: residência principal" required />
                         </label>
-                        <label class="ed-field">Tipo de endereço
+                        <label class="ed-field">Tipo de endereço *
                           <select class="ed-select" formControlName="tipoEnderecoId" required>
                             <option [ngValue]="0">Selecione</option>
                             @for (tipo of tiposEndereco(); track tipo.id) {
@@ -430,36 +432,36 @@
                             }
                           </select>
                         </label>
-                        <label class="ed-field wide">Destinatário
-                          <input class="ed-input" formControlName="destinatario" autocomplete="section-guarda name" required />
+                        <label class="ed-field wide">Destinatário *
+                          <input class="ed-input" formControlName="destinatario" maxlength="150" autocomplete="section-guarda name" required />
                         </label>
                       </div>
                     </fieldset>
                     <fieldset>
                       <legend>Localização</legend>
                       <div class="campos">
-                        <label class="ed-field">CEP
+                        <label class="ed-field">CEP *
                           <input class="ed-input" formControlName="cep" inputmode="numeric" placeholder="00000-000"
                             autocomplete="section-guarda postal-code" maxlength="9" appMask="cep" aria-describedby="cep-retorno" required />
                         </label>
                         <p id="cep-retorno" role="status">{{ mensagemCep() }}</p>
-                        <label class="ed-field wide">Logradouro
-                          <input class="ed-input" formControlName="logradouro" autocomplete="section-guarda address-line1" required />
+                        <label class="ed-field wide">Logradouro *
+                          <input class="ed-input" formControlName="logradouro" maxlength="200" autocomplete="section-guarda address-line1" required />
                         </label>
-                        <label class="ed-field">Número
-                          <input class="ed-input" formControlName="numero" required />
+                        <label class="ed-field">Número *
+                          <input class="ed-input" formControlName="numero" maxlength="20" required />
                         </label>
                         <label class="ed-field">Complemento (opcional)
-                          <input class="ed-input" formControlName="complemento" autocomplete="section-guarda address-line2" />
+                          <input class="ed-input" formControlName="complemento" maxlength="100" autocomplete="section-guarda address-line2" />
                         </label>
-                        <label class="ed-field">Bairro
-                          <input class="ed-input" formControlName="bairro" autocomplete="section-guarda address-level3" required />
+                        <label class="ed-field">Bairro *
+                          <input class="ed-input" formControlName="bairro" maxlength="100" autocomplete="section-guarda address-level3" required />
                         </label>
-                        <label class="ed-field">Município
-                          <input class="ed-input" formControlName="municipioNome" (input)="limparIbge()"
+                        <label class="ed-field">Município *
+                          <input class="ed-input" formControlName="municipioNome" maxlength="150" (input)="limparIbge()"
                             autocomplete="section-guarda address-level2" required />
                         </label>
-                        <label class="ed-field">UF
+                        <label class="ed-field">UF *
                           <select class="ed-select" formControlName="uf" (change)="limparIbge()" autocomplete="section-guarda address-level1" required>
                             <option value="">Selecione</option>
                             @for (estado of estados(); track estado.sigla) {

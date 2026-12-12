@@ -1,0 +1,19 @@
+@if (central.carregando()) {
+<p role="status">Consultando pendências…</p>
+} @else if (central.erro()) {
+<p role="alert">{{ central.erro() }}</p>
+<button class="ed-btn ed-btn-outline" (click)="central.atualizar()">
+  Tentar novamente
+</button>
+} @else { @for (grupo of central.grupos(); track grupo[0]) {
+<section>
+  <h3>{{ grupo[0] }} · {{ grupo[1].length }}</h3>
+  @for (item of grupo[1]; track $index) {
+  <a [routerLink]="item.rotaDestino"
+    >{{ item.titulo }} <span aria-hidden="true">→</span></a
+  >
+  }
+</section>
+} @empty {
+<p>Nenhuma pendência em aberto.</p>
+} }

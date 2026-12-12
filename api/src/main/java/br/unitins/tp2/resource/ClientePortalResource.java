@@ -41,6 +41,11 @@ public class ClientePortalResource {
         return Response.status(Response.Status.CREATED).entity(service.adicionarCredencial(dto)).build();
     }
 
+    @PUT @Path("/clientes/me/credenciais/{id}")
+    public Response atualizarCredencial(@PathParam("id") Long id, @NotNull @Valid CredencialDTO dto) {
+        return Response.ok(service.salvarCredencial(id, dto)).build();
+    }
+
     @DELETE @Path("/clientes/me/credenciais/{id}")
     public Response removerCredencial(@PathParam("id") Long id) {
         service.removerCredencial(id);

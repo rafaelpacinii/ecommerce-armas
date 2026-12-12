@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -13,8 +14,8 @@ import jakarta.validation.constraints.PositiveOrZero;
 public final class CatalogoDTOs {
     private CatalogoDTOs() {}
 
-    public record PaisDTO(@NotBlank String nome, @NotBlank @Pattern(regexp = "[A-Za-z]{2}") String siglaIso,
-            @Pattern(regexp = "[0-9]+") String codigoBacen) {}
+    public record PaisDTO(@NotBlank @Size(max = 100) String nome, @NotBlank @Pattern(regexp = "[A-Za-z]{2}") String siglaIso,
+            @Pattern(regexp = "[0-9]+") @Size(max = 10) String codigoBacen) {}
     public record OpcaoEstoqueDTO(Long id, String nome, String sku) {}
     public record OpcoesCatalogoDTO(List<MarcaResponseDTO> marcas, List<CategoriaArmaResponseDTO> categorias,
             List<CalibreResponseDTO> calibres, List<PaisResponseDTO> paises, List<MaterialResponseDTO> materiais,
@@ -24,17 +25,17 @@ public final class CatalogoDTOs {
 
     public record MarcaDTO(
             @NotNull Long paisOrigemId,
-            @NotBlank String nome,
-            @NotBlank String razaoSocial,
+            @NotBlank @Size(max = 100) String nome,
+            @NotBlank @Size(max = 150) String razaoSocial,
             String cnpj,
-            String numeroCrExercito,
+            @Size(max = 30) String numeroCrExercito,
             String logomarcaUrl,
-            String descricao,
-            String siteOficial,
-            @Email String emailSuporte,
+            @Size(max = 1000) String descricao,
+            @Size(max = 500) String siteOficial,
+            @Email @Size(max = 254) String emailSuporte,
             String telefoneSuporte,
             Integer anoFundacao,
-            @NotNull @Positive Integer garantiaPadraoMeses,
+            @NotNull @Positive @jakarta.validation.constraints.Max(120) Integer garantiaPadraoMeses,
             @NotNull Boolean fabricanteNacional,
             @NotNull Boolean ativo,
             Long versao) {}
@@ -47,7 +48,7 @@ public final class CatalogoDTOs {
             Boolean ativo, Long versao) {}
 
     public record CategoriaArmaDTO(
-            @NotBlank String nome, String slug, String descricao,
+            @NotBlank @Size(max = 100) String nome, String slug, @Size(max = 500) String descricao,
             @NotNull Integer porteArmaId, @NotNull Integer ordemExibicao,
             @NotNull Boolean ativo, Long versao) {}
 
@@ -56,12 +57,12 @@ public final class CatalogoDTOs {
             EnumItemDTO porteArma, Integer ordemExibicao, Boolean ativo, Long versao) {}
 
     public record CalibreDTO(
-            @NotBlank String codigoNominal, @NotBlank String nomeComercial,
-            String equivalenciaMetrica, @NotNull @Positive BigDecimal diametroNominalMm,
+            @NotBlank @Size(max = 40) String codigoNominal, @NotBlank @Size(max = 100) String nomeComercial,
+            @Size(max = 60) String equivalenciaMetrica, @NotNull @Positive BigDecimal diametroNominalMm,
             BigDecimal comprimentoEstojoMm, @NotNull @Positive Integer energiaReferenciaJoules,
             Integer velocidadeReferenciaMs, @NotNull Integer tipoIgnicaoId,
             @NotNull Integer tipoAlmaCompativelId, @NotNull Integer classificacaoPadraoId,
-            String descricao, @NotNull Boolean ativo, Long versao) {}
+            @Size(max = 500) String descricao, @NotNull Boolean ativo, Long versao) {}
 
     public record CalibreResponseDTO(
             Long id, String codigoNominal, String nomeComercial, String equivalenciaMetrica,
@@ -71,8 +72,8 @@ public final class CatalogoDTOs {
             EnumItemDTO classificacaoPadrao, String descricao, Boolean ativo, Long versao) {}
 
     public record MaterialDTO(
-            @NotBlank String nome, @NotNull Integer categoriaMaterialId,
-            @NotNull Boolean resistenciaCorrosaoAlta, String descricao,
+            @NotBlank @Size(max = 100) String nome, @NotNull Integer categoriaMaterialId,
+            @NotNull Boolean resistenciaCorrosaoAlta, @Size(max = 400) String descricao,
             @NotNull Boolean ativo, Long versao) {}
 
     public record MaterialResponseDTO(
@@ -80,8 +81,8 @@ public final class CatalogoDTOs {
             Boolean resistenciaCorrosaoAlta, String descricao, Boolean ativo, Long versao) {}
 
     public record AcabamentoDTO(
-            @NotBlank String nome, @NotBlank String corPredominante,
-            @NotBlank String tipoTratamento, @NotNull Boolean resistenteAbrasao,
+            @NotBlank @Size(max = 100) String nome, @NotBlank @Size(max = 50) String corPredominante,
+            @NotBlank @Size(max = 80) String tipoTratamento, @NotNull Boolean resistenteAbrasao,
             @NotNull Boolean ativo, Long versao) {}
 
     public record AcabamentoResponseDTO(
@@ -89,9 +90,9 @@ public final class CatalogoDTOs {
             Boolean resistenteAbrasao, Boolean ativo, Long versao) {}
 
     public record SistemaMiraDTO(
-            @NotBlank String modelo, @NotBlank String fabricante,
+            @NotBlank @Size(max = 100) String modelo, @NotBlank @Size(max = 100) String fabricante,
             @NotNull Integer tipoMiraId, @NotNull Boolean compativelRedDot,
-            String padraoFootprintOptico, @NotNull Boolean ativo, Long versao) {}
+            @Size(max = 80) String padraoFootprintOptico, @NotNull Boolean ativo, Long versao) {}
 
     public record SistemaMiraResponseDTO(
             Long id, String modelo, String fabricante, EnumItemDTO tipoMira,
@@ -113,21 +114,21 @@ public final class CatalogoDTOs {
             @NotNull Long marcaId, @NotNull Long categoriaId, @NotNull Long calibreId,
             @NotNull Long paisFabricacaoId, @NotNull Long materialArmacaoId,
             @NotNull Long materialCanoFerrolhoId, @NotNull Long acabamentoId,
-            Long sistemaMiraId, @NotBlank String sku, @NotBlank String nome,
-            @NotBlank String modeloComercial, @NotBlank String descricao,
+            Long sistemaMiraId, @NotBlank @Size(max = 50) String sku, @NotBlank @Size(max = 160) String nome,
+            @NotBlank @Size(max = 100) String modeloComercial, @NotBlank String descricao,
             @NotNull Integer especieId, @NotNull Integer classificacaoLegalId,
             @NotNull Integer regimeFuncionamentoId, @NotNull Integer sistemaAcaoId,
             @NotNull Integer tipoAlimentacaoId, @NotNull Integer tipoAlmaId,
             Integer quantidadeRaias, @NotNull Integer sentidoRaiasId,
             @NotNull @Positive Integer capacidadeTiros,
             @NotNull @PositiveOrZero Integer quantidadeCarregadoresInclusos,
-            @NotNull @Positive BigDecimal comprimentoCanoMm, @NotBlank String comprimentoCanoPol,
+            @NotNull @Positive BigDecimal comprimentoCanoMm, @NotBlank @Size(max = 20) String comprimentoCanoPol,
             @NotNull @Positive BigDecimal comprimentoTotalMm, BigDecimal alturaMm, BigDecimal larguraMm,
             @NotNull @Positive BigDecimal pesoDesmuniciadaGramas, Integer pesoGatilhoGf,
             @NotNull Boolean possuiTrilhoPicatinny, @NotNull Integer destrezaId,
-            String codigoProdutoPce, @NotBlank String codigoNcm,
+            String codigoProdutoPce, @NotBlank @Size(max = 12) String codigoNcm,
             @NotNull @Positive BigDecimal preco,
-            @Positive Integer garantiaMeses, @NotNull Boolean destaque, Integer ordemDestaque,
+            @Positive @jakarta.validation.constraints.Max(120) Integer garantiaMeses, @NotNull Boolean destaque, Integer ordemDestaque,
             @NotNull Boolean ativo, List<Integer> mecanismosSegurancaIds,
             List<Integer> perfisHabilitadosIds, List<ImagemArmaDTO> imagens, @NotNull(groups = Edicao.class) Long versao) {}
 
@@ -154,9 +155,9 @@ public final class CatalogoDTOs {
             Long versao) {}
 
     public record ExemplarArmaDTO(
-            @NotNull Long armaId, @NotBlank String numeroSerie, String codigoRastreioSinar,
-            @NotBlank String loteFabricacao, @NotNull Integer anoFabricacao,
-            String notaFiscalEntrada, String localizacaoCofreLoja,
+            @NotNull Long armaId, @NotBlank @Size(max = 60) String numeroSerie, @Size(max = 60) String codigoRastreioSinar,
+            @NotBlank @Size(max = 50) String loteFabricacao, @NotNull @jakarta.validation.constraints.Min(1900) @jakarta.validation.constraints.Max(2100) Integer anoFabricacao,
+            String notaFiscalEntrada, @Size(max = 60) String localizacaoCofreLoja,
             @NotNull @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(5) Integer statusExemplarId, @NotNull LocalDate dataEntradaEstoque, String motivo, @NotNull(groups = Edicao.class) Long versao) {}
 
     public record ExemplarArmaResponseDTO(

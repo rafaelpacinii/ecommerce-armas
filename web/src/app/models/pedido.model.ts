@@ -70,8 +70,8 @@ export interface SubmeterDocumentoConformidadeDTO {
   orgaoEmissorId: number;
   ufEmissora?: string | null;
   dataEmissao: string;
-  dataValidade?: string | null;
-  arquivoUrl?: string | null;
+  dataValidade: string;
+  arquivoUrl: string;
   nomeArquivo?: string | null;
   mimeType?: string | null;
 }

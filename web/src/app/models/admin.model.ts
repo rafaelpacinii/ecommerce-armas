@@ -21,6 +21,7 @@ export interface AdminDashboardResumoResponseDTO {
   receitaConfirmada: number;
   armasAtivas: number;
   exemplaresDisponiveisCofre: number;
+  credenciaisAguardandoAnalise: number;
   clientesCadastrados: number;
   filaPrioritaria: PedidoUrgenteResumoDTO[];
 }

@@ -14,7 +14,7 @@
               <div><dt>Perfil de acesso</dt><dd>{{ formatarPerfis(usuario.perfis) }}</dd></div>
             </dl>
             <form [formGroup]="form" (ngSubmit)="salvar()">
-              <label class="ed-field">Nome completo
+              <label class="ed-field">Nome completo *
                 <input class="ed-input" formControlName="nomeCompleto" autocomplete="name"
                   minlength="3" maxlength="150" required />
               </label>

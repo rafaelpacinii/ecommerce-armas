@@ -36,7 +36,7 @@
               <div class="section-head">
                 <div>
                   <span class="step-tag">Etapa 1</span>
-                  <h2>Endereço de Guarda do Acervo (DSA)</h2>
+                  <h2>Endereço de Guarda do Acervo (DSA) *</h2>
                 </div>
                 <a routerLink="/minha-conta/enderecos/novo" [queryParams]="{ origem: 'checkout' }"
                   class="ed-btn ed-btn-outline ed-btn-sm">Novo endereço</a>
@@ -65,7 +65,7 @@
                     >
                       <input
                         type="radio"
-                        name="enderecoId"
+                        name="enderecoId" required
                         [value]="end.id"
                         [checked]="enderecoSelecionadoId() === end.id"
                         (change)="selecionarEndereco(end.id)"
@@ -102,7 +102,7 @@
               <div class="section-head">
                 <div>
                   <span class="step-tag">Etapa 2</span>
-                  <h2>Modalidade Logística Homologada (PCE)</h2>
+                  <h2>Modalidade Logística Homologada (PCE) *</h2>
                 </div>
                 @if (ufSelecionada()) {
                   <span class="ed-badge">UF de destino: {{ ufSelecionada() }}</span>
@@ -158,7 +158,7 @@
                       >
                         <input
                           type="radio"
-                          name="transportadoraId"
+                          name="transportadoraId" required
                           [checked]="transportadoraId() === t.id"
                           (change)="selecionarTransportadora(t.id)"
                         />
@@ -191,7 +191,7 @@
                       >
                         <input
                           type="radio"
-                          name="unidadeId"
+                          name="unidadeId" required
                           [checked]="unidadeRetiradaId() === u.id"
                           (change)="selecionarUnidade(u.id)"
                         />
@@ -233,7 +233,7 @@
                           >
                             <input
                               type="radio"
-                              name="transportadoraTecaId"
+                              name="transportadoraTecaId" required
                               [checked]="transportadoraId() === t.id"
                               (change)="selecionarTransportadora(t.id)"
                             />
@@ -270,7 +270,7 @@
               <div class="coupon-row">
                 <input
                   class="ed-input"
-                  name="cupom"
+                  name="cupom" maxlength="40"
                   [(ngModel)]="codigoCupom"
                   placeholder="Código do cupom (ex.: TIROLEGAL5)"
                 />
@@ -295,12 +295,12 @@
               <label class="check-row legal-accept mt-16">
                 <input
                   type="checkbox"
-                  name="termosAceitos"
+                  name="termosAceitos" required
                   [checked]="termosAceitos()"
                   (change)="termosAceitos.set($any($event.target).checked)"
                 />
                 <span>
-                  Declaro ciência integral da <strong>Lei nº 10.826/2003</strong> e do
+                  * Declaro ciência integral da <strong>Lei nº 10.826/2003</strong> e do
                   <strong>Decreto nº 11.615/2023</strong>, estando ciente de que a reserva do
                   exemplar só culminará na entrega física após aprovação do dossiê documental,
                   emissão de NF-e, CRAF e Guia de Tráfego (GT), exclusivamente ao titular do CPF.
@@ -356,8 +356,8 @@
               }
 
               @if (usaStripe()) {
-                <label class="ed-field mt-16">Forma de pagamento
-                  <select class="ed-select" [(ngModel)]="forma" name="forma" [disabled]="criandoPedido()">
+                <label class="ed-field mt-16">Forma de pagamento *
+                  <select class="ed-select" [(ngModel)]="forma" name="forma" required [disabled]="criandoPedido()">
                     <option [ngValue]="formas.CARTAO_CREDITO">Cartão de crédito</option>
                     <option [ngValue]="formas.PIX">Pix</option>
                   </select>

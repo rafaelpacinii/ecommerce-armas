@@ -113,16 +113,16 @@
           @case ("marcas") {
             <form [formGroup]="marca" class="grade" (ngSubmit)="salvar()">
               <label class="ed-field"
-                >Nome<input class="ed-input" formControlName="nome" required
+                >Nome *<input class="ed-input" formControlName="nome" maxlength="100" required
               /></label>
               <label class="ed-field"
-                >Razão social<input
+                >Razão social *<input
                   class="ed-input"
-                  formControlName="razaoSocial"
+                  formControlName="razaoSocial" maxlength="150"
                   required
               /></label>
               <div class="ed-field">
-                <label for="marca-pais">País de origem</label>
+                <label for="marca-pais">País de origem *</label>
                 <select
                   class="ed-select"
                   id="marca-pais"
@@ -144,7 +144,7 @@
               <label class="ed-field"
                 >CR do Exército<input
                   class="ed-input"
-                  formControlName="numeroCrExercito"
+                  formControlName="numeroCrExercito" maxlength="30"
               /></label>
               <label class="ed-field"
                 >Ano de fundação<input
@@ -154,7 +154,7 @@
                   min="1"
               /></label>
               <label class="ed-field"
-                >Garantia padrão (meses)<input
+                >Garantia padrão (meses) *<input
                   class="ed-input"
                   type="number"
                   formControlName="garantiaPadraoMeses"
@@ -165,13 +165,13 @@
                 >Site oficial<input
                   class="ed-input"
                   type="url"
-                  formControlName="siteOficial"
+                  formControlName="siteOficial" maxlength="500"
               /></label>
               <label class="ed-field"
                 >E-mail de suporte<input
                   class="ed-input"
                   type="email"
-                  formControlName="emailSuporte"
+                  formControlName="emailSuporte" maxlength="254"
               /></label>
               <label class="ed-field"
                 >Telefone de suporte<input
@@ -182,7 +182,7 @@
               <label class="ed-field largo"
                 >Descrição<textarea
                   class="ed-textarea"
-                  formControlName="descricao"
+                  formControlName="descricao" maxlength="1000"
                   rows="3"
                 ></textarea>
               </label>
@@ -227,10 +227,10 @@
           @case ("categorias") {
             <form [formGroup]="categoria" class="grade" (ngSubmit)="salvar()">
               <label class="ed-field"
-                >Nome<input class="ed-input" formControlName="nome" required
+                >Nome *<input class="ed-input" formControlName="nome" maxlength="100" required
               /></label>
               <div class="ed-field">
-                <label for="categoria-porte">Porte</label>
+                <label for="categoria-porte">Porte *</label>
                 <select
                   class="ed-select"
                   id="categoria-porte"
@@ -244,7 +244,7 @@
                 </select>
               </div>
               <label class="ed-field"
-                >Ordem de exibição<input
+                >Ordem de exibição *<input
                   class="ed-input"
                   type="number"
                   formControlName="ordemExibicao"
@@ -254,7 +254,7 @@
               <label class="ed-field largo"
                 >Descrição<textarea
                   class="ed-textarea"
-                  formControlName="descricao"
+                  formControlName="descricao" maxlength="500"
                   rows="3"
                 ></textarea>
               </label>
@@ -273,10 +273,10 @@
           @case ("paises") {
             <form [formGroup]="pais" class="grade" (ngSubmit)="salvar()">
               <label class="ed-field"
-                >Nome<input class="ed-input" formControlName="nome" required
+                >Nome *<input class="ed-input" formControlName="nome" maxlength="100" required
               /></label>
               <label class="ed-field"
-                >Sigla ISO<input
+                >Sigla ISO *<input
                   class="ed-input"
                   formControlName="siglaIso" appMask="iso"
                   maxlength="2"
@@ -285,7 +285,7 @@
               <label class="ed-field"
                 >Código Bacen<input
                   class="ed-input"
-                  formControlName="codigoBacen" appMask="digitos"
+                  formControlName="codigoBacen" maxlength="10" appMask="digitos"
                   inputmode="numeric"
               /></label>
               <button

@@ -13,8 +13,8 @@
           @for (grupo of telefones.controls; track grupo; let i = $index) {
             <fieldset [formGroupName]="i">
               <legend>Telefone {{ i + 1 }}</legend>
-              <label class="ed-field">DDD <input class="ed-input" appMask="ddd" formControlName="ddd" inputmode="numeric" maxlength="2" required></label>
-              <label class="ed-field">Número <input class="ed-input" appMask="telefone" formControlName="numero" inputmode="tel" maxlength="10" required></label>
+              <label class="ed-field">DDD * <input class="ed-input" appMask="ddd" formControlName="ddd" inputmode="numeric" maxlength="2" required></label>
+              <label class="ed-field">Número * <input class="ed-input" appMask="telefone" formControlName="numero" inputmode="tel" maxlength="10" required></label>
               <label class="ed-field">Tipo
                 <select class="ed-input" formControlName="tipoTelefoneId">
                   <option [ngValue]="1">Celular</option><option [ngValue]="2">Residencial</option><option [ngValue]="3">Comercial</option>

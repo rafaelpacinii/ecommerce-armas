@@ -1,3 +1,5 @@
+import { AdminNotificacoesService } from '../../services/admin-notificacoes.service';
+import { PendenciasComponent } from '../../components/dashboard/pendencias/pendencias';
 import type { Permissao } from '../../models/auth.model';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { NgTemplateOutlet } from '@angular/common';
@@ -9,12 +11,15 @@ import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-admin-shell',
-  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive],
+  providers: [AdminNotificacoesService],
+  imports: [PendenciasComponent, NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-layout.html',
   styleUrl: './admin-layout.css',
 })
 export class AdminShellComponent {
+  protected readonly central = inject(AdminNotificacoesService);
+  protected readonly recentes = signal(false);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly menu = viewChild.required<ElementRef<HTMLDialogElement>>('menu');
@@ -36,6 +41,7 @@ export class AdminShellComponent {
       filter((evento) => evento instanceof NavigationEnd || evento instanceof NavigationSkipped),
       takeUntilDestroyed(),
     ).subscribe(() => {
+      document.getElementById('central-admin')?.hidePopover?.();
       if (this.menuAberto()) this.fecharMenu();
     });
     effect(() => {

@@ -1,3 +1,5 @@
+import { FORMATO_CREDENCIAL } from '../../../utils/field-formats';
+import { hojeLocal } from '../../../utils/field-formats';
 import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { idDeSlugAdmin } from "../../../utils/admin-list-url";
 import { cnpjValido } from "../../../utils/field-formats";
@@ -17,6 +19,7 @@ import { InputMaskDirective } from "../../../directives/input-mask.directive";
   styleUrl: './logistica-form.css',
 })
 export class AdminLogisticaFormPageComponent {
+  get hoje() { return hojeLocal(); }
   private readonly feedback = inject(FeedbackModalService);
   private readonly api = inject(AdminApiService);
   private readonly route = inject(ActivatedRoute);
@@ -34,7 +37,7 @@ export class AdminLogisticaFormPageComponent {
     razaoSocial: ["", Validators.required],
     nomeFantasia: ["", Validators.required],
     cnpj: ["", [Validators.required, (controle) => cnpjValido(controle.value) ? null : { cnpj: true }]],
-    numeroCrExercito: ["", Validators.required],
+    numeroCrExercito: ["", [Validators.required, Validators.pattern(FORMATO_CREDENCIAL)]],
     validadeCrExercito: ["", Validators.required],
     regiaoMilitarVinculacao: ["", Validators.required],
     modalTransporteId: [1, Validators.required],
@@ -55,7 +58,7 @@ export class AdminLogisticaFormPageComponent {
     nome: ["", Validators.required],
     tipoUnidadeId: [1, Validators.required],
     cnpj: ["", [Validators.required, (controle) => cnpjValido(controle.value) ? null : { cnpj: true }]],
-    numeroCrExercito: ["", Validators.required],
+    numeroCrExercito: ["", [Validators.required, Validators.pattern(FORMATO_CREDENCIAL)]],
     telefoneContato: ["", [Validators.required, Validators.pattern(/^(?:\d{10,11}|\(\d{2}\) \d{4,5}-\d{4})$/)]],
     emailContato: ["", [Validators.required, Validators.email]],
     horarioAtendimento: ["Seg-Sex 09h-18h", Validators.required],
@@ -132,6 +135,10 @@ export class AdminLogisticaFormPageComponent {
 
   async salvarTransportadora(): Promise<void> {
     if (this.salvando()) return;
+    if (this.formTransp.controls.validadeCrExercito.value < this.hoje) {
+      this.feedback.erro('Informe uma validade vigente para o CR.');
+      return;
+    }
     if (this.formTransp.invalid) {
       this.feedback.erro("Revise os campos da transportadora, incluindo o CNPJ.");
       return;

@@ -93,38 +93,38 @@
         @switch (aba()) {
           @case ("calibres") {
             <form class="grade" [formGroup]="calibre" (ngSubmit)="salvar()">
-              <label class="ed-field">Código nominal <input class="ed-input" formControlName="codigoNominal" required /></label>
-              <label class="ed-field">Nome comercial <input class="ed-input" formControlName="nomeComercial" required /></label>
-              <label class="ed-field">Equivalência métrica <input class="ed-input" formControlName="equivalenciaMetrica" /></label>
-              <label class="ed-field">Diâmetro nominal (mm) <input class="ed-input" type="number" step="any" formControlName="diametroNominalMm" required /></label>
+              <label class="ed-field">Código nominal * <input class="ed-input" formControlName="codigoNominal" maxlength="40" required /></label>
+              <label class="ed-field">Nome comercial * <input class="ed-input" formControlName="nomeComercial" maxlength="100" required /></label>
+              <label class="ed-field">Equivalência métrica <input class="ed-input" formControlName="equivalenciaMetrica" maxlength="60" /></label>
+              <label class="ed-field">Diâmetro nominal (mm) * <input class="ed-input" type="number" step="any" formControlName="diametroNominalMm" min="0.001" required /></label>
               <label class="ed-field">Comprimento do estojo (mm) <input class="ed-input" type="number" step="any" formControlName="comprimentoEstojoMm" /></label>
-              <label class="ed-field">Energia de referência (J) <input class="ed-input" type="number" min="1" formControlName="energiaReferenciaJoules" required /></label>
+              <label class="ed-field">Energia de referência (J) * <input class="ed-input" type="number" min="1" formControlName="energiaReferenciaJoules" required /></label>
               <label class="ed-field">Velocidade de referência (m/s) <input class="ed-input" type="number" formControlName="velocidadeReferenciaMs" /></label>
-              <label class="ed-field">Ignição
-                <select class="ed-select" formControlName="tipoIgnicaoId">
+              <label class="ed-field">Ignição *
+                <select class="ed-select" formControlName="tipoIgnicaoId" required>
                   <option [ngValue]="0">Selecione</option>
                   @for (opcao of dominios()['tiposIgnicao'] ?? []; track opcao.id) {
                     <option [ngValue]="opcao.id">{{ opcao.label }}</option>
                   }
                 </select>
               </label>
-              <label class="ed-field">Alma compatível
-                <select class="ed-select" formControlName="tipoAlmaCompativelId">
+              <label class="ed-field">Alma compatível *
+                <select class="ed-select" formControlName="tipoAlmaCompativelId" required>
                   <option [ngValue]="0">Selecione</option>
                   @for (opcao of dominios()['tiposAlma'] ?? []; track opcao.id) {
                     <option [ngValue]="opcao.id">{{ opcao.label }}</option>
                   }
                 </select>
               </label>
-              <label class="ed-field">Classificação
-                <select class="ed-select" formControlName="classificacaoPadraoId">
+              <label class="ed-field">Classificação *
+                <select class="ed-select" formControlName="classificacaoPadraoId" required>
                   <option [ngValue]="0">Selecione</option>
                   @for (opcao of dominios()['classificacoesLegais'] ?? []; track opcao.id) {
                     <option [ngValue]="opcao.id">{{ opcao.label }}</option>
                   }
                 </select>
               </label>
-              <label class="ed-field largo">Descrição <textarea class="ed-textarea" formControlName="descricao"></textarea></label>
+              <label class="ed-field largo">Descrição <textarea class="ed-textarea" formControlName="descricao" maxlength="500"></textarea></label>
               <label class="largo"><input type="checkbox" formControlName="ativo" /> Ativo</label>
               <button class="ed-btn ed-btn-primary largo" type="submit" [disabled]="salvando()">Salvar calibre</button>
             </form>
@@ -132,10 +132,10 @@
           @case ("materiais") {
             <form class="grade" [formGroup]="material" (ngSubmit)="salvar()">
               <label class="ed-field"
-                >Nome<input class="ed-input" formControlName="nome" required
+                >Nome *<input class="ed-input" formControlName="nome" maxlength="100" required
               /></label>
               <div class="ed-field">
-                <label for="engenharia-material-categoria">Categoria</label>
+                <label for="engenharia-material-categoria">Categoria *</label>
                 <select
                   id="engenharia-material-categoria"
                   class="ed-select"
@@ -151,7 +151,7 @@
               <label class="ed-field largo"
                 >Descrição<textarea
                   class="ed-textarea"
-                  formControlName="descricao"
+                  formControlName="descricao" maxlength="400"
                   rows="3"
                 ></textarea>
               </label>
@@ -177,18 +177,18 @@
           @case ("acabamentos") {
             <form class="grade" [formGroup]="acabamento" (ngSubmit)="salvar()">
               <label class="ed-field"
-                >Nome<input class="ed-input" formControlName="nome" required
+                >Nome *<input class="ed-input" formControlName="nome" maxlength="100" required
               /></label>
               <label class="ed-field"
-                >Cor predominante<input
+                >Cor predominante *<input
                   class="ed-input"
-                  formControlName="corPredominante"
+                  formControlName="corPredominante" maxlength="50"
                   required
               /></label>
               <label class="ed-field largo"
-                >Tratamento<input
+                >Tratamento *<input
                   class="ed-input"
-                  formControlName="tipoTratamento"
+                  formControlName="tipoTratamento" maxlength="80"
                   required
               /></label>
               <label
@@ -210,19 +210,19 @@
           @case ("miras") {
             <form class="grade" [formGroup]="mira" (ngSubmit)="salvar()">
               <label class="ed-field"
-                >Modelo<input
+                >Modelo *<input
                   class="ed-input"
-                  formControlName="modelo"
+                  formControlName="modelo" maxlength="100"
                   required
               /></label>
               <label class="ed-field"
-                >Fabricante<input
+                >Fabricante *<input
                   class="ed-input"
-                  formControlName="fabricante"
+                  formControlName="fabricante" maxlength="100"
                   required
               /></label>
               <div class="ed-field">
-                <label for="engenharia-mira-tipo">Tipo de mira</label>
+                <label for="engenharia-mira-tipo">Tipo de mira *</label>
                 <select
                   id="engenharia-mira-tipo"
                   class="ed-select"
@@ -238,7 +238,7 @@
               <label class="ed-field"
                 >Padrão de montagem óptica (opcional)<input
                   class="ed-input"
-                  formControlName="padraoFootprintOptico"
+                  formControlName="padraoFootprintOptico" maxlength="80"
               /></label>
               <label
                 ><input type="checkbox" formControlName="compativelRedDot" />

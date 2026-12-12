@@ -29,7 +29,7 @@ export class AdminCupomFormPageComponent {
 
   readonly form = this.fb.group({
     codigo: ["", [Validators.required, Validators.maxLength(40)]],
-    descricao: ["", Validators.maxLength(200)],
+    descricao: ["", Validators.maxLength(300)],
     tipoDescontoId: [1, Validators.required],
     valorDesconto: [10, [Validators.required, Validators.min(0.01)]],
     valorMinimoPedido: [0, [Validators.required, Validators.min(0)]],
@@ -86,6 +86,10 @@ export class AdminCupomFormPageComponent {
       return;
     }
     const raw = this.form.getRawValue();
+    if (raw.validoAte < raw.validoDe || !raw.codigo.trim()) {
+      this.feedback.erro('Confira o código e o período de validade do cupom.');
+      return;
+    }
     this.salvando.set(true);
     this.erro.set("");
     try {

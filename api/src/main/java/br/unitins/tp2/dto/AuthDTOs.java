@@ -46,7 +46,7 @@ public final class AuthDTOs {
             @NotBlank @Email @Size(max = 254) String email,
             @NotBlank @Size(min = 8, max = 128) String senha,
             @NotNull Integer categoriaAdquirenteId,
-            String ocupacaoLicita,
+            @Size(max = 120) String ocupacaoLicita,
             @Pattern(regexp = "[0-9]{2}") String ddd,
             @Pattern(regexp = "[0-9]{4,5}-?[0-9]{4}") String telefone) {}
 

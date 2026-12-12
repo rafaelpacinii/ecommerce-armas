@@ -1,3 +1,4 @@
+import { aoAtualizarCentral } from '../../../services/admin-notificacoes.service';
 import { FeedbackModalService } from '../../../services/feedback-modal.service';
 import { filtroAdmin, idDeSlugAdmin, usarUrlListaAdmin } from "../../../utils/admin-list-url";
 import { AdminActiveToggleComponent } from "../../shared/admin-active-toggle/admin-active-toggle";
@@ -64,6 +65,8 @@ export class AdminClientesPageComponent {
   readonly formatarDataBr = formatarDataBr;
   readonly badgeValidacao = badgeClasseValidacao;
   constructor() {
+    aoAtualizarCentral(() => this.idCliente() ? void this.carregarDetalhe(this.idCliente()!, true) : void this.carregar());
+
     const route = inject(ActivatedRoute);
     if (!route.snapshot.paramMap.has("slug")) {
       this.urlLista.observar((params, pagina, tamanho) => {
@@ -95,12 +98,14 @@ export class AdminClientesPageComponent {
       .then((navegou) => { if (!navegou) void this.carregar(0); });
   }
 
-  async carregarDetalhe(id: number): Promise<void> {
+  async carregarDetalhe(id: number, silencioso = false): Promise<void> {
     const consulta = ++this.consultaDetalhe;
     if (id < 1) return;
-    this.carregando.set(true);
-    this.detalhe.set(null);
-    this.confirmacao.set(null);
+    if (!silencioso) {
+      this.carregando.set(true);
+      this.detalhe.set(null);
+      this.confirmacao.set(null);
+    }
     this.erro.set("");
     try {
       const ficha = await this.api.detalheCliente(id);

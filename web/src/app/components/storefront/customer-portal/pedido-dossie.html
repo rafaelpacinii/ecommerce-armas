@@ -83,7 +83,7 @@
 
       <!-- ETAPA 1: Documentos Pré-NF -->
       <section class="ed-card">
-        <span class="ed-eyebrow">Etapa 1 · Documentação Pré-Faturamento</span>
+        <span class="ed-eyebrow">{{ p.status.id === 4 ? 'Etapa 2 · CRAF e Guia de Tráfego' : 'Dossiê de conformidade' }}</span>
         <h2>Documentos do pedido</h2>
 
         <div class="checklist-dossie mt-12">
@@ -115,7 +115,7 @@
                 {{ formatarDataBr(doc.dataEmissao) }}
               </small>
               @if (doc.motivoRejeicao) {
-              <p class="reject-reason">Motivo da rejeição: {{ doc.motivoRejeicao }}</p>
+              <p class="reject-reason ed-alert ed-alert-danger">Motivo da rejeição: {{ doc.motivoRejeicao }}</p>
               }
             </div>
             <div class="doc-actions">
@@ -135,35 +135,13 @@
         <p class="muted mt-12">Nenhum documento enviado ainda.</p>
         }
 
-        @if (p.status.id >= 2 && p.status.id <= 4) { <form class="upload-form mt-20"
-          (ngSubmit)="submeterDocumento(p.id)">
-          <h3>Enviar documento do dossiê</h3>
-          <p>Anexe a digitalização legível do documento oficial em PDF, PNG ou JPEG (máx. 8 MiB).</p>
+        @if (p.status.id >= 2 && p.status.id <= 4 && disponivel(tipoAtual())) {
+        <form class="upload-form mt-20" ngNativeValidate (ngSubmit)="submeterDocumento(p.id)">
+          <h3>Enviar {{ p.status.id === 4 ? 'CRAF' : 'Autorização de Aquisição PCE' }}</h3>
           <div class="form-grid-2">
             <div class="ed-field">
-              <label>Tipo de Documento</label>
-              <select class="ed-select" name="tipoDoc" (ngModelChange)="docForm.numeroDocumento = ''" [(ngModel)]="docForm.tipoDocumentoId">
-                <option [ngValue]="TIPO_DOC.AUTORIZACAO_AQUISICAO_PCE">
-                  Autorização de Aquisição PCE (Etapa 1)
-                </option>
-                <option [ngValue]="TIPO_DOC.DOCUMENTO_IDENTIDADE_OFICIAL">
-                  Documento de Identidade Oficial (RG/CNH)
-                </option>
-                <option [ngValue]="TIPO_DOC.COMPROVANTE_RESIDENCIA_FIXA">
-                  Comprovante de Residência Fixa
-                </option>
-                <option [ngValue]="TIPO_DOC.CREDENCIAL_CR_OU_FUNCIONAL">
-                  Certificado de Registro (CR) / Funcional
-                </option>
-                <option [ngValue]="TIPO_DOC.CERTIFICADO_REGISTRO_CRAF">
-                  CRAF — Certificado de Registro de Arma (Etapa 2)
-                </option>
-                <option [ngValue]="TIPO_DOC.GUIA_TRAFEGO_TRANSITO">Guia de tráfego (Etapa 2)</option>
-              </select>
-            </div>
-            <div class="ed-field">
-              <label>Órgão Emissor</label>
-              <select class="ed-select" name="orgao" [(ngModel)]="docForm.orgaoEmissorId">
+              <label for="orgao">Órgão Emissor *</label>
+              <select id="orgao" class="ed-select" required name="orgao" [(ngModel)]="docForm.orgaoEmissorId">
                 <option [ngValue]="ORGAO.SINARM_PF">Polícia Federal — SINARM</option>
                 <option [ngValue]="ORGAO.SINARM_CAC_PF">Polícia Federal — SINARM-CAC</option>
                 <option [ngValue]="ORGAO.SIGMA_EXERCITO">Exército Brasileiro — SIGMA</option>
@@ -171,22 +149,22 @@
               </select>
             </div>
             <div class="ed-field">
-              <label>Número do Documento *</label>
-              <input class="ed-input" name="numDoc" [appMask]="mascaraDocumento()" [(ngModel)]="docForm.numeroDocumento"
+              <label for="numDoc">Número do Documento *</label>
+              <input id="numDoc" class="ed-input" name="numDoc" [appMask]="mascaraDocumento()" [(ngModel)]="docForm.numeroDocumento"
                 [placeholder]="exemploDocumento()" maxlength="60" required />
             </div>
             <div class="ed-field">
-              <label>Data de Emissão *</label>
-              <input type="date" class="ed-input" name="dtEmissao" [(ngModel)]="docForm.dataEmissao" required />
+              <label for="dtEmissao">Data de Emissão *</label>
+              <input id="dtEmissao" type="date" class="ed-input" name="dtEmissao" [max]="hoje" [(ngModel)]="docForm.dataEmissao" required />
             </div>
           </div>
           <div class="ed-field mt-12">
-            <label>Validade <input type="date" class="ed-input" name="validade" [(ngModel)]="docForm.dataValidade"
+            <label>Validade * <input [min]="hoje" type="date" class="ed-input" name="validade" [(ngModel)]="docForm.dataValidade"
                 required></label>
           </div>
           <div class="ed-field mt-12">
-            <label>Documento digitalizado (PDF, PNG ou JPEG — máx. 8 MiB) *</label>
-            <input type="file" class="ed-input" accept=".pdf,.png,.jpg,.jpeg" required
+            <label for="anexoDoc">Documento digitalizado (PDF, PNG ou JPEG — máx. 8 MiB) *</label>
+            <input id="anexoDoc" type="file" class="ed-input" accept=".pdf,.png,.jpg,.jpeg" required
               (change)="selecionarArquivoDoc($event)" />
           </div>
           <button type="submit" class="ed-btn ed-btn-primary ed-btn-sm mt-12"
@@ -239,19 +217,19 @@
         </div>
         }
 
-        @if (p.status.id === 4) {
-        <form class="upload-form mt-20" (ngSubmit)="enviarGuia(p.id)">
+        @if (p.status.id === 4 && disponivel(TIPO_DOC.GUIA_TRAFEGO_TRANSITO)) {
+        <form ngNativeValidate class="upload-form mt-20" (ngSubmit)="enviarGuia(p.id)">
           <h3>Registrar Guia de Tráfego (GT)</h3>
           <p>Informe os dados da Guia de Tráfego emitida e anexe o arquivo oficial para conferência do Armeiro.</p>
           <div class="form-grid-2">
             <div class="ed-field">
-              <label>Número da Guia *</label>
-              <input class="ed-input" name="numGt" appMask="guia" [(ngModel)]="guiaForm.numeroGuia" placeholder="GT-PF-AAAA-NNNNNN"
+              <label for="numGt">Número da Guia *</label>
+              <input id="numGt" class="ed-input" name="numGt" appMask="guia" [(ngModel)]="guiaForm.numeroGuia" placeholder="GT-PF-AAAA-NNNNNN"
                 maxlength="22" required />
             </div>
             <div class="ed-field">
-              <label>Órgão Emissor *</label>
-              <select class="ed-select" name="orgaoGt" [(ngModel)]="guiaForm.orgaoEmissorId">
+              <label for="orgaoGt">Órgão Emissor *</label>
+              <select id="orgaoGt" class="ed-select" required name="orgaoGt" [(ngModel)]="guiaForm.orgaoEmissorId">
                 <option [ngValue]="ORGAO.SINARM_PF">Polícia Federal — SINARM</option>
                 <option [ngValue]="ORGAO.SINARM_CAC_PF">Polícia Federal — SINARM-CAC</option>
                 <option [ngValue]="ORGAO.SIGMA_EXERCITO">Exército Brasileiro — SIGMA</option>
@@ -259,35 +237,35 @@
               </select>
             </div>
             <div class="ed-field">
-              <label>Código de Verificação *</label>
-              <input class="ed-input" name="codGt" [(ngModel)]="guiaForm.codigoVerificacao" placeholder="HASH-PF-9912"
+              <label for="codGt">Código de Verificação *</label>
+              <input id="codGt" class="ed-input" name="codGt" maxlength="60" [(ngModel)]="guiaForm.codigoVerificacao" placeholder="HASH-PF-9912"
                 required />
             </div>
             <div class="ed-field">
-              <label>Origem do Trajeto *</label>
-              <input class="ed-input" name="origGt" [(ngModel)]="guiaForm.origemTrajeto" required />
+              <label for="origGt">Origem do Trajeto *</label>
+              <input id="origGt" class="ed-input" name="origGt" maxlength="255" [(ngModel)]="guiaForm.origemTrajeto" required />
             </div>
             <div class="ed-field">
-              <label>Destino (Acervo) *</label>
-              <input class="ed-input" name="destGt" [(ngModel)]="guiaForm.destinoAcervo" required />
+              <label for="destGt">Destino (Acervo) *</label>
+              <input id="destGt" class="ed-input" name="destGt" maxlength="255" [(ngModel)]="guiaForm.destinoAcervo" required />
             </div>
             <div class="ed-field">
-              <label>Válida de *</label>
-              <input type="date" class="ed-input" name="deGt" [(ngModel)]="guiaForm.validaDe" required />
+              <label for="deGt">Válida de *</label>
+              <input id="deGt" type="date" class="ed-input" name="deGt" [max]="guiaForm.validaAte" [(ngModel)]="guiaForm.validaDe" required />
             </div>
             <div class="ed-field">
-              <label>Válida até *</label>
-              <input type="date" class="ed-input" name="ateGt" [(ngModel)]="guiaForm.validaAte" required />
+              <label for="ateGt">Válida até *</label>
+              <input id="ateGt" type="date" class="ed-input" name="ateGt" [min]="guiaForm.validaDe > hoje ? guiaForm.validaDe : hoje" [(ngModel)]="guiaForm.validaAte" required />
             </div>
           </div>
           <div class="ed-field mt-12">
-            <label>Documento da Guia de Tráfego (PDF, PNG ou JPEG — máx. 8 MiB) *</label>
-            <input type="file" class="ed-input" accept=".pdf,.png,.jpg,.jpeg" required
+            <label for="anexoGt">Documento da Guia de Tráfego (PDF, PNG ou JPEG — máx. 8 MiB) *</label>
+            <input id="anexoGt" type="file" class="ed-input" accept=".pdf,.png,.jpg,.jpeg" required
               (change)="selecionarArquivoGuia($event)" />
           </div>
           <label class="check-row mt-12">
-            <input type="checkbox" name="desmuniciada" [(ngModel)]="guiaForm.armaDesmuniciadaConfirmada" />
-            <span>Confirmo transporte exclusivo com arma desmuniciada e separada de munição.</span>
+            <input type="checkbox" required name="desmuniciada" [(ngModel)]="guiaForm.armaDesmuniciadaConfirmada" />
+            <span>Confirmo transporte exclusivo com arma desmuniciada e separada de munição. *</span>
           </label>
           <button type="submit" class="ed-btn ed-btn-primary ed-btn-sm mt-12"
             [disabled]="enviandoGuia() || !arquivoGuiaSelecionado">
@@ -343,7 +321,7 @@
         </div>
         }
 
-        @if (p.status.id <= 2) { <button type="button" class="ed-btn ed-btn-danger ed-btn-sm full-btn mt-20"
+        @if (p.status.id === 1) { <button type="button" class="ed-btn ed-btn-danger ed-btn-sm full-btn mt-20"
           (click)="cancelarPedido(p.id)">
           Cancelar Pedido
           </button>
