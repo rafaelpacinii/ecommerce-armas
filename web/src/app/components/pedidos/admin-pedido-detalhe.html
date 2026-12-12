@@ -4,7 +4,7 @@
     </app-admin-page-header>
 
     @if (erro()) {
-      <div class="ed-alert ed-alert-danger mb-16">{{ erro() }}</div>
+      <div role="alert" class="ed-alert ed-alert-danger mb-16">{{ erro() }}</div>
     }
     @if (sucesso()) {
       <div class="ed-alert ed-alert-success mb-16">{{ sucesso() }}</div>
@@ -104,14 +104,15 @@
                   Aprove a Autorização de Aquisição PCE na Etapa 1 antes de emitir a NF-e e alocar o número de série.
                 </p>
               }
+              <p class="muted">Os dados pré-preenchidos são referências internas, sem validade fiscal ou oficial.</p>
               <form class="form-grid-2 mt-12" (ngSubmit)="faturarEAlocar(p.id)">
                 <div class="ed-field">
                   <label>Número da NF-e *</label>
-                  <input class="ed-input" name="numNf" [(ngModel)]="nfForm.numeroNota" required />
+                  <input class="ed-input" name="numNf" appMask="nota" inputmode="numeric" [(ngModel)]="nfForm.numeroNota" required />
                 </div>
                 <div class="ed-field">
                   <label>Série *</label>
-                  <input class="ed-input" name="serieNf" [(ngModel)]="nfForm.serieNota" required />
+                  <input class="ed-input" name="serieNf" appMask="serie" inputmode="numeric" [(ngModel)]="nfForm.serieNota" required />
                 </div>
                 <div class="ed-field span-2">
                   <label>Chave de Acesso NF-e (44 dígitos com DV Mod-11) *</label>
@@ -119,7 +120,6 @@
                     class="ed-input ed-mono"
                     name="chaveNf"
                     [(ngModel)]="nfForm.chaveAcessoNfe" appMask="nfe" inputmode="numeric" maxlength="44" pattern="[0-9]{44}"
-                    maxlength="44"
                     required
                   />
                 </div>
@@ -138,7 +138,7 @@
                 </div>
                 <div class="span-2">
                   <button type="submit" class="ed-btn ed-btn-primary" [disabled]="ocupado()">
-                    Emitir NF-e e Alocar Número(s) de Série do Cofre
+                    Registrar NF-e e alocar séries
                   </button>
                 </div>
               </form>
@@ -168,7 +168,7 @@
                 <form class="form-grid-2 mt-12" (ngSubmit)="registrarGuiaAdmin(p.id)">
                   <div class="ed-field">
                     <label>Número da GT *</label>
-                    <input class="ed-input" name="gtNum" maxlength="22" placeholder="GT-PF-AAAA-NNNNNN" [(ngModel)]="gtForm.numeroGuia" required />
+                    <input class="ed-input" name="gtNum" appMask="guia" maxlength="22" placeholder="GT-PF-AAAA-NNNNNN" [(ngModel)]="gtForm.numeroGuia" required />
                   </div>
                   <div class="ed-field">
                     <label>Código de Verificação *</label>

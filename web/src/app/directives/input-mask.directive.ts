@@ -11,11 +11,36 @@ export type TipoMascara =
   | "ibge"
   | "nfe"
   | "cfop"
+  | "digitos" | "iso" | "iata" | "ufs" | "ncm" | "nota" | "serie"
+  | "guia" | "autorizacao" | "craf" | "credencial" | "livre"
   | "convite";
 
 export function aplicarMascara(tipo: TipoMascara, valor: string): string {
   const digitos = valor.replace(/\D/g, "");
   switch (tipo) {
+    case "livre": return valor;
+    case "digitos": return digitos;
+    case "nota": return digitos.slice(0, 9);
+    case "serie": return digitos.slice(0, 3);
+    case "iso":
+    case "iata":
+      return valor.toUpperCase().replace(/[^A-Z]/g, "").slice(0, tipo === "iso" ? 2 : 3);
+    case "ufs":
+      return valor.toUpperCase().replace(/[^A-Z]/g, "").match(/.{1,2}/g)?.join(", ") ?? "";
+    case "ncm":
+      return [digitos.slice(0, 4), digitos.slice(4, 6), digitos.slice(6, 8)].filter(Boolean).join(".");
+    case "credencial":
+      return valor.toUpperCase().replace(/[^A-Z0-9-]/g, "");
+    case "craf":
+    case "guia":
+    case "autorizacao": {
+      const texto = valor.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const letras = texto.match(/^[A-Z]*/)?.[0] ?? "";
+      if (tipo === "craf") return [letras.slice(0, 4), digitos.slice(0, 14)].filter(Boolean).join("-");
+      const prefixo = tipo === "guia"
+        ? [letras.slice(0, 2), letras.slice(2, 5)] : [letras.slice(0, 6)];
+      return [...prefixo, digitos.slice(0, 4), digitos.slice(4, 14)].filter(Boolean).join("-");
+    }
     case "cpf": {
       const d = digitos.slice(0, 11);
       if (d.length <= 3) return d;
@@ -106,10 +131,10 @@ export class InputMaskDirective implements ControlValueAccessor {
       const selecao = campo.selectionStart;
       campo.value = formatado;
       if (selecao !== null && selecao < valor.length) {
-        let digitos = valor.slice(0, selecao).replace(/\D/g, "").length;
+        let restantes = valor.slice(0, selecao).replace(/[^a-z0-9]/gi, "").length;
         let posicao = 0;
-        while (posicao < formatado.length && digitos > 0) {
-          if (/\d/.test(formatado[posicao])) digitos--;
+        while (posicao < formatado.length && restantes > 0) {
+          if (/[a-z0-9]/i.test(formatado[posicao])) restantes--;
           posicao++;
         }
         campo.setSelectionRange(posicao, posicao);

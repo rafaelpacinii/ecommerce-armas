@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { RedirectFunction, Router, Routes } from '@angular/router';
+import { idDaReferenciaRota } from '../utils/referencia-rota';
 import { urlPedidoCliente } from '../utils/rotas-cliente';
 
 const redirecionarPedido: RedirectFunction = ({ params, queryParams, fragment }) =>
@@ -19,6 +20,16 @@ export const redirecionamentosPublicos: Routes = [
 ];
 
 export const redirecionamentosAdmin: Routes = [
+  {
+    path: 'clientes/:slug',
+    pathMatch: 'full',
+    redirectTo: ({ params, queryParams, fragment }) => {
+      const id = idDaReferenciaRota(params['slug']);
+      return inject(Router).createUrlTree(id ? ['/admin/clientes', id, 'detalhes'] : ['/admin/clientes'], {
+        queryParams, fragment: fragment ?? undefined,
+      });
+    },
+  },
   { path: 'pedidos/loja', pathMatch: 'full', redirectTo: 'pedidos' },
   { path: 'pedidos/loja/:id', redirectTo: 'pedidos/:id' },
   { path: 'simulacao', pathMatch: 'full', redirectTo: 'pedidos' },

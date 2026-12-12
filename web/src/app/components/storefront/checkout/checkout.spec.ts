@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
+import { StripeCheckoutService } from '../../../services/stripe-checkout.service';
 import { CartService } from '../../../services/cart.service';
 import { CatalogoApiService } from '../../../services/catalogo-api.service';
 import { ClienteApiService } from '../../../services/cliente-api.service';
@@ -80,6 +81,8 @@ describe('Checkout de Aquisição Controlada', () => {
       ],
     };
 
+    const criarPedido = vi.fn().mockResolvedValue({ id: 42, chaveCheckout: 'fixture' });
+    const iniciarPagamento = vi.fn().mockResolvedValue({ stripeCheckoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_fixture' });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -110,7 +113,10 @@ describe('Checkout de Aquisição Controlada', () => {
         },
         {
           provide: PedidoApiService,
-          useValue: { revisarCheckout, criarPedido: vi.fn() },
+          useValue: {
+            revisarCheckout, criarPedido, iniciarPagamento,
+            obterConfigPagamento: vi.fn().mockResolvedValue({ stripeConfigurado: true }),
+          },
         },
       ],
     });
@@ -186,6 +192,26 @@ describe('Checkout de Aquisição Controlada', () => {
     });
     const finalizarBtn = fixture.nativeElement.querySelector('.summary-card button') as HTMLButtonElement;
     expect(finalizarBtn.disabled).toBe(true);
+
+    const abrir = vi.spyOn(TestBed.inject(StripeCheckoutService), 'abrir').mockImplementation(() => {});
+    radiosEndereco[0].click();
+    fixture.detectChanges();
+    const forma = fixture.nativeElement.querySelector('select[name="forma"]') as HTMLSelectElement;
+    forma.selectedIndex = 1;
+    forma.dispatchEvent(new Event('change'));
+    fixture.nativeElement.querySelector('input[name="termosAceitos"]').click();
+    const confirmar = fixture.nativeElement.querySelector('button.full-btn') as HTMLButtonElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(confirmar.disabled).toBe(false);
+    });
+    confirmar.click();
+    confirmar.click();
+    await vi.waitFor(() => expect(abrir).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test_fixture'));
+    expect(criarPedido).toHaveBeenCalledTimes(1);
+    expect(iniciarPagamento).toHaveBeenCalledWith(42, {
+      chaveIdempotencia: 'fixture', formaPagamentoId: 2, simularAprovacaoImediata: false,
+    });
     cart.limpar();
   });
 });

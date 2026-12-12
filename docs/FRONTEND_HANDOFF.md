@@ -41,7 +41,7 @@ Authoritative integration guide enabling the **Frontend (Angular 22)** agent/dev
 - `POST /pedidos` — transactional checkout (`chaveCheckout`, `enderecoId`, `modalidadeEntregaId`, `unidadeRetiradaId`, `transportadoraPceId`, `codigoCupom`, `declaracaoTermosLegaisAceita`, `itens[{armaId, quantidade, precoEsperado}]`) → `201 PedidoResponseDTO`
 - `GET /pedidos/me` & `GET /pedidos/me/{id}`
 - `POST /pedidos/{id}/cancelamento` — while `AGUARDANDO_PAGAMENTO`
-- `POST /pedidos/{id}/pagamentos/stripe` — `{ chaveIdempotencia, formaPagamentoId, simularAprovacaoImediata }` → `201 PagamentoResponseDTO` (use the sandbox test card and set `simularAprovacaoImediata` to false. The payment stays pending until a signed test webhook arrives.)
+- `POST /pedidos/{id}/pagamentos/stripe` — `{ chaveIdempotencia, formaPagamentoId, simularAprovacaoImediata }` → `201 PagamentoResponseDTO` (use card (1) or Pix (2) in the sandbox and set `simularAprovacaoImediata` to false. The payment stays pending until a signed test webhook arrives.)
 - `POST /pedidos/{id}/conformidade/documentos` — submit Stage 1 (`AUTORIZACAO_AQUISICAO`, `CREDENCIAL_CR_OU_FUNCIONAL`, `DOCUMENTO_IDENTIDADE_OFICIAL`) or Stage 2 (`CERTIFICADO_REGISTRO_CRAF`, `GUIA_TRAFEGO_TRANSITO`) metadata + optional file upload URL from `POST /arquivos/upload/{destino}`!
 
 ### 2.4 Admin & Armorer Compliance Portal (`@RolesAllowed({"ADMINISTRADOR", "ARMEIRO_COMPLIANCE"})`)
@@ -81,7 +81,7 @@ The UUID-based catalog order workflow uses `pedido-catalogo.model.ts` and `Compr
 | --- | --- | --- |
 | Edit personal contacts | `PUT /clientes/me/contatos` accepts `ocupacaoLicita`, the complete `telefones` array and the last read `versao`. Returns the updated profile. Empty phones clears the list. | Minha conta → Dados pessoais |
 | Find customers | `GET /admin/clientes/pagina?busca=&ordenar=nome&page=0&size=20` returns `PageResponse<ClienteResumoDTO>` with ID, name, active status and record version. Search accepts a name fragment or CPF digits. Sort accepts `nome`, `nome-desc` and `recentes`. | Administração → Clientes e credenciais |
-| Read or edit an individual | `GET /admin/clientes/{id}` for locally authorized staff. `PUT /admin/clientes/{id}/contatos` requires `ADMINISTRADOR` and uses the owner contact payload. An outdated version returns 409. | The edit icon opens `/admin/clientes/cliente--{reference}`. Reopen the record to refresh its version after a conflict. |
+| Read or edit an individual | `GET /admin/clientes/{id}` for locally authorized staff. `PUT /admin/clientes/{id}/contatos` requires `ADMINISTRADOR` and uses the owner contact payload. An outdated version returns 409. | The edit icon opens `/admin/clientes/{id}/detalhes`. Reopen the record to refresh its version after a conflict. |
 | Browse personal history | `GET /pedidos/me/pagina?ordenar=recentes&page=0&size=20` returns order ID, code, creation time, status and item names/quantities scoped to the authenticated customer. `antigos` reverses chronological order. | Minha conta → Meus pedidos |
 | Remove saved personal data | Existing owned DELETE routes for addresses and favorites. Address deletion retains order snapshots and the last address. Credential deletion accepts only a pre-submission record. | Endereços and Favoritos under Minha conta |
 | Preview or download an original | `GET /admin/armas/{produto}/imagens/{imagem}/original` returns an attachment to staff if both IDs match the association, including inactive records. | Administração → Armas do catálogo. Brands also provide preview and download actions. |
@@ -122,7 +122,7 @@ account guidance.
 Administrative create and edit screens use `/admin/{collection}/novo` and
 `/admin/{collection}/:slug`. Categories use their registered slug.
 Other catalog and administrative records use a readable label and a stable
-route reference. Customer, address and vault references use generic labels to
+numeric suffix. Address and vault references use generic labels to
 keep personal data and serial numbers out of the URL. A label change keeps
 previous reference-based URLs usable. Existing numeric links still resolve.
 The API retains its numeric identifiers.
@@ -140,8 +140,8 @@ also links to `/minha-conta/dados-pessoais`, `/minha-conta/credenciais`,
 redirects legacy `?secao=` links to their corresponding sections.
 
 Customer order dossier, payment and administrative detail routes use the
-business order code, for example `/minha-conta/meus-pedidos-PED-2026-441015`,
-`/pedidos/PED-2026-441015/pagamento` and `/admin/pedidos/PED-2026-441015`.
+business order code, for example `/minha-conta/meus-pedidos/PED-2026-441015/detalhes`,
+`/minha-conta/meus-pedidos/PED-2026-441015/pagamento` and `/admin/pedidos/PED-2026-441015`.
 Catalog orders retain their UUIDs. Previous customer order URLs remain usable
 with their query parameters, including Stripe return status. Read-only API
 aliases at `/pedidos/me/codigo/{codigo}` and `/admin/pedidos/codigo/{codigo}`
@@ -157,6 +157,8 @@ with `somenteResumo=true`.
 
 
 ## Administrative list state and activation
+
+Customer detail links use `/admin/clientes/{id}/detalhes`. See [ADR 0012](adr/0012-browser-route-segments.md).
 
 Administrative list links use `pagina` (one-based), `itens`, and the relevant
 filters, such as `ativo=sim`, `status=aguardando-pagamento`, or

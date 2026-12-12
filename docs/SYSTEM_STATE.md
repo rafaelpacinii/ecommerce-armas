@@ -57,7 +57,7 @@ Earlier orders retain their items and history. V11 leaves the seeded catalog unp
 V13 withdraws the temporary V12 demonstration product and removes its seed
 stock when no order references it. Flyway retains both versions.
 
-Stripe hosted Checkout operates in test mode when configured. Migration V10 links each hosted session to its order. [Storefront and test checkout](adr/0007-storefront-test-checkout.md)
+Stripe hosted Checkout operates in test mode when configured. The cart opens hosted Checkout after order creation. Numeric orders select card or Pix before redirect. UUID orders select the method in Checkout. Pix availability depends on the Stripe account. Both flows prefill the account email, request Arsenal Legal branding, and accept signed paid Checkout events including async success. See [browser URLs](adr/0012-browser-route-segments.md). Migration V10 links each hosted session to its order. [Storefront and test checkout](adr/0007-storefront-test-checkout.md)
 
 ## Numeric-order messaging
 

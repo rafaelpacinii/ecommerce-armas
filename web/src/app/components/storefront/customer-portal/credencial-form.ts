@@ -1,3 +1,4 @@
+import { InputMaskDirective } from '../../../directives/input-mask.directive';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -8,7 +9,7 @@ import { extrairMensagemErro } from '../../../utils/formatters';
 import { EnumItemDTO } from '../../../models/api.model';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [InputMaskDirective, ReactiveFormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './credencial-form.html',
   styleUrl: './credencial-form.css',

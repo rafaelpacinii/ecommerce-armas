@@ -142,7 +142,7 @@
                       (atualizado)="carregar()" />
                   </td>
                   <td>
-                    <app-admin-edit-link [rota]="['/admin/clientes', slugAdmin('cliente', cliente.id)]"
+                    <app-admin-edit-link [rota]="['/admin/clientes', cliente.id, 'detalhes']"
                       [rotulo]="'Editar ' + cliente.nomeCompleto" />
                   </td>
                 </tr>

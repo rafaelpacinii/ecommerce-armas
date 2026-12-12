@@ -27,7 +27,23 @@ export function cnpjValido(cnpj: string): boolean {
     && digitoMod11(digitos, PESOS_CNPJ) === Number(digitos[13]);
 }
 
+const PESOS_NFE = Array.from({ length: 43 }, (_, i) => 2 + (42 - i) % 8);
+
 export function chaveNfeValida(chave: string): boolean {
-  const pesos = Array.from({ length: 43 }, (_, i) => 2 + (42 - i) % 8);
-  return /^[0-9]{44}$/.test(chave) && digitoMod11(chave, pesos) === Number(chave[43]);
+  return /^[0-9]{44}$/.test(chave) && digitoMod11(chave, PESOS_NFE) === Number(chave[43]);
+}
+
+// Synthetic identifiers for the local order workflow. No fiscal authorization is issued.
+export function referenciaFiscalPedido(id: number) {
+  if (!Number.isSafeInteger(id) || id < 1) throw new RangeError("Invalid order ID");
+  const referencia = String(id).padStart(17, "0");
+  const numeroNota = referencia.slice(-9);
+  const serieNota = "1";
+  const base = "0".repeat(20) + "55" + serieNota.padStart(3, "0") + numeroNota + "1" + referencia.slice(0, 8);
+  return {
+    numeroNota,
+    serieNota,
+    chaveAcessoNfe: base + digitoMod11(base, PESOS_NFE),
+    protocoloComunicacaoVenda48h: "REF-" + id,
+  };
 }

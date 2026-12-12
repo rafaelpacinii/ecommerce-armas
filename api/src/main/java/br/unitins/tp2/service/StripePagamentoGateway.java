@@ -56,8 +56,9 @@ public class StripePagamentoGateway implements PagamentoGateway {
         }
         BigDecimal total = pedido.getTotal();
         long centavos = total.movePointRight(2).longValueExact();
-        String urlDossie = resolverUrl("/minha-conta/meus-pedidos-" + pedido.getCodigoPedido());
-        String urlPagamento = resolverUrl("/pedidos/" + pedido.getCodigoPedido() + "/pagamento");
+        String base = "/minha-conta/meus-pedidos/" + pedido.getCodigoPedido();
+        String urlDossie = resolverUrl(base + "/detalhes");
+        String urlPagamento = resolverUrl(base + "/pagamento");
 
         // Stripe exige expires_at entre 30 min e 24h a partir de agora
         long minExpira = Instant.now().plusSeconds(1860).getEpochSecond();
@@ -67,7 +68,12 @@ public class StripePagamentoGateway implements PagamentoGateway {
         try {
             SessionCreateParams params = SessionCreateParams.builder()
                     .setMode(SessionCreateParams.Mode.PAYMENT)
-                    .addAllowedPaymentMethodType(SessionCreateParams.AllowedPaymentMethodType.CARD)
+                    .setBrandingSettings(marca())
+                    .setCustomerEmail(pedido.getCliente().getUsuario().getEmailLogin())
+                    .setAdaptivePricing(SessionCreateParams.AdaptivePricing.builder().setEnabled(false).build())
+                    .addAllowedPaymentMethodType(forma == FormaPagamento.PIX
+                            ? SessionCreateParams.AllowedPaymentMethodType.PIX
+                            : SessionCreateParams.AllowedPaymentMethodType.CARD)
                     .setClientReferenceId(String.valueOf(pedido.getId()))
                     .setExpiresAt(expiraEpoch)
                     .setLocale(SessionCreateParams.Locale.PT_BR)
@@ -114,6 +120,14 @@ public class StripePagamentoGateway implements PagamentoGateway {
         } catch (StripeException e) {
             throw new ConflitoNegocioException("Falha ao criar sessão de checkout na Stripe: " + e.getCode());
         }
+    }
+
+    static SessionCreateParams.BrandingSettings marca() {
+        return SessionCreateParams.BrandingSettings.builder()
+                .setDisplayName("Arsenal Legal")
+                .setButtonColor("#1F3A2E")
+                .setBackgroundColor("#FFFFFF")
+                .build();
     }
 
     private String resolverUrl(String caminho) {

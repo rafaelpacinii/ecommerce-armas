@@ -1,3 +1,4 @@
+import { InputMaskDirective, TipoMascara } from '../../../directives/input-mask.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs';
 import { codigoOuIdPedido, rotaPagamento } from '../../../utils/rotas-cliente';
 import { FORMATO_AUTORIZACAO, FORMATO_CRAF, FORMATO_CREDENCIAL, FORMATO_GUIA } from "../../../utils/field-formats";
@@ -21,7 +22,7 @@ import {
 
 @Component({
   selector: 'app-pedido-dossie-page',
-  imports: [BreadcrumbsComponent, FormsModule, RouterLink],
+  imports: [InputMaskDirective, BreadcrumbsComponent, FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pedido-dossie.html',
   styleUrl: './pedido-dossie.css',
@@ -129,6 +130,16 @@ export class PedidoDossiePageComponent implements OnInit {
       case 2: return 'Em análise';
       case 4: return 'Recusado';
       default: return 'Pendente';
+    }
+  }
+
+  protected mascaraDocumento(): TipoMascara {
+    switch (this.docForm.tipoDocumentoId) {
+      case this.TIPO_DOC.CERTIFICADO_REGISTRO_CRAF: return "craf";
+      case this.TIPO_DOC.GUIA_TRAFEGO_TRANSITO: return "guia";
+      case this.TIPO_DOC.AUTORIZACAO_AQUISICAO_PCE: return "autorizacao";
+      case this.TIPO_DOC.CREDENCIAL_CR_OU_FUNCIONAL: return "credencial";
+      default: return "livre";
     }
   }
 

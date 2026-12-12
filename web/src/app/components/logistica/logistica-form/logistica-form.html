@@ -37,7 +37,7 @@
         <label class="ed-field">Prazo médio (dias úteis) <input class="ed-input" type="number" min="1" formControlName="prazoMedioDiasUteis" required /></label>
         <label class="ed-field">Código de homologação ANAC <input class="ed-input" formControlName="codigoHomologacaoAnac" /></label>
         <label class="ed-field">URL de rastreio <input class="ed-input" type="url" formControlName="urlRastreioPadrao" /></label>
-        <label class="ed-field wide">UFs atendidas (separadas por vírgula) <input class="ed-input" formControlName="ufsCsv" /></label>
+        <label class="ed-field wide">UFs atendidas (separadas por vírgula) <input class="ed-input" formControlName="ufsCsv" appMask="ufs" /></label>
         <div class="acoes wide">
           <label><input type="checkbox" formControlName="planoSegurancaAprovado" /> Plano de segurança aprovado</label>
           <label><input type="checkbox" formControlName="rastreamentoSatelitalAtivo" /> Rastreamento ativo</label>
@@ -72,7 +72,7 @@
         </label>
         <label class="ed-field">CNPJ <input class="ed-input" appMask="cnpj" inputmode="numeric" maxlength="18" formControlName="cnpj" required /></label>
         <label class="ed-field">Nº CR Exército <input class="ed-input" formControlName="numeroCrExercito" required /></label>
-        <label class="ed-field">Sigla IATA (quando aplicável) <input class="ed-input" formControlName="siglaIataAeroporto" maxlength="3" /></label>
+        <label class="ed-field">Sigla IATA (quando aplicável) <input class="ed-input" formControlName="siglaIataAeroporto" appMask="iata" maxlength="3" /></label>
         <label class="ed-field">Telefone <input class="ed-input" appMask="telefone-completo" inputmode="tel" maxlength="15" formControlName="telefoneContato" required /></label>
         <label class="ed-field">E-mail <input class="ed-input" type="email" formControlName="emailContato" required /></label>
         <label class="ed-field">Horário <input class="ed-input" formControlName="horarioAtendimento" required /></label>

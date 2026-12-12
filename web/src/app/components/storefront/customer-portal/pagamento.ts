@@ -1,3 +1,5 @@
+import { FormsModule } from '@angular/forms';
+import { StripeCheckoutService } from '../../../services/stripe-checkout.service';
 import { codigoOuIdPedido, urlPedidoCliente } from '../../../utils/rotas-cliente';
 import {
   ChangeDetectionStrategy,
@@ -19,7 +21,7 @@ import { PedidoResponseDTO } from '../../../models/pedido.model';
 
 @Component({
   selector: 'app-pagamento-page',
-  imports: [RouterLink],
+  imports: [FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pagamento.html',
   styleUrl: './pagamento.css',
@@ -27,9 +29,13 @@ import { PedidoResponseDTO } from '../../../models/pedido.model';
 export class PagamentoPageComponent implements OnInit, OnDestroy {
   protected readonly urlPedidoCliente = urlPedidoCliente;
   private readonly route = inject(ActivatedRoute);
+  private readonly stripe = inject(StripeCheckoutService);
   private readonly router = inject(Router);
   private readonly pedidoApi = inject(PedidoApiService);
 
+  protected readonly formas = FORMA_PAGAMENTO;
+  protected forma: number = FORMA_PAGAMENTO.CARTAO_CREDITO;
+  protected readonly sessaoAberta = signal(false);
   protected readonly formatarBrl = formatarBrl;
   protected readonly badgeClasseStatusPedido = badgeClasseStatusPedido;
 
@@ -55,6 +61,10 @@ export class PagamentoPageComponent implements OnInit, OnDestroy {
         this.pedidoApi.obterConfigPagamento(),
       ]);
       this.pedido.set(p);
+      const pendente = p.pagamentos?.find(pagamento => pagamento.status.id === 1);
+      this.sessaoAberta.set(!!pendente);
+      if (pendente) this.forma = pendente.forma.id;
+      if (history.state?.falhaStripe) this.erro.set('Pedido salvo. Não foi possível abrir a Stripe. Confira a forma de pagamento e tente novamente.');
       this.configPag.set(cfg);
       this.iniciarContador(p.expiraPagamentoEm);
 
@@ -71,19 +81,11 @@ export class PagamentoPageComponent implements OnInit, OnDestroy {
 
   protected async processarPagamento(): Promise<void> {
     const p = this.pedido();
-    if (!p) return;
+    if (!p || this.processando() || p.status.id !== 1 || this.tempoRestante() === 'Expirado') return;
     this.erro.set(null);
     this.processando.set(true);
     try {
-      const pagamento = await this.pedidoApi.iniciarPagamento(p.id, {
-        chaveIdempotencia: p.chaveCheckout,
-        formaPagamentoId: FORMA_PAGAMENTO.CARTAO_CREDITO,
-        simularAprovacaoImediata: false,
-      });
-      if (pagamento.stripeCheckoutUrl) {
-        window.location.assign(pagamento.stripeCheckoutUrl);
-        return;
-      }
+      if (await this.stripe.iniciar(p, this.forma)) return;
       await this.router.navigateByUrl(urlPedidoCliente(p.codigoPedido));
     } catch (e) {
       this.erro.set(extrairMensagemErro(e, 'Falha ao processar o pagamento.'));

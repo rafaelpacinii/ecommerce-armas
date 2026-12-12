@@ -41,12 +41,15 @@ class StripeCheckoutTesteGateway {
         return stripe.estaConfigurado();
     }
 
-    Sessao criar(UUID pedido, Instant expira, List<Item> itens) {
+    Sessao criar(UUID pedido, Instant expira, String email, List<Item> itens) {
         if (!disponivel()) throw indisponivel();
         String retorno = urlPedido(pedido);
         var params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
                 .addAllowedPaymentMethodType(SessionCreateParams.AllowedPaymentMethodType.CARD)
+                .addAllowedPaymentMethodType(SessionCreateParams.AllowedPaymentMethodType.PIX)
+                .setBrandingSettings(StripePagamentoGateway.marca())
+                .setCustomerEmail(email)
                 .setAdaptivePricing(SessionCreateParams.AdaptivePricing.builder().setEnabled(false).build())
                 .setClientReferenceId(pedido.toString())
                 .setExpiresAt(expira.plusSeconds(1800).getEpochSecond())
@@ -92,7 +95,7 @@ class StripeCheckoutTesteGateway {
         if (!Boolean.FALSE.equals(evento.getLivemode())) {
             throw new ValidationException("livemode", "Evento de pagamento incompatível com esta operação.");
         }
-        if (!EVENTO_PAGO.equals(evento.getType())) return null;
+        if (!EVENTO_PAGO.equals(evento.getType()) && !"checkout.session.async_payment_succeeded".equals(evento.getType())) return null;
         try {
             JsonNode sessao = mapper.readTree(corpo).path("data").path("object");
             if (!ORIGEM.equals(sessao.path("metadata").path("origem").asText())) return null;
@@ -151,7 +154,7 @@ class StripeCheckoutTesteGateway {
                 || (!"https".equals(origem.getScheme()) && !(loopback && "http".equals(origem.getScheme())))) {
             throw indisponivel();
         }
-        return origem.resolve("/meus-pedidos/" + pedido).toASCIIString();
+        return origem.resolve("/minha-conta/meus-pedidos/" + pedido + "/detalhes").toASCIIString();
     }
 
     private static ValidationException eventoInvalido() {

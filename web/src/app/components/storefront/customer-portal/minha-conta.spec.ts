@@ -165,7 +165,7 @@ describe('Account data and saved items', () => {
       pagamento: 'CONFIRMADO', criadoEm: '2026-12-09T12:00:00Z', atualizadoEm: '2026-12-09T12:30:00Z',
     }]);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('a[href="/minha-conta/meus-pedidos-' + id + '"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('a[href="/minha-conta/meus-pedidos/' + id + '/detalhes"]')).toBeTruthy();
     expect(fixture.nativeElement.textContent).not.toContain('Nenhum pedido registrado');
   });
 
@@ -201,8 +201,8 @@ describe('Account data and saved items', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('a[href="/pedidos/PED-2026-100042/pagamento"]')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('a[href="/minha-conta/meus-pedidos-PED-2026-100042"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('a[href="/minha-conta/meus-pedidos/PED-2026-100042/pagamento"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('a[href="/minha-conta/meus-pedidos/PED-2026-100042/detalhes"]')).toBeTruthy();
   });
 
   it('keeps a saved item on failure and confirms removal once per successful request', async () => {

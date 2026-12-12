@@ -216,7 +216,7 @@ export class CatalogoPageComponent {
       if (atual) return atual.id;
       const legado = opcoes.find(({ id, label }) => slug === `${slugify(label) || "item"}~${id}`);
       if (legado) return legado.id;
-      if (slug.startsWith("item--")) return idDaReferenciaRota(slug);
+      if (slug.includes("--") || slug.startsWith("item-")) return idDaReferenciaRota(slug);
       const antigas = opcoes.filter((opt) => slugify(opt.label) === slug);
       if (antigas.length === 1) return antigas[0].id;
     }
@@ -278,8 +278,11 @@ export class CatalogoPageComponent {
   }
 
   async alternarFavorito(id: number): Promise<void> {
+    if (!this.auth.isAuthenticated()) {
+      await this.router.navigate(["/login"], { queryParams: { returnUrl: this.router.url } });
+      return;
+    }
     if (
-      !this.auth.isAuthenticated() ||
       !this.favoritosProntos() ||
       this.pendente().has(id)
     )

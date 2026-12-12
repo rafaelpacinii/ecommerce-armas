@@ -12,14 +12,20 @@ export function codigoOuIdPedido(referencia: string | null): string | number | n
 }
 
 export function rotaPagamento(codigoPedido: string): string[] {
-  return ['/pedidos', codigoPedido, 'pagamento'];
+  return ['/minha-conta/meus-pedidos', codigoPedido, 'pagamento'];
 }
 
 export function urlPedidoCliente(id: string): string {
-  return '/minha-conta/' + PREFIXO_PEDIDO_CLIENTE + id;
+  return '/minha-conta/meus-pedidos/' + id + '/detalhes';
 }
 
 export function idPedidoCliente(segmento: string): string {
+  const partes = segmento.split('/');
+  if (partes.length === 3 && partes[0] === 'meus-pedidos') {
+    const [, ref, acao] = partes;
+    if (acao === 'pagamento') return codigoOuIdPedido(ref) ? ref : '';
+    return acao === 'detalhes' && (ID_DOSSIE_CLIENTE.test(ref) || ID_PEDIDO_CATALOGO.test(ref)) ? ref : '';
+  }
   if (!segmento.startsWith(PREFIXO_PEDIDO_CLIENTE)) return '';
   const id = segmento.slice(PREFIXO_PEDIDO_CLIENTE.length);
   return ID_DOSSIE_CLIENTE.test(id) || ID_PEDIDO_CATALOGO.test(id) ? id : '';

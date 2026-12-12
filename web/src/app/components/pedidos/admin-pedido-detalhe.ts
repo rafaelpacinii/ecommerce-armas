@@ -1,6 +1,6 @@
 import { codigoOuIdPedido } from '../../utils/rotas-cliente';
 import { idDeSlugAdmin } from "../../utils/admin-list-url";
-import { chaveNfeValida, cpfValido, FORMATO_GUIA } from "../../utils/field-formats";
+import { referenciaFiscalPedido, chaveNfeValida, cpfValido, FORMATO_GUIA } from "../../utils/field-formats";
 import { AdminPageHeaderComponent } from "../shared/admin-page-header/admin-page-header";
 import { InputMaskDirective } from "../../directives/input-mask.directive";
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -63,11 +63,11 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
   protected motivoEstorno = '';
 
   protected nfForm = {
-    numeroNota: '000451',
+    numeroNota: '',
     serieNota: '1',
-    chaveAcessoNfe: this.gerarChaveNfeValida(),
+    chaveAcessoNfe: '',
     cfop: '5102',
-    protocoloComunicacaoVenda48h: 'SINARM-48H-2026-0091',
+    protocoloComunicacaoVenda48h: '',
   };
 
   protected gtForm = {
@@ -139,6 +139,7 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
   }
 
   protected async faturarEAlocar(pedidoId: number): Promise<void> {
+    if (this.ocupado()) return;
     if (!(chaveNfeValida(this.nfForm.chaveAcessoNfe) && /^[0-9]{4}$/.test(this.nfForm.cfop))) {
       this.erro.set("Confira a chave da NF-e e o CFOP.");
       return;
@@ -200,6 +201,7 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
     this.carregando.set(true);
     try {
       const p = await this.adminApi.buscarPedido(id);
+      if (!p.notaFiscal) Object.assign(this.nfForm, referenciaFiscalPedido(p.id));
       this.sincronizarPedido(p);
     } catch (e) {
       this.erro.set(extrairMensagemErro(e, 'Não foi possível carregar o pedido.'));
@@ -233,18 +235,5 @@ export class AdminPedidoDetalhePageComponent implements OnInit {
     } finally {
       this.ocupado.set(false);
     }
-  }
-
-  private gerarChaveNfeValida(): string {
-    const base43 = '1726121122233300018155001000000451100000451';
-    let peso = 2;
-    let soma = 0;
-    for (let i = base43.length - 1; i >= 0; i--) {
-      soma += Number(base43[i]) * peso;
-      peso = peso === 9 ? 2 : peso + 1;
-    }
-    const resto = soma % 11;
-    const dv = resto === 0 || resto === 1 ? 0 : 11 - resto;
-    return base43 + String(dv);
   }
 }

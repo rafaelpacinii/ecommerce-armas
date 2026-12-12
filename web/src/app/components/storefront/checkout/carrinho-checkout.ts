@@ -1,3 +1,4 @@
+import { StripeCheckoutService } from '../../../services/stripe-checkout.service';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs';
 import { urlPedidoCliente } from '../../../utils/rotas-cliente';
 import { CurrencyPipe } from '@angular/common';
@@ -20,6 +21,7 @@ import { ComprasApiService } from '../../../services/compras-api.service';
 })
 export class CarrinhoCheckoutPageComponent {
   private readonly api = inject(ComprasApiService);
+  private readonly stripe = inject(StripeCheckoutService);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
   readonly carrinho = inject(CarrinhoCatalogoService);
@@ -72,6 +74,15 @@ export class CarrinhoCheckoutPageComponent {
         itens: this.itens().map(item => ({ codigo: item.codigo, quantidade: this.quantidades()[item.codigo] })),
       });
       this.carrinho.limpar();
+      if (resultado.stripe) {
+        try {
+          const checkout = await this.api.iniciarCheckout(resultado.pedido.id);
+          this.stripe.abrir(checkout.url);
+          return;
+        } catch {
+          // Reopen the saved order so the customer can retry without recreating it.
+        }
+      }
       await this.router.navigateByUrl(urlPedidoCliente(resultado.pedido.id));
     } catch (erro) {
       this.erroCriacao.set(extrairMensagemErro(erro, 'Não foi possível criar o pedido.'));
